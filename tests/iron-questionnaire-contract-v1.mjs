@@ -12,7 +12,7 @@ export const DRIVER_PARITY_CONTRACT_V1={
 
 export const IRON_QUESTIONNAIRE_V1=[
  {id:"handedness",group:"opening",sharedWithDriver:true},{id:"brand_scope",group:"opening",sharedWithDriver:true},
- {id:"current_irons",group:"current_gamer"},{id:"current_set_makeup",group:"current_gamer"},{id:"ability_band",group:"golfer"},
+ {id:"current_irons",group:"current_gamer"},{id:"current_set_makeup",group:"current_gamer"},
  {id:"seven_iron_distance_or_speed",group:"delivery"},{id:"strike_location",group:"strike"},{id:"strike_source",group:"strike",sharedPatternWithDriver:true},
  {id:"strike_consistency",group:"strike"},{id:"directional_miss",group:"flight"},{id:"trajectory",group:"flight"},{id:"carry_consistency",group:"flight"},
  {id:"turf_divot",group:"delivery"},{id:"priorities",group:"preference"},{id:"launch_monitor_detail",group:"optional_data",sharedPatternWithDriver:true},{id:"review",group:"review"}
