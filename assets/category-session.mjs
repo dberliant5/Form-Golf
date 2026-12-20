@@ -37,7 +37,7 @@ export function mountCategory(host,id,saved){
    <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}</div></section>
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&!answers[q.id]?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
-   if(done)saveReport(root,id,title,answers,output.lead);
+   if(done)saveReport(root,id,title,answers,output.lead,!saved);
    root.querySelector('h1').focus({preventScroll:true});
    window.scrollTo(0,0);
  }
@@ -60,7 +60,7 @@ export function mountCategory(host,id,saved){
    }else if(b.id==="forward"){
      if(editing){editing=false;index=review}
      else if(index===results){for(const k in answers)delete answers[k];index=0}
-     else index++;
+     else {index++;if(index===results)saved=null}
    }else return;
    render();
  };

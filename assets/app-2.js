@@ -1,6 +1,7 @@
 function renderProfilePage(){
  const page=document.getElementById('page-profile');if(!page)return;
- const d=profileData(),p=d.profile,f=d.fits||{};
+ const d=profileData(),f=d.fits||{};
+ const p=Object.fromEntries(Object.entries(d.profile).map(([key,v])=>[key,savedText(v).replaceAll('"','&quot;')]));
  const fitCount=Object.keys(f).length;
  const completeness=[p.handed,p.handicap,p.driverSpeed,p.style,p.email].filter(Boolean).length;
  page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Profile</div><h1>Your golfer DNA.</h1><p class="heroSub">Keep your playing details and clubs together on this device.</p></div>
@@ -815,7 +816,7 @@ function beginSelectedFits(){
   const cats=formFitStartState.categories.filter(id=>!formFitCategoryMeta.find(x=>x.id===id)?.future);
   if(!cats.length)return;
   localStorage.setItem('formSelectedFitPlan',JSON.stringify({...formFitStartState,categories:cats,savedAt:new Date().toISOString()}));
-  // For now, begin with the first selected fitting. The saved plan preserves the remaining sequence.
+  if(cats.length>1){showPage('resultsHub');return;}
   openFit(cats[0]);
 }
 

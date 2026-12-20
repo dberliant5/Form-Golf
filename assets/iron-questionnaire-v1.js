@@ -213,7 +213,7 @@ function render(){
  if(last){
    byId("compare0").onchange=byId("compare1").onchange=updateComparison;
    updateComparison();
-   if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices");
+   if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
  if(step===8){
    byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";models()};
@@ -274,6 +274,7 @@ root.onclick=e=>{
    render();return;
  }
  if(b.id==="ironReview"){
+   if(step===reviewStep)saved=null;
    if(editing){editing=false;step=reviewStep}else if(++step===pages.length){S=initial();step=0}
    render();return;
  }

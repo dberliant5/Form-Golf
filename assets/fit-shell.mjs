@@ -16,14 +16,14 @@ export function fittingRoot(host){
  return page.firstChild;
 }
 
-export function saveReport(root,category,title,answers,topMatch){
+export function saveReport(root,category,title,answers,topMatch,generated=false){
  const box=document.createElement("div");
  box.className="flowNav";
  const status=document.createElement("span");
  try{
    const record={title,answers:structuredClone(answers),topMatch,reportVersion:1};
    const prior=formLoad().fits?.[category];
-   if(prior?.reportVersion!==1 || JSON.stringify(prior.answers)!==JSON.stringify(record.answers)||prior.topMatch!==topMatch)saveFit(category,record);
+   if(generated || prior?.reportVersion!==1 || JSON.stringify(prior.answers)!==JSON.stringify(record.answers)||prior.topMatch!==topMatch)saveFit(category,record);
    status.textContent="Saved on this browser";
  }catch{status.textContent="Storage unavailable. Keep this page open."}
  const hub=document.createElement("button");
