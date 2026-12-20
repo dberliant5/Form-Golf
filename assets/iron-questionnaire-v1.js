@@ -4,44 +4,67 @@ const clubs=catalog(historicalEquipmentDB.irons);
 const priorityLabels={dispersion:"Tighter dispersion",forgiveness:"Mishit forgiveness",stopping:"Stopping power",distance:"Distance"};
 const strikeZones=[["high_heel","High heel"],["high_center","High center"],["high_toe","High toe"],["mid_heel","Heel"],["mid_center","Center"],["mid_toe","Toe"],["low_heel","Low heel"],["low_center","Low center"],["low_toe","Low toe"]];
 
-const root=document.querySelector("#ironRoot");
-const initial=()=>({brandMode:"all",brands:[],priorities:[]});
-let S=initial(), step=0;
-const choice=(field,items)=>`<div class="options" data-field="${field}">${items.map(([v,l])=>
+// Share the site header and the live fitting styles, isolating Driver's global
+// event handlers, answer state and repeated control IDs from the iron session.
+export function mountIron(host){
+ const mount=document.createElement("div");
+ host.replaceChildren(mount);
+ const shadow=mount.attachShadow({mode:"open"});
+ for(const link of document.querySelectorAll('link[rel="stylesheet"][href^="assets/"]')){
+   shadow.append(link.cloneNode());
+ }
+ const css=document.createElement("link");
+ css.rel="stylesheet";
+ css.href="assets/iron-questionnaire-v1.css";
+ shadow.append(css);
+ const page=document.createElement("div");
+ page.id="driverExperience";
+ page.className="page active";
+ page.innerHTML='<div id="ironRoot" class="shell"></div>';
+ shadow.append(page);
+ interview(page.firstChild);
+}
+const standalone=document.getElementById("ironRoot");
+if(standalone)interview(standalone);
+
+function interview(root){
+const labels={};
+function shared(field,group,fallback){
+ const buttons=document.querySelectorAll('#driverExperience [data-group="'+group+'"] button[data-v]');
+ return choice(field,buttons.length?Array.from(buttons,b=>[b.dataset.v,b.textContent.trim()]):fallback);
+}
+const initial=()=>({brandMode:null,brands:[],priorities:[]});
+let S=initial(), step=0, editing=false;
+const choice=(field,items)=>{
+ labels[field]=Object.fromEntries(items);
+ return `<div class="options" data-field="${field}">${items.map(([v,l])=>
   `<button class="opt" data-v="${v}">${l}</button>`).join("")}</div>`;
+};
 const options=(items,current)=>`<option value="">Select…</option>${items.map(v=>
   `<option ${v===current?"selected":""}>${v}</option>`).join("")}`;
 const question=(title,lead="")=>`<h1 tabindex="-1">${title}</h1><p class="lead">${lead}</p>`;
 const unknown=["unknown","Not sure"];
 const pages=[
- ["Golfer DNA",()=>question("Are you right- or left-handed?","FORM uses this to orient the iron face.")+
+ ["Golfer DNA",()=>question("Are you right- or left-handed?","FORM uses this to interpret shot direction throughout your fitting.")+
  choice("handedness",[["right","Right-handed"],["left","Left-handed"]]),()=>S.handedness],
 
  ["Brand scope",()=>`<div id="ironBrandScope">
- ${question("Which brands should FORM consider?","Choose from the brands with iron test data. You can enter any current set on the next screen.")}
+ ${question("Which brands should FORM consider?","Choose from the brands with iron test data. Your current set can be from any brand.")}
  <div class="brandModeGrid" data-field="brandMode">
- ${[["all","All brands","Compare every available brand."],["choose","Only selected brands","Compare the brands you choose."],["exclude","Exclude selected brands","Leave out the brands you choose."]].map(([v,l,d])=>`<button class="brandMode" data-v="${v}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>
+ ${[["all","All brands — recommended","Compare every available brand."],["choose","Only selected brands","Compare the brands you choose."],["exclude","Exclude selected brands","Leave out the brands you choose."],["single","One-brand fitting","Compare models from one brand."]].map(([v,l,d])=>`<button class="brandMode" data-v="${v}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>
  <div id="ironBrandPicker" hidden>${choice("brands",brands.map(b=>[b,b]))}</div>
  <p id="scope" aria-live="polite"></p></div>`,
- ()=>eligible(S).length && (S.brandMode==="all"||S.brands.length)],
+ ()=>S.brandMode && eligible(S).length && (S.brandMode==="all"||S.brands.length)],
 
- ["Current equipment",()=>`${question("Which irons do you play?","For a combo set, choose your 7-iron. This is your baseline for testing.")}
- <div class="fields"><label>Brand<select id="currentBrand">${options([...Object.keys(clubs),"Not sure","No current set"],S.currentBrand)}</select></label>
- <label>Model<select id="ironCurrentIrons"></select></label></div>
- <h2>How is your set built?</h2>
- ${choice("currentSetMakeup",[["traditional","Mostly irons"],["combo","Combo set"],["hybrid_heavy","Hybrids replace long irons"],unknown])}`,
- ()=>S.currentBrand && (!clubs[S.currentBrand]||S.currentIrons)],
+ ["Ball flight",()=>question("Where does your normal iron shot begin?","Start direction and curvature tell different stories. Keeping them separate lets FORM understand the pattern instead of just the final miss.")+
+ shared("start","start",[["left","Starts left"],["straight","Starts mostly straight"],["right","Starts right"],["varies","It varies / not sure"]]),()=>S.start],
 
- ["7-iron carry",()=>`${question("Do you have launch monitor data for your 7-iron?","Use the distance to first landing. We’ll use it as a baseline for your test.")}
- ${choice("launchMonitorDetail",[["range","Yes — I know my typical ranges"],["general","I know my typical tendencies"],["none","No — I don’t know my launch-monitor data"]])}
- <div id="numbers" hidden><h2 id="carryTitle"></h2><div class="fields">
- <label><span id="lowLabel"></span><input type="number" required min="1" max="350" step="any" inputmode="decimal" id="ironCarry" value="${S.ironCarry??""}"></label>
- <label id="upper">High (yd)<input type="number" required min="1" max="350" step="any" inputmode="decimal" id="high" value="${S.high??""}"></label></div>
- <p id="carryError" role="status"></p></div>`,
- ()=>S.launchMonitorDetail==="none" || (S.launchMonitorDetail && S.ironCarry>0 && S.ironCarry<=350 &&
- (S.launchMonitorDetail==="general" || (S.high>=S.ironCarry && S.high<=350)))],
+ ["Ball flight",()=>question("Then what does it do?","Choose the shape you see most often.")+
+ shared("curve","curve",[["hook","Hook"],["draw","Draw"],["straight","Straight"],["fade","Fade"],["slice","Slice"],["varies","Varies / unknown"]]),()=>S.curve],
 
- ["Contact",()=>`${question("Where do you tend to strike the face?","Tap your usual impact spot or choose Not sure.")}
+ ["Strike & miss",()=>`${question("Where do you struggle with your irons, if anywhere?","Choose your usual miss as you face the target.")}
+ ${choice("direction",[["left","Misses left"],["both","Both directions"],["right","Misses right"],["none","No consistent directional miss"]])}
+ <h2>Where do you tend to strike the face?</h2><p>Tap your usual impact spot or choose Not sure.</p>
  <div class="ironFaceWrap" data-field="strike" role="group" aria-label="Iron face strike location">
    <div class="ironFace" aria-hidden="true"><div class="ironGrooves"></div><span class="axis high">HIGH</span><span class="axis low">LOW</span><span class="axis heel">HEEL</span><span class="axis toe">TOE</span></div>
    <div class="strikeTargets">${strikeZones.map(([v,l])=>`<button data-v="${v}" aria-label="${l}" title="${l}"><span>${l}</span></button>`).join("")}</div>
@@ -50,23 +73,58 @@ const pages=[
  <p class="strikeReadout" id="ironStrikeReadout">No strike selected</p>
  
  ${choice("strike",[unknown])}
- <div id="source"><h2>How do you know your strike location?</h2>
- ${choice("strikeSource",[["confirmed","Impact tape, spray or face marks"],["repeated","Repeated observation"],["guess","Feel or ball flight"],unknown])}
+ <div id="source"><h2>How do you know the strike location?</h2>
+ ${choice("strikeSource",[["confirmed","Confirmed with spray / tape / impact data"],["repeated","I think that’s what I’m feeling"],["guess","Mostly a guess"],unknown])}
  <h2>How repeatable is it?</h2>${choice("strikeConsistency",[["consistent","Usually the same area"],["mixed","Moves around the face"],unknown])}</div>`,
- ()=>S.strike==="unknown" || (S.strike && S.strikeSource && S.strikeConsistency)],
+ ()=>S.direction && (S.strike==="unknown" || (S.strike && S.strikeSource && S.strikeConsistency))],
 
- ["Ball flight",()=>`${question("Where do you struggle with your irons, if anywhere?","Choose your usual miss as you face the target.")}
- ${choice("direction",[["left","Misses left"],["both","Both directions"],["right","Misses right"],["none","No consistent directional miss"]])}
- <h2>How is your ball flight?</h2>${choice("trajectory",[["too_low","Too low"],["good","About right"],["too_high","Too high"],unknown])}
- <h2>How consistent is your carry?</h2>${choice("carryConsistency",[["consistent","Pretty consistent"],["variable","Varies noticeably"],unknown])}
- <h2>What kind of divot do you take?</h2>${choice("turf",[["shallow","Shallow or none"],["medium","Medium"],["deep","Deep"],unknown])}`,
- ()=>S.direction && S.trajectory && S.carryConsistency && S.turf],
+ ["Technical profile",()=>`${question("Do you have launch-monitor data?","For your 7-iron, use the distance to first landing. We’ll use it as a baseline for your test.")}
+ ${choice("launchMonitorDetail",[["range","Yes — I know my typical ranges"],["general","I know my typical tendencies"],["none","No — I don’t know my launch-monitor data"]])}
+ <div id="numbers" hidden><h2 id="carryTitle"></h2><div class="fields">
+ <label><span id="lowLabel"></span><input type="number" required min="1" max="350" step="any" inputmode="decimal" id="ironCarry" value="${S.ironCarry??""}"></label>
+ <label id="upper">High (yd)<input type="number" required min="1" max="350" step="any" inputmode="decimal" id="high" value="${S.high??""}"></label></div>
+ <p id="carryError" role="status"></p></div>`,
+ ()=>S.launchMonitorDetail==="none" || (S.launchMonitorDetail && S.ironCarry>0 && S.ironCarry<=350 &&
+ (S.launchMonitorDetail==="general" || (S.high>=S.ironCarry && S.high<=350)))],
 
  ["Priorities",()=>`${question("What matters most in your next irons?","Tap at least two goals in order. Tap again to remove one. Your order sets the order of comparisons.")}
  <div class="choiceRow priorityRank" data-field="priorities">${Object.entries(priorityLabels).map(([v,l])=>`<button class="opt" data-v="${v}"><span class="priorityNumber"></span>${l}</button>`).join("")}</div>`,
  ()=>S.priorities.length>=2],
+ ["Iron delivery",()=>`${question("How is your ball flight?","Think about your typical 7-iron shot.")}${choice("trajectory",[["too_low","Too low"],["good","About right"],["too_high","Too high"],unknown])}
+ <h2>How consistent is your carry?</h2>${choice("carryConsistency",[["consistent","Pretty consistent"],["variable","Varies noticeably"],unknown])}
+ <h2>What kind of divot do you take?</h2>${choice("turf",[["shallow","Shallow or none"],["medium","Medium"],["deep","Deep"],unknown])}`,
+ ()=>S.trajectory && S.carryConsistency && S.turf],
+
+ ["Current gamer baseline",()=>`${question("What irons are we trying to beat?","For a combo set, choose your 7-iron. This is your baseline for testing.")}
+ <div class="fields techGrid"><label class="field">Brand<select id="currentBrand">${options([...Object.keys(clubs),"Not sure","No current set"],S.currentBrand)}</select></label>
+ <label class="field">Model<select id="ironCurrentIrons"></select></label></div>
+ <h2>How is your set built?</h2>
+ ${choice("currentSetMakeup",[["traditional","Mostly irons"],["combo","Combo set"],["hybrid_heavy","Hybrids replace long irons"],unknown])}`,
+ ()=>S.currentBrand && (!clubs[S.currentBrand]||S.currentIrons)],
+
+ ["Review My Answers",review,()=>true],
  ["Iron fitting · Preview",results,()=>true]
 ];
+const reviewStep=pages.length-2;
+function review(){
+ const answer=k=>labels[k]?.[S[k]]||"";
+ const row=(label,value)=>value?`<div class="reviewRow"><span>${label}</span><b>${value}</b></div>`:"";
+ const section=(index,title,body)=>`<div class="reviewGroup"><div class="reviewHead"><span>${title}</span><button class="edit" data-edit="${index}" aria-label="Edit ${title}">Edit</button></div><div class="reviewRows">${body}</div></div>`;
+ const brandTitle={all:"All brands",choose:"Only",exclude:"Exclude",single:"One brand"}[S.brandMode];
+ const location=strikeZones.find(([v])=>v===S.strike)?.[1]||"Not sure";
+ return `<div class="reviewHero">${question("One last look before FORM builds your fit.","Tap Edit on any section if something looks wrong.")}</div>
+ <div class="reviewGrid">
+ ${section(0,"Handedness",row("Playing hand",answer("handedness")))}
+ ${section(1,"Brand scope",row(brandTitle,S.brands.join(", ")||"All available models"))}
+ ${section(2,"Start direction",row("Starts",answer("start")))}
+ ${section(3,"Ball flight",row("Shape",answer("curve")))}
+ ${section(4,"Strike & miss",row("Miss",answer("direction"))+row("Strike",location)+row("Source",answer("strikeSource"))+row("Repeatability",answer("strikeConsistency")))}
+ ${section(5,"Technical profile",row("Launch monitor",answer("launchMonitorDetail"))+row("7-iron carry",S.ironCarry&&`${S.ironCarry}${S.high?"–"+S.high:""} yd`))}
+ ${section(6,"Priorities",S.priorities.map((k,i)=>row("#"+(i+1),priorityLabels[k])).join(""))}
+ ${section(7,"Iron delivery",row("Height",answer("trajectory"))+row("Carry",answer("carryConsistency"))+row("Divot",answer("turf")))}
+ ${section(8,"Current gamer",row("Set",[S.currentBrand,S.currentIrons].filter(Boolean).join(" "))+row("Makeup",answer("currentSetMakeup")))}
+ </div>`;
+}
 function results(){
  const range=S.launchMonitorDetail==="range";
  const baseline=S.ironCarry ? `${range?"Monitor range":"Estimated carry"} · ${S.ironCarry}${range?"–"+S.high:""} yd` : "Record your current carry first";
@@ -81,7 +139,8 @@ function results(){
  };
  return `<div id="ironReviewPanel">${question("Your iron test list","Each comparison uses one measurement from the same 82 mph robot test. These numbers can’t predict your yardage or establish an upgrade.")}
  <div class="baseline"><b>${gamer}</b><p>${baseline}</p>
- <p>${S.direction==="left"||S.direction==="right"?`Track how often you miss ${S.direction}.`:"Compare both sides of the target."}
+ <p>${labels.start[S.start]} · ${labels.curve[S.curve]}. ${["hook","draw","slice","fade"].includes(S.curve)?("Check how far the ball curves "+((["fade","slice"].includes(S.curve)===(S.handedness==="right"))?"right":"left")+" from its starting line."):""}
+ ${S.direction==="left"||S.direction==="right"?`Track how often you miss ${S.direction}.`:"Compare both sides of the target."}
  ${S.trajectory==="too_low"?"Check landing angle and rollout.":S.trajectory==="too_high"?"Check peak height into the wind.":""}
  ${S.carryConsistency==="variable"?"Keep short shots in your carry range.":""}
  ${S.turf==="deep"?"Check for digging on grass.":S.turf==="shallow"?"Try tight lies on grass.":""}
@@ -97,19 +156,21 @@ function results(){
  <p>Tap a number to see its source. Check availability for your playing hand. Keep your current irons if the difference doesn’t hold up on the course.</p></div>`;
 }
 
-const byId=id=>document.getElementById(id);
+const byId=id=>root.querySelector("#"+id);
 function render(){
  const [group,content]=pages[step];
  const last=step===pages.length-1;
- root.innerHTML=`<div class="topline"><b>FORM</b><div class="progressWrap"><div class="progress"><i style="width:${100*(step+1)/pages.length}%"></i></div><div class="stepCount">0${step+1} / 08</div></div><div class="headerMeta">Iron fitting</div></div>
- <div class="fitStage"><main class="mainPane"><section class="step"><div class="openingQuestion"><div class="eyebrow">${group}</div>${content()}</div></section>
- <div class="flowNav">${step?'<button class="btn ghost" id="back">← Back</button>':"<span></span>"}<button class="btn primary" id="ironReview">${last?"Start over":step===6?"See comparisons →":"Continue →"}</button></div></main></div>`;
- if(step===2){
+ const number=Math.max(1,Math.min(step,reviewStep));
+ const action=editing?"Save changes":last?"Start over":step===reviewStep?"Generate My Fit →":"Continue →";
+ root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*number/reviewStep}%"></i></div><div class="stepCount">${String(number).padStart(2,"0")} / 09</div></div><div class="headerMeta">Adaptive fitting interview</div></div>
+ <div class="fitStage"><main class="mainPane"><section class="step" id="${last?"results":"step"+number}"><div class="openingQuestion"><div class="eyebrow">${group}</div>${content()}</div></section>
+ <div class="flowNav">${step||editing?'<button class="btn ghost" id="back">← Back</button>':"<span></span>"}<button class="${step<2?"solidBtn":"btn primary"}" id="ironReview">${action}</button></div></main></div>`;
+ if(step===8){
    byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";models()};
    byId("ironCurrentIrons").onchange=e=>{S.currentIrons=e.target.value;sync()};
    models();
  }
- if(step===3)for(const id of ["ironCarry","high"])byId(id).oninput=e=>{
+ if(step===5)for(const id of ["ironCarry","high"])byId(id).oninput=e=>{
     S[id]=Number.isFinite(e.target.valueAsNumber)?e.target.valueAsNumber:null;sync();
  };
  sync();
@@ -129,13 +190,14 @@ function sync(){
    const on=Array.isArray(S[k])?S[k].includes(v):S[k]===v;
    b.classList.toggle("on",on);
    b.setAttribute("aria-pressed",String(on));
+   if(k==="brandMode")b.classList.toggle("active",on);
    if(k==="priorities")b.firstElementChild.textContent=on?`#${S.priorities.indexOf(v)+1} `:"";
  });
  if(step===1){
-   byId("ironBrandPicker").hidden=S.brandMode==="all";
-   byId("scope").textContent=eligible(S).length?`${eligible(S).length} models available`:"Include at least one brand.";
+   byId("ironBrandPicker").hidden=!S.brandMode||S.brandMode==="all";
+   byId("scope").textContent=!S.brandMode||S.brandMode!=="all"&&!S.brands.length?"":eligible(S).length?`${eligible(S).length} models available`:"Include at least one brand.";
  }
- if(step===3){
+ if(step===5){
    const range=S.launchMonitorDetail==="range";
    byId("numbers").hidden=!range&&S.launchMonitorDetail!=="general";
    byId("upper").hidden=!range;
@@ -150,18 +212,26 @@ function sync(){
  }
  byId("ironReview").disabled=!pages[step][2]();
 }
+let previous;
 root.onclick=e=>{
  const b=e.target.closest("button");
  if(!b||b.disabled)return;
- if(b.id==="back"){step--;render();return}
+ if(b.dataset.edit){
+   previous=structuredClone(S);editing=true;step=Number(b.dataset.edit);render();return;
+ }
+ if(b.id==="back"){
+   if(editing){S=previous;editing=false;step=reviewStep}else step--;
+   render();return;
+ }
  if(b.id==="ironReview"){
-   if(++step===pages.length){S=initial();step=0}
+   if(editing){editing=false;step=reviewStep}else if(++step===pages.length){S=initial();step=0}
    render();return;
  }
  const k=b.closest("[data-field]").dataset.field,v=b.dataset.v;
  if(Array.isArray(S[k])){
    const i=S[k].indexOf(v);
    if(i>=0)S[k].splice(i,1);
+   else if(k==="brands"&&S.brandMode==="single")S.brands=[v];
    else S[k].push(v);
  }else if(S[k]!==v){
    S[k]=v;
@@ -175,3 +245,5 @@ root.onclick=e=>{
  sync();
 };
 render();
+
+}

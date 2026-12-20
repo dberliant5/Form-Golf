@@ -43,3 +43,12 @@ const toe={...all,strike:"mid_toe",strikeSource:"confirmed",strikeConsistency:"c
 assert.equal(compare(toe,"forgiveness").key,"zoneCarry");
 assert.equal(compare({...toe,strikeSource:"guess"},"forgiveness").key,"dispersion95SqFt");
 assert.equal(compare({...toe,strike:"high_toe"},"forgiveness").key,"dispersion95SqFt");
+
+const app=fs.readFileSync(new URL("../assets/app-1.js",import.meta.url),"utf8");
+assert.ok(driver.includes('id="page-irons"') && driver.includes("openFit('irons')"));
+assert.match(app,/function startCategoryFit\(id\)\{\s*if\(id==='irons'\)[^]*?mountIron\(host\)/);
+for(const title of ["Then what does it do?","Do you have launch-monitor data?","Review My Answers","Generate My Fit →","One-brand fitting"]){
+ assert.ok(src.includes(title)&&driver.includes(title),title);
+}
+assert.deepEqual(eligible({...only,brandMode:"single"}),eligible(only));
+assert.ok(src.includes('data-edit=') && src.includes('Save changes'));

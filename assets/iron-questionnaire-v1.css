@@ -21,3 +21,8 @@
 .model{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--form-choice-line);padding:16px 0}
 .model a{white-space:nowrap;color:var(--deep);text-decoration:underline}
 @media(max-width:620px){#ironRoot .fields,.priorityRank{grid-template-columns:1fr}#ironRoot article{padding:15px}.ironFaceWrap{aspect-ratio:1.75}}
+#ironRoot .solidBtn{min-width:150px;min-height:44px}
+#ironRoot .reviewRow b{overflow-wrap:anywhere}
+#ironRoot .reviewHead .edit{min-height:36px}
+#ironRoot .brandModeGrid{margin-top:0}
+@media(max-width:600px){#ironRoot #step1+.flowNav .solidBtn{flex:1}#ironRoot .reviewRow{flex-wrap:wrap}}

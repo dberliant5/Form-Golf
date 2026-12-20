@@ -14,7 +14,7 @@ export function catalog(history) {
 
 export function eligible(s) {
   return data.filter(x => s.brandMode === "all" ||
-    s.brands.includes(brand(x)) === (s.brandMode === "choose"));
+    s.brands.includes(brand(x)) === (s.brandMode === "choose" || s.brandMode === "single"));
 }
 
 // A separate comparison per goal avoids turning sparse measurements into a composite score.

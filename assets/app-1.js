@@ -110,6 +110,14 @@ const fitSchemas={
 let activeCat=null, catStep=0, catAnswers={};
 
 function startCategoryFit(id){
+ if(id==='irons'){
+   const host=document.getElementById('page-irons');
+   showPage('irons');
+   host.textContent='Opening iron fitting…';
+   import('./iron-questionnaire-v1.js').then(({mountIron})=>mountIron(host))
+     .catch(()=>{host.innerHTML='<a href="iron-fitting-v1.html">Open iron fitting</a>';});
+   return;
+ }
  if(id==='driver'){showPage('driver');return;}
  activeCat=id; catStep=0; catAnswers={};
  showPage('categoryFit'); renderCategoryFit();
