@@ -39,3 +39,28 @@ export function compare(s, goal) {
     .sort((a,b) => order*(a.value-b.value) || a.model.localeCompare(b.model));
   return {key,label,unit,rows,total:pool.length};
 }
+
+// Order the test session by the golfer's first measurable priority.
+// No composite points, imputed numbers or cross-protocol yardage projections.
+export function ironReport(s){
+ const metrics=s.priorities.map(goal=>({goal,...compare(s,goal)}));
+ const primary=metrics.find(m=>m.rows.length>=2);
+ const field=eligible(s);
+ const names=field.map(c=>c.model);
+ const current=names.find(n=>n.toLowerCase()===[s.currentBrand,s.currentIrons].join(" ").toLowerCase());
+ const byName=new Map(field.map(x=>[x.model,brand(x)]));
+ const seen=new Set();
+ const multipleBrands=new Set(byName.values()).size>1;
+ const shortlist=[];
+ for(const row of primary?.rows||[]){
+   const maker=byName.get(row.model);
+   if(multipleBrands&&seen.has(maker))continue;
+   seen.add(maker);
+   shortlist.push(row);
+   if(shortlist.length===5)break;
+ }
+ const first=shortlist[0];
+ const alternative=metrics.filter(m=>m!==primary).map(m=>m.rows[0]?.model)
+   .find(n=>n && n!==first?.model) || shortlist[1]?.model;
+ return {metrics,primary,names,current,shortlist,first,alternative};
+}

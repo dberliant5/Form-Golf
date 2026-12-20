@@ -1,4 +1,3 @@
-.ironFaceWrap{position:relative;max-width:650px;aspect-ratio:2.05/1;margin:18px 0 10px;filter:drop-shadow(0 16px 24px rgba(29,45,38,.14))}.ironFace{position:absolute;inset:0;border-radius:34% 34% 14% 14%/18% 18% 10% 10%;overflow:hidden;background:linear-gradient(145deg,#5a6061,#303637);border:5px solid #777e7d;box-shadow:inset 0 0 0 2px rgba(255,255,255,.16)}.ironGrooves{position:absolute;inset:14% 7%;background:repeating-linear-gradient(to bottom,transparent 0 8%,rgba(255,255,255,.24) 8.5% 9%)}.strikeTargets{position:absolute;inset:9% 6%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);z-index:2}.strikeTargets button{border:1px dashed rgba(255,255,255,.16);background:transparent;color:transparent;padding:0}.strikeTargets button:hover,.strikeTargets button.selected{background:rgba(255,255,255,.07)}.strikeTargets button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.axis{position:absolute;color:rgba(255,255,255,.82);font-size:8px;font-weight:800;letter-spacing:.14em}.axis.high{top:4%;left:50%;transform:translateX(-50%)}.axis.low{bottom:3%;left:50%;transform:translateX(-50%)}.axis.heel{left:3%;top:50%;transform:translateY(-50%)}.axis.toe{right:3%;top:50%;transform:translateY(-50%)}
 #ironRoot [hidden]{display:none!important}
 #ironRoot .btn:disabled{opacity:.4;cursor:default}
 #ironRoot h1:focus{outline:none}
@@ -8,16 +7,9 @@
 #ironRoot label{display:block;min-width:0;font-weight:600;font-size:14px}
 #ironRoot input,#ironRoot select{display:block;margin-top:8px;padding:14px;border:1px solid var(--form-choice-line);border-radius:8px;width:100%;min-width:0;font:400 16px system-ui;background:white;color:var(--deep)}
 #ironBrandPicker{margin-top:20px}
-.ironFaceWrap.mirror .strikeTargets{direction:rtl}
-.mirror .axis.heel{left:auto;right:3%}
-.mirror .axis.toe{left:3%;right:auto}
 .strikeTargets button.on{background:radial-gradient(circle,#fff 0 5px,#489d85 6px 13px,#ffffff60 14px 18px,transparent 19px)}
-#ironRoot article,.baseline{padding:22px;border:1px solid var(--form-choice-line);border-radius:14px;margin:18px 0;background:white}
-#ironRoot .baseline{background:var(--form-choice-sage)}
-#ironRoot article h2{margin-top:10px}
 .model{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--form-choice-line);padding:16px 0}
 .model a{white-space:nowrap;color:var(--deep);text-decoration:underline}
-@media(max-width:620px){#ironRoot .fields,.priorityRank{grid-template-columns:1fr}#ironRoot article{padding:15px}.ironFaceWrap{aspect-ratio:1.75}}
 #ironRoot .reviewRow b{overflow-wrap:anywhere}
 #ironRoot .reviewHead .edit{min-height:36px}
 #ironRoot .brandModeGrid{margin-top:0}
@@ -28,3 +20,32 @@
 #ironBrandScope h1{font:400 clamp(34px,4.4vw,58px)/1.03 Georgia,serif;letter-spacing:-.035em;color:var(--deep)}
 #ironRoot .priorityRank{max-width:760px}
 @media(max-width:760px){#ironBrandScope h1{font-size:clamp(32px,10vw,44px)}#ironRoot #step1+.flowNav{margin-top:16px}#ironRoot #step1+.flowNav .solidBtn{flex:1}}
+.ironFaceWrap{position:relative;width:100%;max-width:640px;aspect-ratio:640/340;margin:20px 0 0}
+.ironFace{display:block;width:100%;filter:drop-shadow(0 8px 6px #1c302522)}
+.strikeTargets{position:absolute;inset:36% 9.5% 12% 24.7%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.strikeTargets button{background:transparent;border:0;padding:0;cursor:crosshair;min-width:0}
+.strikeTargets button:focus-visible{outline:3px solid white}
+.strikeTargets button span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.strikeTargets button:nth-child(2){margin-top:-8%}
+.strikeTargets button:nth-child(3){margin-top:-32%}
+.axis{position:absolute;top:64%;color:#fff;font:bold clamp(9px,1vw,12px) system-ui;text-transform:uppercase;text-shadow:0 1px 4px #000;pointer-events:none}
+.axis.heel{left:18%;transform:rotate(-90deg)}.axis.toe{right:4%;transform:rotate(90deg)}
+.ironFaceWrap.mirror{transform:scaleX(-1)}
+.mirror .heel{transform:scaleX(-1) rotate(90deg)}.mirror .toe{transform:scaleX(-1) rotate(-90deg)}
+#ironReviewPanel{max-width:900px;margin:16px 0}
+.ironHero{background:#223e34;color:#fff;padding:clamp(20px,4vw,42px);border-top:4px solid #9ab7a2}
+#ironRoot .ironHero h1{color:#fff;font:400 clamp(34px,5vw,62px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:16px 0}
+#ironRoot .ironHero .eyebrow,#ironRoot .ironHero p{color:#ebf3ed}
+.heroMeasure{font:26px Georgia,serif}.heroMeasure span{font:14px system-ui;color:#c8d9cd}
+.coverage{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid #ffffff44;padding-top:18px;margin-top:22px;font-size:13px}
+.coverage b{display:block;font:24px Georgia,serif;margin-bottom:5px}
+.reportBlock{padding:28px 0;border-bottom:1px solid #cbd5cf}
+#ironRoot .reportBlock h2{margin-top:10px}
+#ironRoot .reportBlock .fine{font-size:13px;color:#54635b}
+.currentIron{background:#eff4ef;padding:24px}
+.ironPick .model{padding-bottom:0}.ironPick small{color:#65796e;margin-right:8px}
+#ironRoot .ironPick p{margin:6px 0 16px;font-size:14px}
+.metricLine{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:15px 0;border-bottom:1px solid #d8deda;font-size:15px}
+.metricLine strong{grid-column:1/-1;font-size:13px;color:#53635b}
+.metricLine a{color:var(--deep)}
+@media(max-width:620px){#ironRoot .fields,.priorityRank{grid-template-columns:1fr}#ironReviewPanel .fields{grid-template-columns:1fr 1fr}#ironReviewPanel select{padding:9px 3px}.model{font-size:14px}.axis.heel{left:16%}.axis.toe{right:3%}}

@@ -52,3 +52,14 @@ for(const title of ["Then what does it do?","Do you have launch-monitor data?","
 }
 assert.deepEqual(eligible({...only,brandMode:"single"}),eligible(only));
 assert.ok(src.includes('data-edit=') && src.includes('Save changes'));
+
+const {ironReport}=await import("../assets/iron-comparison-v1.mjs");
+const report=ironReport({...toe,priorities:["forgiveness","distance"]});
+assert.equal(report.primary.key,"zoneCarry");
+assert.equal(report.first.value,Math.min(...report.primary.rows.map(r=>r.value)));
+assert.ok(report.shortlist.length<=5);
+assert.equal(new Set(report.shortlist.map(r=>r.model.split(" ")[0])).size,report.shortlist.length);
+assert.equal(ironReport({...only,priorities:["stopping","distance"]}).primary.goal,"distance");
+assert.ok(ironReport({...only,priorities:["distance","dispersion"]}).shortlist.every(r=>r.model.startsWith("Ping ")));
+assert.equal(ironReport({...only,priorities:["stopping"]}).first,undefined);
+assert.ok(src.includes("Head-to-head")&&src.includes("How FORM reads your fit"));

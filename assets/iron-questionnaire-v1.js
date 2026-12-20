@@ -1,4 +1,4 @@
-import {catalog,brands,compare,eligible} from "./iron-comparison-v1.mjs";
+import {catalog,brands,ironReport,eligible} from "./iron-comparison-v1.mjs";
 
 const clubs=catalog(historicalEquipmentDB.irons);
 const priorityLabels={dispersion:"Tighter dispersion",forgiveness:"Mishit forgiveness",stopping:"Stopping power",distance:"Distance"};
@@ -66,7 +66,27 @@ const pages=[
  ${choice("direction",[["left","Misses left"],["both","Both directions"],["right","Misses right"],["none","No consistent directional miss"]])}
  <h2>Where do you tend to strike the face?</h2><p>Tap your usual impact spot or choose Not sure.</p>
  <div class="ironFaceWrap" data-field="strike" role="group" aria-label="Iron face strike location">
-   <div class="ironFace" aria-hidden="true"><div class="ironGrooves"></div><span class="axis high">HIGH</span><span class="axis low">LOW</span><span class="axis heel">HEEL</span><span class="axis toe">TOE</span></div>
+   <svg class="ironFace" viewBox="0 0 640 340" aria-hidden="true">
+  <defs>
+   <linearGradient id="steel" x2="1" y2=".15"><stop stop-color="#4a5353"/><stop offset=".19" stop-color="#d4d9d7"/><stop offset=".32" stop-color="white"/><stop offset=".56" stop-color="#929b9b"/><stop offset=".8" stop-color="#f6f7f5"/><stop offset="1" stop-color="#56615f"/></linearGradient>
+   <linearGradient id="blade" x2=".4" y2="1"><stop stop-color="#cdd4d2"/><stop offset=".5" stop-color="#909d9b"/><stop offset="1" stop-color="#596461"/></linearGradient>
+   <linearGradient id="sole" x2="0" y2="1"><stop stop-color="#e9eeee"/><stop offset=".45" stop-color="#fff"/><stop offset=".8" stop-color="#586361"/><stop offset="1" stop-color="#283532"/></linearGradient>
+   <pattern id="brush" width="5" height="4" patternUnits="userSpaceOnUse"><path d="M0 1H5" stroke="white" opacity=".16"/></pattern>
+   <path id="bladePath" d="M113 212 Q115 145 171 125 Q334 73 492 41 Q578 24 606 92 Q633 160 605 256 Q591 303 530 308 Q327 320 182 306 Q107 299 113 212Z"/>
+  </defs>
+  <path d="M34 0H83L123 100L69 123Z" fill="url(#steel)"/>
+  <path d="M49 46L97 28L111 67L65 87Z" fill="#23302f"/><path d="M57 67L104 49" stroke="#c4ceca" stroke-width="4"/>
+  <path d="M58 91L115 66 Q144 141 176 115 Q342 62 490 30 Q605 7 624 120 Q636 185 612 264 Q598 317 529 322 Q300 334 169 317 Q109 308 99 234 Q91 167 58 91Z" fill="url(#steel)" stroke="#76807e" stroke-width="2"/>
+  <path d="M115 274Q145 310 198 307L534 305Q594 301 614 252Q600 317 529 322Q292 335 168 317Q126 311 115 274" fill="url(#sole)"/>
+  <use href="#bladePath" fill="url(#blade)" stroke="#f5f7f7" stroke-width="3"/>
+  <use href="#bladePath" fill="url(#brush)"/>
+  <g stroke-linecap="round">${Array.from({length:15},(_,i)=>{
+    const x=Math.max(166,460-i*51),y=73+i*15;
+    return `<path d="M${x} ${y+2}H559" stroke="#ebefec" stroke-width="2"/><path d="M${x} ${y}H559" stroke="#394643" stroke-width="3"/>`;
+  }).join("")}</g>
+  <path d="M298 104V297M438 74V297M158 184H579M158 242H579" stroke="#fff" stroke-dasharray="4 6" opacity=".65" stroke-width="2"/>
+ </svg>
+ <span class="axis heel">Heel</span><span class="axis toe">Toe</span>
    <div class="strikeTargets">${strikeZones.map(([v,l])=>`<button data-v="${v}" aria-label="${l}" title="${l}"><span>${l}</span></button>`).join("")}</div>
    
  </div>
@@ -126,36 +146,74 @@ function review(){
  </div>`;
 }
 function results(){
- const range=S.launchMonitorDetail==="range";
- const baseline=S.ironCarry ? `${range?"Monitor range":"Estimated carry"} · ${S.ironCarry}${range?"–"+S.high:""} yd` : "Record your current carry first";
+ const {metrics,primary,names,current,shortlist,first,alternative}=ironReport(S);
+ const location=strikeZones.find(([k])=>k===S.strike)?.[1].toLowerCase();
  const gamer=[S.currentBrand,S.currentIrons].filter(Boolean).join(" ");
- const location=strikeZones.find(([v])=>v===S.strike)?.[1];
+ const baseline=S.ironCarry ? `${S.launchMonitorDetail==="range"?"Monitor range":"Estimated carry"} · ${S.ironCarry}${S.high?"–"+S.high:""} yd` : "Measure your usual 7-iron carry first.";
  const notes={
-  carryYd:"Longer carry led this comparison. Check the gap to your 6- and 8-iron.",
-  lateralWidthYd:"A smaller spread means a narrower pattern. Check whether the center of that pattern is on target.",
-  dispersion95SqFt:"A smaller area means a tighter overall pattern. It gives only an indirect indication of forgiveness.",
-  descentDeg:"A steeper landing may help hold greens. Check spin and rollout on your own shots.",
-  zoneCarry:`Smaller carry differences mean your ${location?.toLowerCase()} strike finished closer in distance to a center strike.`
+  carryYd:"Longest carry in the test. Check that the extra distance leaves useful gaps on both sides of your 7-iron.",
+  lateralWidthYd:"Narrowest left-to-right spread. Check where the group lands relative to your target.",
+  dispersion95SqFt:"Smallest overall shot pattern. This is an indirect measure of forgiveness.",
+  descentDeg:"Steepest landing angle. Check spin and rollout to see how well it holds a green.",
+  zoneCarry:`Smallest carry difference between center and your ${location} strike. Include that miss when you compare clubs.`
  };
- return `<div id="ironReviewPanel">${question("Your iron test list","Each comparison uses one measurement from the same 82 mph robot test. These numbers can’t predict your yardage or establish an upgrade.")}
- <div class="baseline"><b>${gamer}</b><p>${baseline}</p>
- <p>${labels.start[S.start]} · ${labels.curve[S.curve]}. ${["hook","draw","slice","fade"].includes(S.curve)?("Check how far the ball curves "+((["fade","slice"].includes(S.curve)===(S.handedness==="right"))?"right":"left")+" from its starting line."):""}
- ${S.direction==="left"||S.direction==="right"?`Track how often you miss ${S.direction}.`:"Compare both sides of the target."}
+ const value=(r,m)=>r?`${r.value}${m.unit==="°"?"":" "}${m.unit}`:"No data";
+ const find=(m,n)=>m.rows.find(r=>r.model===n);
+ const source=(r,m)=>r?`<a href="${r.url}" target="_blank" rel="noopener noreferrer" aria-label="${r.model} · ${m.label} · ${value(r,m)} · view source">${value(r,m)} ↗</a>`:"—";
+ const test=S.direction==="left"||S.direction==="right"?`Count misses to the ${S.direction} as well as good shots.`:"Measure the full width of your misses.";
+ const secondary=metrics.find(m=>m!==primary);
+ const tradeoff=(model)=>{
+   if(!secondary)return "";
+   const r=find(secondary,model),best=secondary.rows[0];
+   if(!r)return `Check ${secondary.label.toLowerCase()} in person. This model has no published value in our comparison.`;
+   if(secondary.rows.length<2)return `${secondary.label} · ${value(r,secondary)}. No second model to compare.`;
+   return r.value===best.value?`Also leads for ${priorityLabels[secondary.goal].toLowerCase()} at ${value(r,secondary)}.`:
+   `${secondary.label} is ${value(r,secondary)}, compared with ${value(best,secondary)} for ${best.model}.`;
+ };
+ const measured=first?metrics.filter(m=>find(m,first.model)).length:0;
+ const tied=first && primary.rows[1].value===first.value;
+ const noSet=S.currentBrand==="No current set";
+ const faceNote=S.priorities.includes("forgiveness")&&metrics.find(m=>m.goal==="forgiveness").key!=="zoneCarry"?
+   (S.strikeSource==="confirmed"&&S.strikeConsistency==="consistent"&&location?"There aren’t enough comparable off-center measurements for that spot.":"Confirm a repeatable off-center miss with face tape or spray.")+" Overall shot area stands in for forgiveness here.":"";
+ return `<div id="ironReviewPanel">
+ <div class="ironHero">
+ <div class="eyebrow">${!first?"Limited evidence":tied?"Tied on your test metric":first.model===current?"Start with your current set":"First to test"}</div>
+ <h1 tabindex="-1">${first?.model||"Widen your search"}</h1>
+ ${first?`<div class="heroMeasure">${value(first,primary)} <span>${primary.label}</span></div>
+ <p>${primary!==metrics[0]?"Too few models have data for your first choice. Using "+priorityLabels[primary.goal].toLowerCase()+" instead. ":""}${notes[primary.key]} ${tied?"The same value was measured for "+primary.rows[1].model+".":""}</p>
+ <div class="coverage"><span><b>${primary.rows.length} / ${names.length}</b> models measured</span><span><b>${measured} / ${metrics.length}</b> priorities measured for this club</span></div>`:"<p>Fewer than two models have comparable data for any selected priority. Review your brand choices to include more irons.</p>"}
+ </div>
+ <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2>
+ <p>You put ${priorityLabels[S.priorities[0]].toLowerCase()} first, followed by ${priorityLabels[S.priorities[1]].toLowerCase()}. ${first?tradeoff(first.model):""}</p>
+ <p>${labels.start[S.start]} · ${labels.curve[S.curve]}${location?" · "+location+" contact":""}. ${test} ${faceNote}</p>
+ <p class="fine">These are 82 mph robot measurements. The order reflects one measured priority at a time. Your distances and model order may differ.</p></section>
+ <section class="reportBlock currentIron"><div class="eyebrow">${noSet?"Your baseline":"Your current irons"}</div>
+ <h2>${noSet?"Establish a baseline":gamer}</h2><p>${noSet?"":baseline}</p>
+ <b>${noSet?"Compare before choosing":"Upgrade advice · Test before switching"}</b>
+ <p>${noSet?"Use the same ball and shaft setup across your test clubs.":current?"Your model is in the test field. Compare it below, then check whether the difference holds up in your hands.":"We don’t have a matched comparison for your set in this selection. Bring your 7-iron and alternate shots with each candidate."}
+ ${S.carryConsistency==="variable"?"Include short shots in your carry range.":""}
  ${S.trajectory==="too_low"?"Check landing angle and rollout.":S.trajectory==="too_high"?"Check peak height into the wind.":""}
- ${S.carryConsistency==="variable"?"Keep short shots in your carry range.":""}
  ${S.turf==="deep"?"Check for digging on grass.":S.turf==="shallow"?"Try tight lies on grass.":""}
- ${S.currentSetMakeup==="combo"||S.currentSetMakeup==="hybrid_heavy"?"Check the gap where your set changes.":""}</p></div>
- ${S.priorities.map((goal,i)=>{
-   const {rows,key,label,total,unit}=compare(S,goal);
-   return `<article><div class="eyebrow">Priority ${i+1} · ${priorityLabels[goal]}</div><h2>${label}</h2>
-   <p>${rows.length} of ${total} models in your selection have this measurement.</p>
-   ${rows.length?rows.slice(0,3).map(x=>`<div class="model"><b>${x.model}</b><a target="_blank" rel="noopener noreferrer" href="${x.url}" aria-label="Source for ${x.model} · ${x.value} ${unit}">${x.value} ${unit} ↗</a></div>`).join(""):"<p>Go back and include more brands to compare this goal.</p>"}
-   <p>${rows.length>1?notes[key]:rows.length?"Only one measurement is available, so there’s no head-to-head comparison.":""}</p>
-   ${goal==="forgiveness"&&key!=="zoneCarry"?`<p>${!location||S.strikeSource!=="confirmed"||S.strikeConsistency!=="consistent"?"Confirm a repeatable off-center strike with tape or spray before comparing individual impact locations.":"Too few comparable measurements for this location. Try your usual strike in person."}</p>`:""}</article>`;
- }).join("")}
- <p>Tap a number to see its source. Check availability for your playing hand. Keep your current irons if the difference doesn’t hold up on the course.</p></div>`;
+ ${["combo","hybrid_heavy"].includes(S.currentSetMakeup)?"Check the gap where your set changes.":""}</p></section>
+ ${first?`<section class="reportBlock"><div class="eyebrow">Your shortlist</div><h2>Your iron test list</h2>
+ <p>Ordered by ${primary.label.toLowerCase()}. ${shortlist.length<primary.rows.length?"Up to five models, one per brand.":""}</p>
+ ${shortlist.map(x=>`<div class="ironPick"><div class="model"><b><small>#${1+shortlist.findIndex(r=>r.value===x.value)}</small> ${x.model}</b>${source(x,primary)}</div><p>${tradeoff(x.model)}</p></div>`).join("")}</section>`:""}
+ <section class="reportBlock"><div class="eyebrow">Compare irons</div><h2>Head-to-head</h2>
+ <div class="fields">${[first?.model||names[0],current&&current!==first?.model?current:alternative||names[1]].map((name,i)=>`<label>Club ${i+1}<select id="compare${i}">${options(names,name)}</select></label>`).join("")}</div>
+ <div id="comparison" aria-live="polite"></div><p class="fine">Tap a value for the source. A dash means the measurement is unavailable. Check availability for your playing hand.</p></section>
+ </div>`;
 }
-
+function updateComparison(){
+ const [a,b]=[byId("compare0").value,byId("compare1").value];
+ byId("comparison").innerHTML=!a||!b||a===b?"<p>Choose two different models.</p>":
+ `<div class="metricLine"><b>${a}</b><b>${b}</b></div>`+ironReport(S).metrics.map(m=>{
+   const cell=name=>{
+     const r=m.rows.find(x=>x.model===name);
+     return r?`<a target="_blank" rel="noopener noreferrer" href="${r.url}">${r.value} ${m.unit} ↗</a>`:"—";
+   };
+   return `<div class="metricLine"><strong>${m.label}</strong><span>${cell(a)}</span><span>${cell(b)}</span></div>`;
+ }).join("");
+}
 const byId=id=>root.querySelector("#"+id);
 function render(){
  const [group,content]=pages[step];
@@ -165,6 +223,10 @@ function render(){
  root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*number/reviewStep}%"></i></div><div class="stepCount">${String(number).padStart(2,"0")} / 09</div></div><div class="headerMeta">Adaptive fitting interview</div></div>
  <div class="fitStage"><main class="mainPane"><section class="step" id="${last?"results":"step"+number}"><div class="openingQuestion"><div class="eyebrow">${group}</div>${content()}</div></section>
  <div class="flowNav">${step||editing?'<button class="btn ghost" id="back">← Back</button>':"<span></span>"}<button class="${step<2?"solidBtn":"btn primary"}" id="ironReview">${action}</button></div></main></div>`;
+ if(last){
+   byId("compare0").onchange=byId("compare1").onchange=updateComparison;
+   updateComparison();
+ }
  if(step===8){
    byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";models()};
    byId("ironCurrentIrons").onchange=e=>{S.currentIrons=e.target.value;sync()};
