@@ -37,7 +37,7 @@ const initial=()=>({brandMode:null,brands:[],priorities:[]});
 let S=initial(), step=0, editing=false;
 const choice=(field,items)=>{
  labels[field]=Object.fromEntries(items);
- return `<div class="options" data-field="${field}">${items.map(([v,l])=>
+ return `<div class="options${field==="curve"||field==="launchMonitorDetail"?" three":""}" data-field="${field}">${items.map(([v,l])=>
   `<button class="opt" data-v="${v}">${l}</button>`).join("")}</div>`;
 };
 const options=(items,current)=>`<option value="">Select…</option>${items.map(v=>
@@ -59,7 +59,7 @@ const pages=[
  ["Ball flight",()=>question("Where does your normal iron shot begin?","Start direction and curvature tell different stories. Keeping them separate lets FORM understand the pattern instead of just the final miss.")+
  shared("start","start",[["left","Starts left"],["straight","Starts mostly straight"],["right","Starts right"],["varies","It varies / not sure"]]),()=>S.start],
 
- ["Ball flight",()=>question("Then what does it do?","Choose the shape you see most often.")+
+ ["Ball flight",()=>question("Then what does it do?","Choose the shape you see most often with your irons.")+
  shared("curve","curve",[["hook","Hook"],["draw","Draw"],["straight","Straight"],["fade","Fade"],["slice","Slice"],["varies","Varies / unknown"]]),()=>S.curve],
 
  ["Strike & miss",()=>`${question("Where do you struggle with your irons, if anywhere?","Choose your usual miss as you face the target.")}
