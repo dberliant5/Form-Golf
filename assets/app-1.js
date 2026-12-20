@@ -550,8 +550,15 @@ showPage = function(name){
   _showPageBase(name);
   if(location.hash !== '#'+name) history.replaceState(null,'','#'+name);
 };
-window.addEventListener('popstate',()=>{const p=(location.hash||'#home').slice(1);_showPageBase(p)});
-if(location.hash && document.getElementById('page-'+location.hash.slice(1))) _showPageBase(location.hash.slice(1));
+function restoreFormPage(){
+ const page=location.hash.slice(1)||'home';
+ // Interviews live in a temporary shadow root. On reload offer the saved
+ // reports and remaining plan instead of displaying an empty host.
+ if(page==='guide'||page==='irons')return showPage('resultsHub');
+ _showPageBase(document.getElementById('page-'+page)?page:'home');
+}
+window.addEventListener('popstate',restoreFormPage);
+if(location.hash)restoreFormPage();
 
 
 
