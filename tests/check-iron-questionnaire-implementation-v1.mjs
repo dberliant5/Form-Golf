@@ -46,7 +46,7 @@ assert.equal(compare({...toe,strike:"high_toe"},"forgiveness").key,"dispersion95
 
 const app=fs.readFileSync(new URL("../assets/app-1.js",import.meta.url),"utf8");
 assert.ok(driver.includes('id="page-irons"') && driver.includes("openFit('irons')"));
-assert.match(app,/function startCategoryFit\(id\)\{\s*if\(id==='irons'\)[^]*?mountIron\(host\)/);
+assert.match(app,/function startCategoryFit\(id,saved\)\{\s*if\(id==='irons'\)[^]*?mountIron\(host,saved\)/);
 for(const title of ["Then what does it do?","Do you have launch-monitor data?","Review My Answers","Generate My Fit →","One-brand fitting"]){
  assert.ok(src.includes(title)&&driver.includes(title),title);
 }
@@ -63,3 +63,28 @@ assert.equal(ironReport({...only,priorities:["stopping","distance"]}).primary.go
 assert.ok(ironReport({...only,priorities:["distance","dispersion"]}).shortlist.every(r=>r.model.startsWith("Ping ")));
 assert.equal(ironReport({...only,priorities:["stopping"]}).first,undefined);
 assert.ok(src.includes("Head-to-head")&&src.includes("How FORM reads your fit"));
+
+const {pairedTest}=await import("../assets/iron-comparison-v1.mjs");
+const paired=pairedTest(report.metrics);
+assert.ok(paired.count>=3 && paired.ranks.every(n=>n>=1&&n<=paired.count));
+assert.equal(pairedTest([{rows:[]},{rows:[]}]),null);
+assert.equal(pairedTest([{rows:[{model:"A",value:1},{model:"B",value:2},{model:"C",value:3}]},{rows:[{model:"C",value:3},{model:"B",value:2},{model:"A",value:1}]}]).model,"B");
+
+const {guide,questions}=await import("../assets/fit-guides.mjs");
+const {runInNewContext}=await import("node:vm");
+const schemas=runInNewContext(app.slice(0,app.indexOf('let activeCat'))+';fitSchemas');
+const ballSource=fs.readFileSync(new URL("../assets/app-2.js",import.meta.url),"utf8");
+const ball=runInNewContext(ballSource.slice(ballSource.indexOf('const formBallDB='),ballSource.indexOf('const _formBaseResults'))+';({formBallDB,formBallScore})');
+for(const id of ["ball","fairway","putter","wedges","apparel","gloves","bags"]){
+ assert.ok(driver.includes('data-home-fit="'+id+'"')&&driver.includes('data-fit-accordion="'+id+'"'));
+ const list=questions(id,schemas);
+ assert.equal(new Set(list.map(q=>q.id)).size,list.length);
+ for(const q of list)for(const v of q.opts){
+   const a=Object.fromEntries(list.map(x=>[x.id,x.opts[0]]));a[q.id]=v;
+   const {models,reason,test,extra}=guide(id,a,ball.formBallDB);
+   if(id==="ball")assert.ok(ball.formBallDB.every(b=>Number.isFinite(ball.formBallScore(b,a))));
+   assert.ok(models.length>=2&&models.every(x=>x.model&&x.why));
+   assert.ok(reason&&test&&extra&&!/undefined/.test(reason+test+extra));
+ }
+}
+console.log("PASS all seven additional fitting guides");

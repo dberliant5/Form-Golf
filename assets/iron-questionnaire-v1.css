@@ -49,3 +49,9 @@
 .metricLine strong{grid-column:1/-1;font-size:13px;color:#53635b}
 .metricLine a{color:var(--deep)}
 @media(max-width:620px){#ironRoot .fields,.priorityRank{grid-template-columns:1fr}#ironReviewPanel .fields{grid-template-columns:1fr 1fr}#ironReviewPanel select{padding:9px 3px}.model{font-size:14px}.axis.heel{left:16%}.axis.toe{right:3%}}
+.pair{border-left:3px solid #617f6c;padding:10px 18px;margin:20px 0;background:#f7f8f5}
+#ironRoot .reportBlock a{color:var(--deep);text-decoration:underline;text-underline-offset:3px}
+#ironRoot .reportBlock details{margin-top:18px}
+#ironRoot summary{cursor:pointer;font-weight:600}
+#ironRoot .reviewRow{padding:9px 0}
+#ironRoot .flowNav{gap:10px;flex-wrap:wrap}

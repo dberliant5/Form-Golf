@@ -109,18 +109,22 @@ const fitSchemas={
 
 let activeCat=null, catStep=0, catAnswers={};
 
-function startCategoryFit(id){
+function startCategoryFit(id,saved){
  if(id==='irons'){
    const host=document.getElementById('page-irons');
    showPage('irons');
    host.textContent='Opening iron fitting…';
-   import('./iron-questionnaire-v1.js').then(({mountIron})=>mountIron(host))
+   import('./iron-questionnaire-v1.js').then(({mountIron})=>mountIron(host,saved))
      .catch(()=>{host.innerHTML='<a href="iron-fitting-v1.html">Open iron fitting</a>';});
    return;
  }
  if(id==='driver'){showPage('driver');return;}
- activeCat=id; catStep=0; catAnswers={};
- showPage('categoryFit'); renderCategoryFit();
+ if(!formFitCategoryMeta.some(x=>x.id===id))return showPage('fittings');
+ const host=document.getElementById('page-guide');
+ showPage('guide');
+ host.textContent='Opening fitting…';
+ import('./category-session.mjs').then(({mountCategory})=>mountCategory(host,id,saved))
+   .catch(()=>{host.innerHTML='<button class="ghostBtn" onclick="showPage(\'fittings\')">Return to fittings</button>';});
 }
 
 function renderCategoryFit(){

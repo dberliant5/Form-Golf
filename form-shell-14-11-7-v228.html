@@ -19,13 +19,13 @@
     <button data-page-nav="methodology">How FORM Fits</button>
   </nav>
   <div class="formHeaderActions">
-    <button class="formTextBtn" data-page-nav="login">Log in</button>
+    <button class="formTextBtn" data-page-nav="login">My data</button>
     <button class="formPrimaryBtn" data-page-nav="fitstart">Start a fitting</button>
     <button class="formMenuBtn" aria-label="Open menu">☰</button>
   </div>
 </header>
 
-<div class="shell"><div style="padding-top:18px"><button class="ghostBtn" onclick="showPage('fittings')">← All fittings</button></div>
+<div class="shell">
 
   <section id="page-home" class="page active">
     <div class="formHero">
@@ -81,12 +81,23 @@
       <article class="homeFitItem" data-home-fit="ball">
         <button type="button" class="homeFitHeader" onclick="toggleHomeFit('ball')">
           <span class="homeFitName">Golf Ball</span>
-          <span class="homeFitMeta"><em>14–18 questions</em><em>6–8 min</em></span>
+          <span class="homeFitMeta"><em>9 questions</em><em>Review included</em></span>
           <b>+</b>
         </button>
         <div class="homeFitBody">
           <p>Balance driver flight, iron control, greenside performance, feel, conditions, and value.</p>
           <button class="formPrimaryBtn" onclick="openFit('ball')">Start Golf Ball Fitting</button>
+        </div>
+      </article>
+      <article class="homeFitItem" data-home-fit="fairway">
+        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('fairway')">
+          <span class="homeFitName">Fairways + Hybrids</span>
+          <span class="homeFitMeta"><em>7 questions</em><em>Review included</em></span>
+          <b>+</b>
+        </button>
+        <div class="homeFitBody">
+          <p>Find the carry gap between driver and your longest reliable iron. Compare fairway woods with hybrids.</p>
+          <button class="formPrimaryBtn" onclick="openFit('fairway')">Start Long Game Fitting</button>
         </div>
       </article>
 
@@ -105,7 +116,7 @@
       <article class="homeFitItem" data-home-fit="wedges">
         <button type="button" class="homeFitHeader" onclick="toggleHomeFit('wedges')">
           <span class="homeFitName">Wedges</span>
-          <span class="homeFitMeta"><em>16–20 questions</em><em>7–10 min</em></span>
+          <span class="homeFitMeta"><em>7 questions</em><em>Review included</em></span>
           <b>+</b>
         </button>
         <div class="homeFitBody">
@@ -117,7 +128,7 @@
       <article class="homeFitItem" data-home-fit="putter">
         <button type="button" class="homeFitHeader" onclick="toggleHomeFit('putter')">
           <span class="homeFitName">Putter</span>
-          <span class="homeFitMeta"><em>14–18 questions</em><em>6–9 min</em></span>
+          <span class="homeFitMeta"><em>7 questions</em><em>Review included</em></span>
           <b>+</b>
         </button>
         <div class="homeFitBody">
@@ -129,7 +140,7 @@
       <article class="homeFitItem" data-home-fit="bags">
         <button type="button" class="homeFitHeader" onclick="toggleHomeFit('bags')">
           <span class="homeFitName">Golf Bag</span>
-          <span class="homeFitMeta"><em>10–14 questions</em><em>4–6 min</em></span>
+          <span class="homeFitMeta"><em>6 questions</em><em>Review included</em></span>
           <b>+</b>
         </button>
         <div class="homeFitBody">
@@ -141,7 +152,7 @@
       <article class="homeFitItem" data-home-fit="apparel">
         <button type="button" class="homeFitHeader" onclick="toggleHomeFit('apparel')">
           <span class="homeFitName">Shoes + Apparel</span>
-          <span class="homeFitMeta"><em>12–16 questions</em><em>5–7 min</em></span>
+          <span class="homeFitMeta"><em>6 questions</em><em>Review included</em></span>
           <b>+</b>
         </button>
         <div class="homeFitBody">
@@ -153,7 +164,7 @@
       <article class="homeFitItem" data-home-fit="gloves">
         <button type="button" class="homeFitHeader" onclick="toggleHomeFit('gloves')">
           <span class="homeFitName">Gloves</span>
-          <span class="homeFitMeta"><em>8–10 questions</em><em>3–4 min</em></span>
+          <span class="homeFitMeta"><em>6 questions</em><em>Review included</em></span>
           <b>+</b>
         </button>
         <div class="homeFitBody">
@@ -285,20 +296,28 @@
             <h2>Golf Ball</h2>
           </div>
           <div class="fitAccordionMeta">
-            <span>6–8 min</span>
-            <span>14–18 questions</span>
-            <span>Tradeoff analysis</span>
-            <b class="fitAccordionIcon">+</b>
+            <span>9 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
           </div>
         </button>
         <div class="fitAccordionBody">
           <p>Balance driver flight, iron control, greenside performance, feel, conditions and value to find the ball that best matches your full game.</p>
-          <div class="fitDeliverables">
-            <div><b>Ranked ball matches</b><span>See the strongest overall fits and close alternatives.</span></div>
-            <div><b>What you gain</b><span>Understand the strengths each recommendation adds.</span></div>
-            <div><b>What you give up</b><span>See the tradeoffs instead of receiving a generic winner.</span></div>
-          </div>
           <button class="formPrimaryBtn" onclick="openFit('ball')">Start Golf Ball Fitting</button>
+        </div>
+      </article>
+      <article class="fitAccordionItem" data-fit-accordion="fairway">
+        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('fairway')">
+          <div>
+            <span class="fitAccordionEyebrow">Performance</span>
+            <h2>Fairways + Hybrids</h2>
+          </div>
+          <div class="fitAccordionMeta">
+            <span>7 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          </div>
+        </button>
+        <div class="fitAccordionBody">
+          <p>Find the carry gap between driver and your longest reliable iron. Compare fairway woods with hybrids.</p>
+          
+          <button class="formPrimaryBtn" onclick="openFit('fairway')">Start Long Game Fitting</button>
         </div>
       </article>
 
@@ -333,19 +352,11 @@
             <h2>Wedges</h2>
           </div>
           <div class="fitAccordionMeta">
-            <span>7–10 min</span>
-            <span>16–20 questions</span>
-            <span>Loft + sole matrix</span>
-            <b class="fitAccordionIcon">+</b>
+            <span>7 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
           </div>
         </button>
         <div class="fitAccordionBody">
           <p>Build a wedge setup around your delivery, turf, sand, shot selection, distance gaps and confidence around the green.</p>
-          <div class="fitDeliverables">
-            <div><b>Loft matrix</b><span>Recommended gapping from pitching wedge through lob wedge.</span></div>
-            <div><b>Bounce + grind</b><span>Match sole design to turf, sand and technique.</span></div>
-            <div><b>Shot-role map</b><span>Understand what each wedge is intended to do.</span></div>
-          </div>
           <button class="formPrimaryBtn" onclick="openFit('wedges')">Start Wedge Fitting</button>
         </div>
       </article>
@@ -357,19 +368,11 @@
             <h2>Putter</h2>
           </div>
           <div class="fitAccordionMeta">
-            <span>6–9 min</span>
-            <span>14–18 questions</span>
-            <span>Shape + alignment profile</span>
-            <b class="fitAccordionIcon">+</b>
+            <span>7 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
           </div>
         </button>
         <div class="fitAccordionBody">
           <p>Fit alignment, head shape, stability, feel and stroke characteristics rather than choosing solely by appearance.</p>
-          <div class="fitDeliverables">
-            <div><b>Head shape</b><span>Blade, mid-mallet or mallet profile.</span></div>
-            <div><b>Alignment system</b><span>Match visual cues to how you aim.</span></div>
-            <div><b>Stability + feel</b><span>Balance forgiveness with feedback and preference.</span></div>
-          </div>
           <button class="formPrimaryBtn" onclick="openFit('putter')">Start Putter Fitting</button>
         </div>
       </article>
@@ -381,19 +384,11 @@
             <h2>Golf Bag</h2>
           </div>
           <div class="fitAccordionMeta">
-            <span>4–6 min</span>
-            <span>10–14 questions</span>
-            <span>Carry + storage profile</span>
-            <b class="fitAccordionIcon">+</b>
+            <span>6 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
           </div>
         </button>
         <div class="fitAccordionBody">
           <p>Fit carrying style, organization, storage, weight, walking habits and transportation needs.</p>
-          <div class="fitDeliverables">
-            <div><b>Bag type</b><span>Stand, cart, hybrid or travel-oriented recommendation.</span></div>
-            <div><b>Weight target</b><span>Balance durability, storage and portability.</span></div>
-            <div><b>Organization</b><span>Divider and pocket structure matched to how you play.</span></div>
-          </div>
           <button class="formPrimaryBtn" onclick="openFit('bags')">Start Golf Bag Fitting</button>
         </div>
       </article>
@@ -405,19 +400,11 @@
             <h2>Shoes + Apparel</h2>
           </div>
           <div class="fitAccordionMeta">
-            <span>5–7 min</span>
-            <span>12–16 questions</span>
-            <span>Comfort + conditions</span>
-            <b class="fitAccordionIcon">+</b>
+            <span>6 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
           </div>
         </button>
         <div class="fitAccordionBody">
           <p>Match fit, climate, walking habits, stability, waterproofing, comfort and personal style.</p>
-          <div class="fitDeliverables">
-            <div><b>Shoe profile</b><span>Spiked vs. spikeless, stability, width and walking comfort.</span></div>
-            <div><b>Weather system</b><span>Recommendations for heat, rain, layering and travel.</span></div>
-            <div><b>Performance priorities</b><span>Separate functional needs from aesthetic preference.</span></div>
-          </div>
           <button class="formPrimaryBtn" onclick="openFit('apparel')">Start Shoes + Apparel Fitting</button>
         </div>
       </article>
@@ -429,19 +416,11 @@
             <h2>Gloves</h2>
           </div>
           <div class="fitAccordionMeta">
-            <span>3–4 min</span>
-            <span>8–10 questions</span>
-            <span>Size + material profile</span>
-            <b class="fitAccordionIcon">+</b>
+            <span>6 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
           </div>
         </button>
         <div class="fitAccordionBody">
           <p>Dial in fit, feel, durability, material and weather performance.</p>
-          <div class="fitDeliverables">
-            <div><b>Size guidance</b><span>Standard vs. cadet and fit preference.</span></div>
-            <div><b>Material match</b><span>Cabretta, synthetic or hybrid construction.</span></div>
-            <div><b>Use-case fit</b><span>Practice, heat, rain and durability priorities.</span></div>
-          </div>
           <button class="formPrimaryBtn" onclick="openFit('gloves')">Start Glove Fitting</button>
         </div>
       </article>
@@ -475,20 +454,16 @@
   <section id="page-methodology" class="page">
     <div class="heroSite">
       <div class="eyebrow">How FORM Fits</div>
-      <h1>Evidence first. Personalization second.</h1>
+      <h1>How we build your shortlist.</h1>
       <p class="heroSub">FORM separates product facts, observed performance evidence and our own fitting logic. That lets us explain why something fits you without pretending every data point is equally certain.</p>
     </div>
 
     <div class="methodGrid">
-      <div class="methodCard"><div class="methodNum">01</div><h3>Identify the golfer.</h3><p>We collect the minimum useful information about speed, delivery, strike, ball flight, current equipment, preferences and priorities. Exact launch-monitor data improves precision, but it is not required.</p></div>
-      <div class="methodCard"><div class="methodNum">02</div><h3>Describe the product.</h3><p>FORM stores objective specifications separately from performance traits. Manufacturer-published lofts and dimensions are facts; characteristics such as relative launch, spin and forgiveness require evidence or clearly labeled modeling.</p></div>
-      <div class="methodCard"><div class="methodNum">03</div><h3>Match—not rank.</h3><p>There is no universal “best driver” or “best ball.” FORM weights the product profile against the golfer profile, their strike pattern and what they ranked as most important.</p></div>
-      <div class="methodCard"><div class="methodNum">04</div><h3>Benchmark what you own.</h3><p>A recommendation has to beat the golfer’s current equipment by enough to matter. A newer product can score higher without earning an upgrade recommendation.</p></div>
-      <div class="methodCard"><div class="methodNum">05</div><h3>Show confidence.</h3><p>Recommendation confidence reflects both the quality of golfer inputs and the quality of product evidence. Missing data should lower confidence rather than disappear behind a precise-looking score.</p></div>
-      <div class="methodCard"><div class="methodNum">06</div><h3>Learn from outcomes.</h3><p>With permission, saved fits can be re-evaluated as the product database changes. FORM should retain recommendation snapshots so meaningful changes are explainable rather than silently overwriting the prior fit. Over time, opt-in anonymized outcomes can also help calibrate which recommendations actually perform better for different golfer profiles.</p></div>
-    </div>
-
-    <div class="sectionHead">
+ <div class="methodCard"><div class="methodNum">01</div><h3>Driver and ball</h3><p>FORM compares your answers with modeled product traits. The order is an estimate. Use your current equipment as a control in testing.</p></div>
+ <div class="methodCard"><div class="methodNum">02</div><h3>Irons</h3><p>Follow links to individual robot measurements. We sort by the first priority with comparable evidence, then cross-check your top two priorities where both were measured.</p></div>
+ <div class="methodCard"><div class="methodNum">03</div><h3>Other fittings</h3><p>Each guide uses a small set of manufacturer examples. The order tells you what to try first. These examples cover only a slice of the market.</p></div>
+ </div>
+ <div class="sectionHead">
       <div><div class="eyebrow">Data provenance</div><h2>Not all evidence is the same.</h2></div>
       <p>Every important product trait should carry a provenance label so the user can see whether it is a published specification, a FORM inference, or independently validated evidence.</p>
     </div>
@@ -509,7 +484,7 @@
     <div class="methodRule"><b>Question burden</b><p>FORM should ask a question only when the answer can realistically change the recommendation or confidence. A golfer fitting one category should never be forced to complete an unrelated profile.</p></div>
     <div class="methodRule"><b>Progressive depth</b><p>The default experience should provide the shortest credible path to a recommendation. Technical golfers can voluntarily add launch-monitor data and open deeper analysis.</p></div>
 
-<h2>Affiliate revenue follows the fit. It does not determine the fit.</h2>
+<div class="methodRule"><h2>Affiliate revenue follows the fit. It does not determine the fit.</h2>
       <p>FORM may earn a commission when a user purchases through an eligible link. The recommendation score should be calculated before affiliate availability or commission rate is considered. If the best-fit product has no affiliate program, it should still be allowed to rank first. A retailer fallback can be used for purchase routing without changing the fitting result.</p>
     </div>
 
@@ -518,81 +493,18 @@
 
 
   <section id="page-watchfit" class="page">
-    <div class="heroSite">
-      <div class="eyebrow">Watch My Fit</div>
-      <h1>FORM keeps fitting after you leave.</h1>
-      <p class="heroSub">Save your equipment profile and FORM can re-evaluate it when meaningful new products enter the fitting database. The goal is not to email you about every launch—it is to tell you when the recommendation for you actually changes.</p>
-    </div>
-    <div class="sectionHead"><div><div class="eyebrow">Personalized monitoring</div><h2>What should trigger an update?</h2></div><p>Alerts are based on fit movement, not release calendars.</p></div>
-    <div class="triggerCard"><div class="triggerTop"><h3>A new #1 fit</h3><span class="triggerBadge">Primary trigger</span></div><div class="triggerMath">New product &gt; your previous best fit</div><div class="triggerWhy">A newly evaluated product becomes the highest-scoring match for your saved golfer profile.</div></div>
-    <div class="triggerCard"><div class="triggerTop"><h3>A meaningful upgrade appears</h3><span class="triggerBadge">High intent</span></div><div class="triggerMath">New fit − current equipment ≥ meaningful threshold</div><div class="triggerWhy">FORM previously thought your gamer was good enough to keep. A new product creates enough modeled improvement to justify testing again.</div></div>
-    <div class="triggerCard"><div class="triggerTop"><h3>Your fit materially changes</h3><span class="triggerBadge">Profile based</span></div><div class="triggerMath">New golfer data → materially different recommendation</div><div class="triggerWhy">If you update swing speed, strike pattern, priorities or current equipment, FORM can rerun the relevant fits.</div></div>
-
-    <div class="watchFitBox">
-      <div class="eyebrow">Save & monitor</div>
-      <h3>Keep FORM working for you.</h3>
-      <p>Save your fits and get a personalized update when FORM identifies a meaningfully better match. This is not a generic equipment newsletter.</p>
-      <div class="watchRow"><input id="watchEmail" type="email" placeholder="Email address"><button class="solidBtn" onclick="enableFitWatch()">Watch my fits</button></div>
-      <div class="watchPrefs">
-        <button class="watchPref active" data-watchcat="driver" onclick="toggleWatchCat(this)">Driver</button>
-        <button class="watchPref active" data-watchcat="irons" onclick="toggleWatchCat(this)">Irons</button>
-        <button class="watchPref active" data-watchcat="ball" onclick="toggleWatchCat(this)">Golf ball</button>
-        <button class="watchPref active" data-watchcat="wedges" onclick="toggleWatchCat(this)">Wedges</button>
-        <button class="watchPref active" data-watchcat="putter" onclick="toggleWatchCat(this)">Putter</button>
-      </div>
-      <div id="watchState" class="watchState">Not enabled</div>
-    </div>
-
-    
-    
-    <div class="emailPolicy">
-      <div class="eyebrow">Communication standard</div>
-      <h3>Silence is part of the product.</h3>
-      <p>FORM should not manufacture reasons to contact a golfer. After the initial fit follow-up, a product email should require a meaningful personalized signal. If nothing important changes, FORM should send nothing.</p>
-      <div class="policyRules">
-        <div class="policyRule"><b>Initial fit window</b><span>A limited number of useful follow-ups can help the golfer finish evaluating the original recommendation. They should add information, not simply repeat the result.</span></div>
-        <div class="policyRule"><b>After the initial window</b><span>New-product messages require a meaningful fit change, not merely a product launch or a retailer promotion.</span></div>
-        <div class="policyRule"><b>Frequency guardrail</b><span>Repeated marginal changes are suppressed or bundled. After the initial fit window, silence is the default unless FORM has a genuinely meaningful personalized update.</span></div>
-      </div>
-    </div>
-
-    <div class="sectionHead" style="margin-top:52px"><div><div class="eyebrow">Lifecycle engine</div><h2>Useful reasons to come back.</h2></div><p>FORM should earn the next email by having something specific to say.</p></div>
-    <div class="lifecycleGrid">
-      <div class="lifecycleCard"><div class="signal">Fit change</div><h3>A better product appears.</h3><p>Re-score saved profiles when a meaningful new product is added. Send only when it changes the user's recommendation or upgrade case.</p></div>
-      <div class="lifecycleCard"><div class="signal">Price signal</div><h3>A top fit becomes better value.</h3><p>If retailer feeds are available later, a meaningful price drop on a user's top-ranked product can create a high-intent return visit without changing the fit score.</p></div>
-      <div class="lifecycleCard"><div class="signal">Profile refresh</div><h3>Your swing may have changed.</h3><p>After enough time, invite the golfer to refresh a few high-impact inputs rather than forcing them through the entire fitting again.</p></div>
-      <div class="lifecycleCard"><div class="signal">Bag review</div><h3>Your annual FORM Bag Report.</h3><p>Summarize what still fits, what has been surpassed, and which category—if any—has the strongest reason to test something new.</p></div>
-    </div>
-
-    <div class="sectionHead" style="margin-top:48px"><div><div class="eyebrow">Example communication</div><h2>The email should feel like analysis.</h2></div></div>
-    <div class="emailPreview">
-      <div class="emailTop">FORM · Personalized fit update</div>
-      <div class="emailBody">
-        <div class="eyebrow">Your driver fit changed</div>
-        <h2>We told you to keep your driver. That's changed.</h2>
-        <p>When you completed your FORM fitting, your current driver was close enough to the best available matches that we didn't see a compelling reason to replace it. A newly evaluated model now creates a larger separation.</p>
-        <div class="scoreCompare"><div class="scoreSide"><span class="signal">Your driver</span><b>89</b><span>Still a good fit</span></div><div class="scoreArrow">→</div><div class="scoreSide"><span class="signal">New best fit</span><b>95</b><span>Meaningful test candidate</span></div></div>
-        <p><b>What changed:</b> the new model better matches your off-center strike pattern and dispersion priority without pushing launch outside your preferred window.</p>
-        <button class="solidBtn" onclick="showPage('resultsHub')">See my updated fit</button>
-      </div>
-    </div>
-
-    <div class="sectionHead" style="margin-top:48px"><div><div class="eyebrow">Fit history</div><h2>Recommendations should have memory.</h2></div><p>Instead of overwriting a fit, FORM should eventually retain snapshots so users can see why a recommendation changed.</p></div>
-    <div class="fitTimeline">
-      <div class="timelineItem"><div class="timelineDate">Original fit</div><div><h3>Keep current driver</h3><p>Current equipment 89 · Best alternative 91 · upgrade gap too small to recommend spending money.</p></div></div>
-      <div class="timelineItem"><div class="timelineDate">New release</div><div><h3>Profile automatically re-scored</h3><p>A new product enters the eligible recommendation database. The golfer does not need to retake the fitting.</p></div></div>
-      <div class="timelineItem"><div class="timelineDate">Meaningful change</div><div><h3>New best fit reaches 95</h3><p>The upgrade gap crosses FORM's notification threshold, creating a personalized return reason.</p></div></div>
-    </div>
-
-    <div class="prototypeNote"><b>Prototype behavior:</b> this screen saves the watch preference locally for testing. Production would require authenticated profiles, explicit email consent, unsubscribe controls, a product-ingestion pipeline, fit re-scoring, and an email delivery service.</div>
-  </section>
-
-  <section id="page-login" class="page">
-    <div class="accountBox"><div class="eyebrow">FORM account</div><h2>Save your golfer profile.</h2><p class="lead">Sign in to keep your bag, fit history and product alerts in one place.</p><label class="fitMeta">Email</label><input type="email" placeholder="you@example.com"><label class="fitMeta">Password</label><input type="password" placeholder="••••••••"><button class="solidBtn">Log in</button><button class="ghostBtn" style="width:100%;margin-top:8px">Create account</button></div>
-  </section>
-
-
-  <section id="page-categoryFit" class="page">
+ <div class="heroSite"><div class="eyebrow">Watch My Fit</div><h1>Track changes here.</h1><p class="heroSub">Choose which categories to follow. My Fits will show changes when you repeat a fitting in this browser. No emails or background monitoring.</p></div>
+ <div id="watchChoices" class="watchPrefs"></div>
+ <button class="solidBtn" onclick="enableFitWatch()">Save preferences</button>
+ <p id="watchState" role="status"></p><button class="ghostBtn" onclick="showPage('resultsHub')">My Fits →</button>
+ </section>
+ <section id="page-login" class="page"><div class="accountBox"><div class="eyebrow">My data</div><h2>Saved in this browser</h2>
+ <p class="lead">Your golfer profile, bag and latest fits stay on this device. Clearing website data removes them. Download a copy for your records.</p>
+ <button class="solidBtn" onclick="exportFits()">Download my data</button>
+ <button class="ghostBtn" onclick="showPage('profile')">Edit profile</button>
+ <button class="ghostBtn" onclick="showPage('watchfit')">Tracking preferences</button>
+ <p class="prototypeNote">Cloud accounts and cross-device sync are unavailable in this preview.</p></div></section>
+ <section id="page-categoryFit" class="page">
     <div class="categoryFit">
       <div class="catTop">
         <button class="ghostBtn" data-page-nav="fittings">← All fittings</button>
@@ -611,6 +523,7 @@
   </section>
 </div>
 
+<div id="page-guide" class="page"></div>
 <div id="page-irons" class="page"></div>
 <div id="driverExperience" class="page">
 <div class="shell">

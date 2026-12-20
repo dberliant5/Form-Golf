@@ -64,3 +64,19 @@ export function ironReport(s){
    .find(n=>n && n!==first?.model) || shortlist[1]?.model;
  return {metrics,primary,names,current,shortlist,first,alternative};
 }
+
+// A second lens on the first two priorities. Compare only heads with both
+// measurements. Prefer the smallest worst rank, then the golfer's first choice.
+export function pairedTest(metrics){
+ const [a,b]=metrics;
+ if(!b)return null;
+ const intersect=(x,y)=>x.rows.filter(r=>y.rows.some(s=>s.model===r.model));
+ const left=intersect(a,b),right=intersect(b,a);
+ if(left.length<3)return null;
+ const rank=(rows,name)=>rows.findIndex(x=>x.value===rows.find(y=>y.model===name).value)+1;
+ const pairs=left.map(({model})=>{
+   const ranks=[rank(left,model),rank(right,model)];
+   return {model,ranks,count:left.length,worst:Math.max(...ranks)};
+ }).sort((x,y)=>x.worst-y.worst||x.ranks[0]-y.ranks[0]);
+ return {...pairs[0],tied:pairs.filter(x=>x.worst===pairs[0].worst&&x.ranks[0]===pairs[0].ranks[0]).map(x=>x.model)};
+}

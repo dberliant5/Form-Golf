@@ -1,33 +1,17 @@
-import {catalog,brands,ironReport,eligible} from "./iron-comparison-v1.mjs";
+import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
 
 const clubs=catalog(historicalEquipmentDB.irons);
 const priorityLabels={dispersion:"Tighter dispersion",forgiveness:"Mishit forgiveness",stopping:"Stopping power",distance:"Distance"};
 const strikeZones=[["high_heel","High heel"],["high_center","High center"],["high_toe","High toe"],["mid_heel","Heel"],["mid_center","Center"],["mid_toe","Toe"],["low_heel","Low heel"],["low_center","Low center"],["low_toe","Low toe"]];
 
-// Share the site header and the live fitting styles, isolating Driver's global
-// event handlers, answer state and repeated control IDs from the iron session.
-export function mountIron(host){
- const mount=document.createElement("div");
- host.replaceChildren(mount);
- const shadow=mount.attachShadow({mode:"open"});
- for(const link of document.querySelectorAll('link[rel="stylesheet"][href^="assets/"]')){
-   shadow.append(link.cloneNode());
- }
- const css=document.createElement("link");
- css.rel="stylesheet";
- css.href="assets/iron-questionnaire-v1.css";
- shadow.append(css);
- const page=document.createElement("div");
- page.id="driverExperience";
- page.className="page active";
- page.innerHTML='<div id="ironRoot" class="shell"></div>';
- shadow.append(page);
- interview(page.firstChild);
+import {fittingRoot,saveReport} from "./fit-shell.mjs";
+export function mountIron(host,saved){
+ interview(fittingRoot(host),saved);
 }
 const standalone=document.getElementById("ironRoot");
 if(standalone)interview(standalone);
 
-function interview(root){
+function interview(root,saved){
 const labels={};
 function shared(field,group,fallback){
  const buttons=document.querySelectorAll('#driverExperience [data-group="'+group+'"] button[data-v]');
@@ -147,6 +131,7 @@ function review(){
 }
 function results(){
  const {metrics,primary,names,current,shortlist,first,alternative}=ironReport(S);
+ const pair=pairedTest(metrics);
  const location=strikeZones.find(([k])=>k===S.strike)?.[1].toLowerCase();
  const gamer=[S.currentBrand,S.currentIrons].filter(Boolean).join(" ");
  const baseline=S.ironCarry ? `${S.launchMonitorDetail==="range"?"Monitor range":"Estimated carry"} · ${S.ironCarry}${S.high?"–"+S.high:""} yd` : "Measure your usual 7-iron carry first.";
@@ -186,6 +171,8 @@ function results(){
  <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2>
  <p>You put ${priorityLabels[S.priorities[0]].toLowerCase()} first, followed by ${priorityLabels[S.priorities[1]].toLowerCase()}. ${first?tradeoff(first.model):""}</p>
  <p>${labels.start[S.start]} · ${labels.curve[S.curve]}${location?" · "+location+" contact":""}. ${test} ${faceNote}</p>
+ ${pair?`<div class="pair"><div class="eyebrow">Both priorities together</div><h2>${pair.tied.join(" and ")}</h2>
+ <p>Of the ${pair.count} irons measured for both goals, ${pair.tied.length===1?"this head ranks":"these heads rank"} #${pair.ranks[0]} for ${priorityLabels[metrics[0].goal].toLowerCase()} and #${pair.ranks[1]} for ${priorityLabels[metrics[1].goal].toLowerCase()}. We picked the best result on the weaker of the two measures and used your first goal to break ties.</p></div>`:"<p>Fewer than three models have data for both of your top priorities. Compare each measurement separately.</p>"}
  <p class="fine">These are 82 mph robot measurements. The order reflects one measured priority at a time. Your distances and model order may differ.</p></section>
  <section class="reportBlock currentIron"><div class="eyebrow">${noSet?"Your baseline":"Your current irons"}</div>
  <h2>${noSet?"Establish a baseline":gamer}</h2><p>${noSet?"":baseline}</p>
@@ -199,7 +186,7 @@ function results(){
  <p>Ordered by ${primary.label.toLowerCase()}. ${shortlist.length<primary.rows.length?"Up to five models, one per brand.":""}</p>
  ${shortlist.map(x=>`<div class="ironPick"><div class="model"><b><small>#${1+shortlist.findIndex(r=>r.value===x.value)}</small> ${x.model}</b>${source(x,primary)}</div><p>${tradeoff(x.model)}</p></div>`).join("")}</section>`:""}
  <section class="reportBlock"><div class="eyebrow">Compare irons</div><h2>Head-to-head</h2>
- <div class="fields">${[first?.model||names[0],current&&current!==first?.model?current:alternative||names[1]].map((name,i)=>`<label>Club ${i+1}<select id="compare${i}">${options(names,name)}</select></label>`).join("")}</div>
+ <div class="fields">${[first?.model||names[0],current&&current!==first?.model?current:pair&&pair.model!==first?.model?pair.model:alternative||names[1]].map((name,i)=>`<label>Club ${i+1}<select id="compare${i}">${options(names,name)}</select></label>`).join("")}</div>
  <div id="comparison" aria-live="polite"></div><p class="fine">Tap a value for the source. A dash means the measurement is unavailable. Check availability for your playing hand.</p></section>
  </div>`;
 }
@@ -226,6 +213,7 @@ function render(){
  if(last){
    byId("compare0").onchange=byId("compare1").onchange=updateComparison;
    updateComparison();
+   if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices");
  }
  if(step===8){
    byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";models()};
@@ -306,6 +294,10 @@ root.onclick=e=>{
  }
  sync();
 };
+if(saved){
+ S=structuredClone(saved);
+ for(const [,content] of pages.slice(0,reviewStep))content();
+ step=pages.length-1;
+}
 render();
-
 }

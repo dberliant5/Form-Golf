@@ -3,7 +3,7 @@ function renderProfilePage(){
  const d=profileData(),p=d.profile,f=d.fits||{};
  const fitCount=Object.keys(f).length;
  const completeness=[p.handed,p.handicap,p.driverSpeed,p.style,p.email].filter(Boolean).length;
- page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Profile</div><h1>Your golfer DNA.</h1><p class="heroSub">Keep this current and every fitting gets smarter without making you repeat the basics.</p></div>
+ page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Profile</div><h1>Your golfer DNA.</h1><p class="heroSub">Keep your playing details and clubs together on this device.</p></div>
  <div class="profileGrid">
   <div class="profileCard"><div class="avatar">${(p.name||'G').slice(0,2).toUpperCase()}</div><h3>${p.name||'Golfer'}</h3><div class="fitMeta">${fitCount} saved fit${fitCount===1?'':'s'}</div>
    <div class="statGrid"><div class="stat"><b>${p.driverSpeed||'—'}</b><span>Driver mph</span></div><div class="stat"><b>${p.handicap||'—'}</b><span>Handicap</span></div><div class="stat"><b>${(p.handed||'—').slice(0,1)}</b><span>Handed</span></div></div>
@@ -19,23 +19,52 @@ function renderProfilePage(){
    </div><button class="solidBtn" style="margin-top:20px" onclick="saveProfileFromUI()">Save profile</button>
   </div>
  </div>
- <div class="sectionHead"><div><div class="eyebrow">My fits</div><h2>Fit history</h2></div><p>Your completed fittings live here and become the foundation for future product alerts and bag audits.</p></div>
+ <div class="sectionHead"><div><div class="eyebrow">My fits</div><h2>Fit history</h2></div><p>Your latest fittings stay in this browser. Open My Fits for the full recommendations.</p></div>
  <div>${fitCount?Object.entries(f).map(([k,x])=>`<div class="fitHistoryRow"><small>${x.title||k}</small><b>${x.topMatch||'Fit saved'}</b><span class="gradePill">${x.topScore||x.completeness||'✓'}</span></div>`).join(''):`<div class="emptyState">No saved fits yet. Complete a fitting and it will automatically appear here.</div>`}</div>`;
 }
+function exportFits(){
+ const blob=new Blob([JSON.stringify({profile:formLoad(),history:JSON.parse(localStorage.getItem('formFitHistory')||'[]'),tracked:getWatch().categories||[]},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FORM-fits.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function savedText(value){
+ const el=document.createElement('span');el.textContent=String(value??'');return el.innerHTML;
+}
+function readPlan(){
+ try{return JSON.parse(localStorage.getItem('formSelectedFitPlan')||'null')}catch{return null}
+}
 function renderFitsHub(){
- const page=document.getElementById('page-resultsHub');if(!page)return;
- const f=formLoad().fits||{},entries=Object.entries(f);
- page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Fits</div><h1>Your recommendations, in one place.</h1><p class="heroSub">Track completed fittings and return to categories as your game or equipment changes.</p></div>
- <div>${entries.length?entries.map(([k,x])=>`<div class="fitHistoryRow"><small>${x.title||k}</small><b>${x.topMatch||'Saved fit'}</b><div><span class="gradePill">${x.topScore||'✓'}</span><button class="ghostBtn" style="margin-left:8px" onclick="openFit('${k}')">Refit</button></div></div>`).join(''):`<div class="emptyState">You haven't completed a fit yet. Start with the category that matters most to you.</div>`}</div>
- <button class="solidBtn" style="margin-top:20px" onclick="showPage('fittings')">Explore fittings</button>`;
+ const page=document.getElementById('page-resultsHub');
+ const entries=formLoad().fits||{},watch=getWatch(),plan=readPlan();
+ const available=formFitCategoryMeta.filter(x=>!x.future);
+ const pending=available.filter(x=>plan?.categories?.includes(x.id)&&(!entries[x.id]||entries[x.id].savedAt<plan.savedAt));
+ const saved=available.filter(x=>entries[x.id]).sort((a,b)=>String(entries[b.id].savedAt).localeCompare(entries[a.id].savedAt));
+ let history=[];
+ try{history=JSON.parse(localStorage.getItem('formFitHistory')||'[]')}catch{}
+ page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Fits</div><h1>Your recommendations.</h1>
+ <p class="heroSub">Latest results in this browser. Reopen a fitting to review the answers or start a fresh one.</p></div>
+ ${pending.length?`<div class="watchFitBox"><h3>Your fitting plan</h3><p>${pending.length} remaining</p>${pending.map(x=>`<button class="ghostBtn" onclick="openFit('${x.id}')">${x.label} →</button>`).join('')}</div>`:""}
+ ${saved.map(({id,label})=>{
+  const record=entries[id];
+  const prior=history.filter(h=>h.category===id&&h.topMatch).slice(-2)[0];
+  const changed=watch.enabled&&watch.categories?.includes(id)&&prior&&prior.topMatch!==record.topMatch&&record.savedAt>watch.savedAt;
+  return `<div class="fitHistoryRow"><small>${label} · ${new Date(record.savedAt).toLocaleDateString()}</small><div><b>${savedText(record.topMatch||'Fit saved')}</b>
+  ${changed?`<p>Previously · ${savedText(prior.topMatch)}</p>`:""}</div>
+  <div>${record.reportVersion===1?`<button class="solidBtn" onclick="startCategoryFit('${id}',formLoad().fits['${id}'].answers)">View fit</button>`:""}
+  <button class="ghostBtn" onclick="openFit('${id}')">Refit</button></div></div>`;
+ }).join('')||'<p class="emptyState">Complete your first fitting to save it here.</p>'}
+ <div class="flowNav"><button class="solidBtn" onclick="showPage('fittings')">Explore fittings</button>
+ <button class="ghostBtn" onclick="showPage('watchfit')">Track changes</button>
+ <button class="ghostBtn" onclick="showPage('login')">My data</button></div>`;
 }
 const _showPageV25=showPage;
 showPage=function(name){
  _showPageV25(name);
  if(name==='profile')renderProfilePage();
+ if(document.querySelector('.formNavOpen'))document.querySelector('.formMenuBtn')?.click();
  if(name==='resultsHub')renderFitsHub();
 };
-renderProfilePage();renderFitsHub();
+renderProfilePage();setTimeout(renderFitsHub,0);
 
 // Capture the deeper driver fitting into saved profile data too.
 const _driverShowResults=showResults;
@@ -278,25 +307,18 @@ function getWatch(){try{return JSON.parse(localStorage.getItem('formFitWatch')||
 function setWatch(x){localStorage.setItem('formFitWatch',JSON.stringify(x))}
 function toggleWatchCat(btn){btn.classList.toggle('active')}
 function enableFitWatch(){
- const email=(document.getElementById('watchEmail')?.value||'').trim();
- if(!email || !email.includes('@')){alert('Enter a valid email address to test Watch My Fit.');return}
- const cats=[...document.querySelectorAll('[data-watchcat].active')].map(x=>x.dataset.watchcat);
- const w={enabled:true,email,categories:cats,consentText:'Personalized fit-change updates',savedAt:new Date().toISOString()};
- setWatch(w);renderWatchState();toastSaved();
+ const categories=[...document.querySelectorAll('#watchChoices .active')].map(x=>x.dataset.watchcat);
+ setWatch({...getWatch(),categories,enabled:categories.length>0,savedAt:new Date().toISOString()});
+ renderWatchState();toastSaved();
 }
 function renderWatchState(){
- const w=getWatch(),el=document.getElementById('watchState');if(!el)return;
- if(w.email)document.getElementById('watchEmail').value=w.email;
- document.querySelectorAll('[data-watchcat]').forEach(b=>b.classList.toggle('active',!w.categories||w.categories.includes(b.dataset.watchcat)));
- el.textContent=w.enabled?`Watching ${w.categories?.length||0} fit categories for ${w.email}`:'Not enabled';
-}
-function addWatchCTA(){
- const host=document.getElementById('catQuestionHost');if(!host||activeCat==='apparel')return;
- if(host.querySelector('.watchFitBox'))return;
- host.insertAdjacentHTML('beforeend',`<div class="watchFitBox"><div class="eyebrow">Keep this fit working</div><h3>We'll tell you when your recommendation actually changes.</h3><p>Save this fit and FORM can re-evaluate it as new products are added. No generic launch alerts. After your initial fit follow-up, we'll only contact you about products when something meaningfully changes for your profile.</p><button class="solidBtn" onclick="showPage('watchfit');renderWatchState()">Watch my fit</button></div>`);
+ const watch=getWatch();
+ document.getElementById('watchChoices').innerHTML=formFitCategoryMeta.map(({id,label})=>
+   `<button data-watchcat="${id}" class="watchPref ${watch.categories?.includes(id)?'active':''}" onclick="toggleWatchCat(this)">${label}</button>`).join('');
+ document.getElementById('watchState').textContent=watch.enabled?`Tracking ${watch.categories.length} categories on this browser.`:'Tracking is off.';
 }
 const _saveFit31=saveFit;
-saveFit=function(cat,data){_saveFit31(cat,data);setTimeout(addWatchCTA,0)}
+saveFit=function(cat,data){_saveFit31(cat,data);if(document.getElementById("page-resultsHub")?.classList.contains("active"))renderFitsHub()}
 const _showPage31=showPage;
 showPage=function(name){_showPage31(name);if(name==='watchfit')setTimeout(renderWatchState,0)}
 
@@ -367,19 +389,6 @@ function emailCadenceDecision(watch,signal){
 }
 
 
-const _addWatchCTA33=addWatchCTA;
-addWatchCTA=function(){
- _addWatchCTA33();
- if(activeCat!=='ball')return;
- const host=document.getElementById('catQuestionHost');if(!host||host.querySelector('.recHero'))return;
- try{
-  const ranked=formBallDB.map(b=>({...b,score:formBallScore(b,catAnswers)})).sort((a,b)=>b.score-a.score);
-  const map={'Pro V1':'Titleist Pro V1','Pro V1x':'Titleist Pro V1x','AVX':'Titleist AVX','Chrome Tour':'Callaway Chrome Tour','Chrome Tour X':'Callaway Chrome Tour X','TP5':'TaylorMade TP5','TP5x':'TaylorMade TP5x','Tour B X':'Bridgestone Tour B X','Tour B XS':'Bridgestone Tour B XS','Z-Star':'Srixon Z-Star','Z-Star XV':'Srixon Z-Star XV','Maxfli Tour':'Maxfli Tour'};
-  const cur=ranked.find(x=>x.name===map[catAnswers.currentBall]);
-  const cta=host.querySelector('.watchFitBox');
-  if(cta)cta.insertAdjacentHTML('beforebegin',enhancedRecommendationHTML('ball',ranked,cur?.score,catAnswers));
- }catch(e){}
-};
 
 
 
@@ -719,7 +728,7 @@ setTimeout(renderBrandScope,0);
 // FORM 5.3 fitting-path onboarding
 const formFitCategoryMeta=[
   {id:'driver',label:'Driver',desc:'Head, loft, configuration and upgrade value.',group:'equipment'},
-  {id:'fairway',label:'Fairways + Hybrids',desc:'Long-game gaps, launch and playability.',group:'equipment',future:true},
+  {id:'fairway',label:'Fairways + Hybrids',desc:'Long-game gaps, launch and playability.',group:'equipment'},
   {id:'irons',label:'Irons',desc:'Launch, forgiveness, turf interaction and feel.',group:'equipment'},
   {id:'wedges',label:'Wedges',desc:'Loft, bounce, grind and scoring setup.',group:'equipment'},
   {id:'putter',label:'Putter',desc:'Aim, stroke, stability, shape and feel.',group:'equipment'},
