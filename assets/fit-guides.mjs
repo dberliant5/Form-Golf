@@ -2,7 +2,7 @@
 // transparent test sequence, never a field-wide performance grade.
 const ping='https://ping.com/en-us/';
 const fj='https://www.footjoy.com/product/';
-const vokey='https://www.titleist.com/learning-lab/titleist-expertise/the-complete-guide-to-golf-wedges';
+import {modes,wedgePicks} from "./wedge-fit.mjs";
 const item=(model,why,url)=>({model,why,url});
 const q=(id,title,...opts)=>({id,q:title,opts});
 const hand=q("handedness","Are you right- or left-handed?","Right-handed","Left-handed");
@@ -16,7 +16,7 @@ export function questions(id,schemas){
  q('miss','Which miss costs you most?','Thin contact','Heavy contact','Left','Right','No pattern'),
  q('gap','How far apart are the clubs on either side?','Under 15 yd','15–25 yd','Over 25 yd','Not sure'),
  q('look','Which shape feels better behind the ball?','Fairway wood','Hybrid','No preference')];
- case 'wedges':return [hand,...list,q("loft","What’s the loft of your pitching wedge?","Under 44°","44–46°","47° or more","Not sure")];
+ case 'wedges':return [hand,q('brandMode','Which brands should FORM consider?',...modes.map(([name])=>name)),...list,q("loft","What’s the loft of your pitching wedge?","Under 44°","44–46°","47° or more","Not sure")];
  case 'putter':return [hand,...list,q('pace','What happens on long putts?','Usually short','Usually long','Both','Distance is good')];
  case 'gloves':return [q('side','Which hand needs a glove?','Left','Right','Both'),...list];
  case 'apparel':return [...list,q('width','Where do your shoes feel tight?','Forefoot','Heel','Across the top','No trouble')];
@@ -39,14 +39,10 @@ export function guide(id,a,balls=[]){
   break;
  }
  case 'wedges':{
-  const d=item("Titleist Vokey SM11 D","Higher bounce is worth testing when a steep strike digs into soft ground.",vokey);
-  const m=item("Titleist Vokey SM11 M","Try this sole when you open the face or play several different lies.",vokey);
-  const f=item("Titleist Vokey SM11 F","A full sole gives you a square-face reference for full swings.",vokey);
-  const dig=a.delivery==="Steep / digger"||a.conditions==="Soft / lush"||a.shots==="Bunkers"&&a.bunker==="Soft / fluffy";
-  models=a.shots==="Full swings"?[f,d,m]:dig?[d,m,f]:[m,f,d];
+  models=wedgePicks(a);
   reason=`You described ${a.delivery.toLowerCase()} delivery on ${a.conditions.toLowerCase()} turf. Start with ${a.shots.toLowerCase()} and repeat the shot from a tight lie.`;
   test=`Hit five shots from grass, then five from sand like your usual bunkers (${a.bunker.toLowerCase()}). Compare heavy strikes and thin shots at the same loft where possible.`;
-  extra=`${a.loft==="Not sure"?"Confirm your pitching wedge loft first.":"Pitching wedge · "+a.loft+"."} ${["Needs work","No idea"].includes(a.gapping)?"Map each full carry before adding another wedge.":"Keep your current gaps unless you find an uncovered distance."} Verify the grind comes in the loft and hand you need.`;
+  extra=`${a.loft==="Not sure"?"Confirm your pitching wedge loft first.":"Pitching wedge · "+a.loft+"."} ${["Needs work","No idea"].includes(a.gapping)?"Map each full carry before adding another wedge.":"Keep your current gaps unless you find an uncovered distance."} Confirm the grind at your chosen loft for ${a.handedness.toLowerCase()} play.`;
   break;
  }
  case 'putter':{

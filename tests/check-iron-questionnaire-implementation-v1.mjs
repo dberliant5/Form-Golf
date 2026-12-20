@@ -81,6 +81,7 @@ for(const id of ["ball","fairway","putter","wedges","apparel","gloves","bags"]){
  assert.equal(new Set(list.map(q=>q.id)).size,list.length);
  for(const q of list)for(const v of q.opts){
    const a=Object.fromEntries(list.map(x=>[x.id,x.opts[0]]));a[q.id]=v;
+   if(id==="wedges")a.brands=["PING"];
    const {models,reason,test,extra}=guide(id,a,ball.formBallDB);
    if(id==="ball")assert.ok(ball.formBallDB.every(b=>Number.isFinite(ball.formBallScore(b,a))));
    assert.ok(models.length>=2&&models.every(x=>x.model&&x.why));
@@ -88,3 +89,24 @@ for(const id of ["ball","fairway","putter","wedges","apparel","gloves","bags"]){
  }
 }
 console.log("PASS all seven additional fitting guides");
+const {modes,wedgeBrands,eligibleBrands,wedgePicks}=await import("../assets/wedge-fit.mjs");
+const wedgeQuestions=questions("wedges",schemas);
+assert.equal(wedgeQuestions[1].id,"brandMode");
+const defaults=Object.fromEntries(wedgeQuestions.map(q=>[q.id,q.opts[0]]));
+for(let mask=0;mask<2**wedgeBrands.length;mask++){
+ const brands=wedgeBrands.filter((_,i)=>mask&(1<<i));
+ for(const [i,[brandMode]] of modes.entries()){
+  const a={...defaults,brands,brandMode};
+  const expected=i===0?wedgeBrands:i===1?brands:i===2&&brands.length?wedgeBrands.filter(b=>!brands.includes(b)):i===3&&brands.length===1?brands:[];
+  assert.deepEqual(eligibleBrands(a),expected);
+  if(!expected.length){assert.throws(()=>wedgePicks(a));continue}
+  const picks=guide("wedges",a).models;
+  assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
+  assert.equal(new Set(picks.map(x=>x.model)).size,expected.length===1&&expected[0]!=="Kirkland"?3:expected.length);
+ }
+}
+assert.notEqual(wedgePicks(defaults)[0].model,wedgePicks({...defaults,shots:"Bunkers",bunker:"Soft / fluffy"})[0].model);
+console.log("PASS wedge scope combinations");
+const kirk=guide("wedges",{...defaults,brandMode:modes[3][0],brands:["Kirkland"]});
+assert.equal(kirk.models.length,1);
+assert.match(kirk.models[0].why,/52°.*56°.*60°.*exceeds 8°/);
