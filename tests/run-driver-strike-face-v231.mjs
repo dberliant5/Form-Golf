@@ -13,7 +13,7 @@ try{
   await page.goto(base+'/?strike='+Date.now(),{waitUntil:'networkidle',timeout:45000});
   await page.waitForFunction(()=>!!window.FORM_DRIVER_ENGINE_V80&&!!window.FORM_STRIKE_FACE_V232,null,{timeout:30000});
   await page.getByRole('button',{name:/Start Driver Fitting/i}).first().click();
-  await page.evaluate(()=>window.goTo?.(4));
+  await page.evaluate(()=>{state.handed='right';window.goTo?.(4)});
   await page.waitForSelector('#step4:not(.hidden) .formStrikeFaceWrap',{timeout:10000});
 
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
@@ -35,14 +35,19 @@ try{
     });
   }
 
-  await clickFrac(.80,.18);
+  await page.getByRole('button',{name:'High toe',exact:true}).click();
+  await page.getByRole('button',{name:'Moves around the face',exact:true}).click();
+  await page.getByRole('button',{name:/Confirmed with spray/}).click();
+  await clickFrac(.20,.32);
   const high=await page.evaluate(()=>({g:golfer(),label:document.querySelector('[data-strike-label]')?.textContent,sourceVisible:!document.getElementById('strikeSourceV150')?.classList.contains('hidden')}));
   if(high.g.strike!=='toe'||high.g.strikeVertical!=='high'||high.g.strikeConsistency!=='tends') throw new Error('High-toe capture failed: '+JSON.stringify(high));
   if(!/High toe/i.test(high.label||'')) throw new Error('High-toe label missing');
   if(!high.sourceVisible) throw new Error('Existing strike evidence question did not remain wired');
   const highRank=await rankSnapshot();
 
-  await clickFrac(.80,.82);
+  await page.getByRole('button',{name:'Low toe',exact:true}).click();
+  await page.getByRole('button',{name:'Moves around the face',exact:true}).click();
+  await page.getByRole('button',{name:/Confirmed with spray/}).click();
   const low=await page.evaluate(()=>golfer());
   if(low.strike!=='toe'||low.strikeVertical!=='low') throw new Error('Low-toe capture failed: '+JSON.stringify(low));
   const lowRank=await rankSnapshot();
@@ -64,8 +69,10 @@ try{
     if(!exactMoved)throw new Error('Active vertical evidence produced no measured-model high-vs-low sensitivity');
   }
 
-  await clickFrac(.80,.18);
-  await page.getByRole('button',{name:/Mostly here/i}).click();
+  await page.getByRole('button',{name:'High toe',exact:true}).click();
+  await page.getByRole('button',{name:'Moves around the face',exact:true}).click();
+  await page.getByRole('button',{name:/Confirmed with spray/}).click();
+  await page.getByRole('button',{name:/Usually the same area/i}).click();
   const mostly=await page.evaluate(()=>golfer());
   if(mostly.strike!=='toe'||mostly.strikeVertical!=='high'||mostly.strikeConsistency!=='mostly') throw new Error('Mostly-here state failed');
 
@@ -73,11 +80,13 @@ try{
   const scattered=await page.evaluate(()=>golfer());
   if(scattered.strike!=='varied'||scattered.strikeVertical!=='varied') throw new Error('All-over mapping failed');
 
-  await page.locator('.formStrikeChoice[data-strike-consistency="unknown"]').click();
+  await page.getByRole("button",{name:"Not sure",exact:true}).click();
   const unknown=await page.evaluate(()=>golfer());
   if(unknown.strike!=='unknown'||unknown.strikeVertical!=='unknown') throw new Error('Unknown mapping failed');
 
-  await clickFrac(.80,.18);
+  await page.getByRole('button',{name:'High toe',exact:true}).click();
+  await page.getByRole('button',{name:'Moves around the face',exact:true}).click();
+  await page.getByRole('button',{name:/Confirmed with spray/}).click();
   await page.evaluate(()=>{
     state.handed=state.handed||'right';
     state.start=state.start||'straight';
@@ -105,3 +114,4 @@ try{
 }finally{
   await browser.close();
 }
+

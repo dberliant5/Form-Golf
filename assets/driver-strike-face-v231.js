@@ -86,7 +86,14 @@
    refresh();
  }
  host.addEventListener('click',e=>{
-   const b=e.target.closest('button');
+   let b=e.target.closest('button');
+   if(!b&&surface.contains(e.target)){
+     const r=surface.getBoundingClientRect();
+     const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+     if(u<.06||u>.94||v<.16||v>.9)return;
+     const x=surface.classList.contains('mirror')?1-u:u;
+     b=host.querySelectorAll('.driverZones button')[(v<.446?0:v<.63?3:6)+(x<.39?0:x<.647?1:2)];
+   }
    if(!b)return;
    const {x,y,frequencyValue,other}=b.dataset;
    if(frequencyValue)state.strikeConsistency=frequencyValue;
