@@ -77,6 +77,7 @@
    legacy.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b.dataset.v===state.strike));
    const source=document.getElementById('strikeSourceV150');
    if(source){
+     if(host.nextElementSibling!==source)host.after(source);
      source.classList.toggle('hidden',!precise());
      source.querySelectorAll('.opt').forEach(b=>b.classList.toggle('on',b.dataset.v===state.strikeSource));
    }
@@ -96,6 +97,7 @@
    }
    if(!b)return;
    const {x,y,frequencyValue,other}=b.dataset;
+   if(!x&&!frequencyValue&&!other)return;
    if(frequencyValue)state.strikeConsistency=frequencyValue;
    else{
      if(!x||state.strike!==x||state.strikeVertical!==y){state.strikeSource='';state.strikeConsistency=null}
@@ -118,7 +120,7 @@
  let active=driver.classList.contains('active');
  new MutationObserver(()=>{
    const now=driver.classList.contains('active');
-   if(now&&!active)reset();
+   if(now&&!active&&(!state.handed||!state.strike))reset();
    active=now;
  }).observe(driver,{attributes:true,attributeFilter:['class']});
  window.formDriverImpact={readout,refresh,reset};

@@ -34,7 +34,7 @@ function rawAdjustment(delta){
 function verticalEvidence(p,g){
   const horizontal=String(g?.strike||'').toLowerCase();
   const vertical=String(g?.strikeVertical||'').toLowerCase();
-  const scale=consistencyScale(g)*(g?.strikeSource==='confirmed'?1:g?.strikeSource==='repeated'?.72:0);
+  const scale=consistencyScale(g)*(g?.strikeSource==='confirmed'?1:g?.strikeSource==='repeated' ? .72 : 0);
   if(horizontal!=='toe'||!['high','middle','low'].includes(vertical)||scale<=0){
     return {eligible:false,adjustment:0,reason:'No exact toe-zone vertical adjustment applies.'};
   }
@@ -71,6 +71,15 @@ function apply(detail,p,g){
   return {...detail,overall,verticalStrikeEvidence:ev};
 }
 
+// The base engine calls its public scoring functions internally. Apply the
+// evidence only to the completed outer result, after other calibration.
+let depth=0;
+function baseline(fn){
+  return (...args)=>{
+    depth++;
+    try{return fn(...args)}finally{depth--}
+  };
+}
 function install(){
   const ENG=window.FORM_DRIVER_ENGINE_V80;
   if(!ENG||typeof ENG.winners!=='function'||typeof ENG.scoreOne!=='function'||typeof ENG.currentScore!=='function')return false;
@@ -85,16 +94,17 @@ function install(){
   };
 
   if(ENG.scoreOne!==api.wrappedScore){
-    const priorScore=ENG.scoreOne.bind(ENG);
-    const wrappedScore=(p,g)=>apply(priorScore(p,g),p,g);
+    const priorScore=baseline(ENG.scoreOne.bind(ENG));
+    const wrappedScore=(p,g)=>depth?priorScore(p,g):apply(priorScore(p,g),p,g);
     api.priorScore=priorScore;
     api.wrappedScore=wrappedScore;
     ENG.scoreOne=wrappedScore;
   }
 
   if(ENG.winners!==api.wrappedWinners){
-    const priorWinners=ENG.winners.bind(ENG);
+    const priorWinners=baseline(ENG.winners.bind(ENG));
     const wrappedWinners=g=>{
+      if(depth)return priorWinners(g);
       const rows=priorWinners(g).map(row=>({...row,s:apply(row.s,row.p,g)}));
       rows.sort((a,b)=>b.s.overall-a.s.overall);
       return rows;
@@ -105,10 +115,10 @@ function install(){
   }
 
   if(ENG.currentScore!==api.wrappedCurrent){
-    const priorCurrent=ENG.currentScore.bind(ENG);
+    const priorCurrent=baseline(ENG.currentScore.bind(ENG));
     const wrappedCurrent=g=>{
       const out=priorCurrent(g);
-      if(!out?.detail)return out;
+      if(depth||!out?.detail)return out;
       const brand=g?.currentClub?.brand||'';
       const model=String(g?.currentClub?.model||'').replace(/\\s*\\(20\\d{2}\\)\\s*/,'').trim();
       const detail=apply(out.detail,{brand,model},g);

@@ -91,8 +91,6 @@ function init(){
   function enforceRangeFirst(){
     const group=document.querySelector('#driverExperience [data-group="lm"]');if(!group)return;
     const exact=group.querySelector('.opt[data-v="exact"]');if(exact){exact.style.display='none';exact.setAttribute('aria-hidden','true');}
-    const range=group.querySelector('.opt[data-v="range"]');if(range&&range.textContent.trim()!=='I know them')range.textContent='I know them';
-    const general=group.querySelector('.opt[data-v="general"]');if(general&&general.textContent.trim()!=='I know the general story')general.textContent='I know the general story';
     if(state.lm==='exact')state.lm='range';
     Object.keys(state.metrics||{}).forEach(id=>{if(state.metrics[id]?.mode==='exact'){state.metrics[id].mode='range';state.metrics[id].value=null;}});
     const note=[...driver.querySelectorAll('p,div')].find(x=>x.children.length===0&&/Use the precision you actually know\./i.test(x.textContent||''));

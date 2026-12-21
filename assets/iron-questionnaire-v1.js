@@ -49,7 +49,7 @@ const pages=[
 
  ["Strike & miss",()=>`${question("Where do you struggle with your irons, if anywhere?","Choose your usual miss as you face the target.")}
  ${choice("direction",[["left","Misses left"],["both","Both directions"],["right","Misses right"],["none","No consistent directional miss"]])}
- <h2>Where do you tend to strike the face?</h2><p>Tap your usual impact spot or choose Not sure.</p>
+ <h2>Where do you tend to strike the face?</h2><p>Tap your usual impact spot or choose Not sure. The heel is next to the shaft.</p>
  <div class="ironFaceWrap" data-field="strike" role="group" aria-label="Iron face strike location">
    <svg class="ironFace" viewBox="0 0 640 340" aria-hidden="true">
   <defs>
@@ -208,7 +208,7 @@ function render(){
  const action=editing?"Save changes":last?"Start over":step===reviewStep?"Generate My Fit →":"Continue →";
  root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*number/reviewStep}%"></i></div><div class="stepCount">${String(number).padStart(2,"0")} / 09</div></div><div class="headerMeta">Adaptive fitting interview</div></div>
  <div class="fitStage"><main class="mainPane"><section class="step" id="${last?"results":"step"+number}"><div class="openingQuestion"><div class="eyebrow">${group}</div>${content()}</div></section>
- <div class="flowNav">${step||editing?'<button class="btn ghost" id="back">← Back</button>':"<span></span>"}<button class="${step<2?"solidBtn":"btn primary"}" id="ironReview">${action}</button></div></main></div>`;
+ <div class="flowNav">${step||editing?'<button class="btn ghost" id="back">← Back</button>':root===standalone?"<span></span>":'<button class="btn ghost" id="back">← All fittings</button>'}<button class="${step<2?"solidBtn":"btn primary"}" id="ironReview">${action}</button></div></main></div>`;
  if(last){
    byId("compare0").onchange=byId("compare1").onchange=updateComparison;
    updateComparison();
@@ -221,7 +221,7 @@ function render(){
      }
      const other=metrics.find(m=>m!==primary),second=other?.rows.find(x=>x.model===row.model);
      const risk=second?other.label+" was "+second.value+" "+other.unit+". "+(second.value===other.rows[0].value?"This also leads the comparison. Check whether it holds up on grass.":"The leading result was "+other.rows[0].value+" "+other.unit+" from "+other.rows[0].model+"."):"We lack a second measurement for this head. Verify your next priority in person.";
-     return {model:row.model,score:row.value,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:"Alternate this 7-iron with your current club. Include "+(S.strike==="unknown"?"off-center":S.strike.replaceAll("_"," "))+" strikes and compare carry gaps."};
+     return {model:row.model,score:row.value,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:"Alternate this 7-iron with your current club. Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
    }));
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
@@ -280,6 +280,7 @@ root.onclick=e=>{
    previous=structuredClone(S);editing=true;step=Number(b.dataset.edit);render();return;
  }
  if(b.id==="back"){
+   if(!step&&!editing){showPage("fittings");return}
    if(editing){S=previous;editing=false;step=reviewStep}else step--;
    render();return;
  }
@@ -288,7 +289,7 @@ root.onclick=e=>{
    if(editing){editing=false;step=reviewStep}else if(++step===pages.length){S=initial();step=0}
    render();return;
  }
- const oldStrike=S.strike,k=b.closest("[data-field]").dataset.field,v=b.dataset.v;
+ const k=b.closest("[data-field]").dataset.field,v=b.dataset.v;
  if(Array.isArray(S[k])){
    const i=S[k].indexOf(v);
    if(i>=0)S[k].splice(i,1);
@@ -301,7 +302,7 @@ root.onclick=e=>{
      S.ironCarry=S.high=null;
      byId("ironCarry").value=byId("high").value="";
    }
-   if(k==="strike"&&(v==="unknown"||oldStrike!==v))S.strikeSource=S.strikeConsistency=null;
+   if(k==="strike")S.strikeSource=S.strikeConsistency=null;
  }
  sync();
 };

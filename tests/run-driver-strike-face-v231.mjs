@@ -13,7 +13,7 @@ try{
   await page.goto(base+'/?strike='+Date.now(),{waitUntil:'networkidle',timeout:45000});
   await page.waitForFunction(()=>!!window.FORM_DRIVER_ENGINE_V80&&!!window.FORM_STRIKE_FACE_V232,null,{timeout:30000});
   await page.getByRole('button',{name:/Start Driver Fitting/i}).first().click();
-  await page.evaluate(()=>{state.handed='right';window.goTo?.(4)});
+  await page.evaluate(()=>{state.handed='right';state.start='straight';state.curve='hook';state.costly='hook';window.goTo?.(4)});
   await page.waitForSelector('#step4:not(.hidden) .formStrikeFaceWrap',{timeout:10000});
 
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
@@ -31,7 +31,7 @@ try{
   async function rankSnapshot(){
     return page.evaluate(()=>{
       const g=golfer();
-      return driverRankV43(g).slice(0,5).map(x=>({name:x.p.brand+' '+x.p.model,score:x.s.overall}));
+      return driverRankV43(g).map(x=>({name:x.p.brand+' '+x.p.model,score:x.s.overall}));
     });
   }
 
@@ -110,7 +110,7 @@ try{
   if((await page.locator('#results').innerText()).trim().length<150) throw new Error('Results failed to render');
   if(errs.length) throw new Error('Unexpected browser errors: '+JSON.stringify(errs));
 
-  console.log(JSON.stringify({ok:true,highToe:high.g,verticalScoringActive:await page.evaluate(()=>!!window.FORM_DRIVER_VERTICAL_STRIKE_V235),top5:highRank},null,2));
+  console.log(JSON.stringify({ok:true,highToe:high.g,verticalScoringActive:await page.evaluate(()=>!!window.FORM_DRIVER_VERTICAL_STRIKE_V235),top5:highRank.slice(0,5)},null,2));
 }finally{
   await browser.close();
 }

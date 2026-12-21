@@ -58,7 +58,7 @@ function scrollAfterMainAnswer(group){
 }
 document.addEventListener('click',e=>{
   const opt=e.target.closest('#driverExperience [data-group] .opt');
-  if(opt){const group=opt.closest('[data-group]')?.dataset.group;if(group==='lm'){if(opt.dataset.v!=='none')guidedScroll(document.getElementById('lmInputs'),100);else guidedScroll(continueTarget());}else scrollAfterMainAnswer(group);}
+  if(opt){clearValidation();const group=opt.closest('[data-group]')?.dataset.group;if(group!=='lm')scrollAfterMainAnswer(group);}
 });
 
 function modeButtons(id,mode,allowed=['exact','range','general','unknown']){
@@ -122,7 +122,7 @@ renderLMInputs=function(){
   if(!state.metrics)state.metrics={};
   if(state.lm==='none'||!state.lm){coreMetricIds.forEach(id=>state.metrics[id]={mode:'unknown',value:null});state.metrics.ballSpeed={mode:'unknown',value:null};state.metrics.carry={mode:'unknown',value:null};box.innerHTML=state.lm==='none'?'<div class="derived"><b>No launch-monitor data needed.</b><br>FORM will fit from ball flight, strike pattern, priorities and current equipment.</div>':'';lastLmRoute73=state.lm;return;}
   if(state.lm!==lastLmRoute73){seedLmModes(state.lm);lastLmRoute73=state.lm;}
-  box.innerHTML=`<div class="metricPrecisionHelp"><b>Use the precision you actually know.</b> Exact means a reliable launch-monitor average—not one swing. Range is the default when your numbers vary. General is useful when you know the pattern but not the number.</div>${coreMetricIds.map(coreMetric73).join('')}<div class="metric73Optional"><div class="metric73OptionalHead"><b>Optional performance outputs.</b> Ball speed can help FORM understand strike efficiency. Carry is range-only because real drives naturally vary.</div>${optionalMetric73('ballSpeed','Ball speed','mph',ballSpeedRanges,true)}${optionalMetric73('carry','Carry distance','yds',carryRanges,false)}</div>`;
+  box.innerHTML=`<div class="metricPrecisionHelp"><b>Use a typical swing.</b> Choose a range or tendency for each number you know. Skip the rest with “I don’t know.”</div>${coreMetricIds.map(coreMetric73).join('')}<div class="metric73Optional"><div class="metric73OptionalHead"><b>Optional performance outputs.</b> Ball speed can help FORM understand strike efficiency. Carry is range-only because real drives naturally vary.</div>${optionalMetric73('ballSpeed','Ball speed','mph',ballSpeedRanges,true)}${optionalMetric73('carry','Carry distance','yds',carryRanges,false)}</div>`;
   bindMetric73();
 };
 
