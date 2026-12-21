@@ -1,0 +1,81 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch();
+const failures=[];
+for(const id of ['irons','putter','wedges','ball','fairway','bags','apparel','gloves']){
+ const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true});
+ page.setDefaultTimeout(6000);
+ const root=page.locator('#ironRoot:visible');
+ const click=async (...names)=>{for(const name of names)await root.getByRole('button',{name,exact:typeof name==='string'}).click()};
+ const next='Continue →';
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto('http://127.0.0.1:8080/static-test-v995.html',{waitUntil:'networkidle'});
+  const tile=page.locator('[data-home-fit="'+id+'"]');
+  await tile.locator('.homeFitHeader').click();
+  await tile.locator('.formPrimaryBtn').click();
+  await root.locator('h1').waitFor();
+  let excluded;
+  if(id==='irons'){
+   await click('Left-handed',next,/^All brands/,next,'Starts mostly straight',next,'Fade',next,'Misses left','Toe',/Confirmed with spray/,'Usually the same area',next,/Yes — I know/);
+   await root.locator('#ironCarry').fill('150');
+   await root.locator('#high').fill('145');
+   assert.ok(await root.locator('#ironReview').isDisabled());
+   await root.locator('#high').fill('161');
+   await click(next,'Mishit forgiveness','Distance',next,'About right','Pretty consistent','Medium',next);
+   await root.locator('#currentBrand').selectOption({label:'No current set'});
+   assert.ok(await root.locator('#makeup').isHidden());
+   await click(next);
+  }else{
+   for(let i=0;i<12;i++){
+    if(await root.locator('[data-edit]').count())break;
+    if(i===1){
+     await root.locator('[data-mode="2"]').click();
+     assert.ok(await root.locator('#forward').isDisabled());
+     const brand=root.locator('[data-brand="0"]');
+     excluded=await brand.innerText();
+     await brand.click();
+    }else{
+     const choices=root.locator('[data-index]');
+     await choices.first().waitFor();
+     await choices.nth(Math.min(1,await choices.count()-1)).click();
+    }
+    await click(next);
+   }
+  }
+  await root.locator('[data-edit]').first().click();
+  await click('Save changes','Generate My Fit →');
+  const table=root.locator('[data-explorer]');
+  const rows=table.locator('[data-row]');
+  await rows.first().waitFor();
+  const story=await root.innerText();
+  assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
+  assert.ok(story.includes('Where it could fall short'));
+  if(id==='irons')assert.ok(!story.includes('with your current club'));
+  if(id==='putter')assert.match(story,/pull starts right/i);
+  if(await table.locator('[data-more]').isVisible())await table.locator('[data-more]').click();
+  const names=await rows.allInnerTexts();
+  if(excluded)assert.ok(names.every(x=>!x.startsWith(excluded)),excluded);
+  if(names.length>1){
+   await rows.nth(1).click();
+   assert.equal(await rows.nth(1).getAttribute('aria-expanded'),'true');
+   await table.locator('select').selectOption({label:'Model name'});
+   await table.locator('input').fill('zzzzz');
+   assert.equal(await rows.count(),0);
+   await table.locator('input').fill('');
+   assert.ok(await rows.count());
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'mobile overflow');
+  await click('My Fits →');
+  await page.getByRole('button',{name:'View fit',exact:true}).click();
+  await rows.first().waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS journey',id,names.length,names[0]);
+ }catch(e){
+  console.error('FAIL journey',id,e.message.slice(0,430),(await root.innerText({timeout:500}).catch(()=>'' )).slice(0,190),errors);
+  failures.push(id);
+ }finally{await page.close()}
+}
+await browser.close();
+assert.deepEqual(failures,[]);

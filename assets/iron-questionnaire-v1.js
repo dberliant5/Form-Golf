@@ -100,11 +100,11 @@ const pages=[
  <h2>What kind of divot do you take?</h2>${choice("turf",[["shallow","Shallow or none"],["medium","Medium"],["deep","Deep"],unknown])}`,
  ()=>S.trajectory && S.carryConsistency && S.turf],
 
- ["Current gamer baseline",()=>`${question("What irons are we trying to beat?","For a combo set, choose your 7-iron. This is your baseline for testing.")}
+ ["Current gamer baseline",()=>`${question("What irons do you play now?","For a combo set, choose your 7-iron. If you’re starting fresh, select No current set.")}
  <div class="fields techGrid"><label class="field">Brand<select id="currentBrand">${options([...Object.keys(clubs),"Not sure","No current set"],S.currentBrand)}</select></label>
  <label class="field">Model<select id="ironCurrentIrons"></select></label></div>
- <h2>How is your set built?</h2>
- ${choice("currentSetMakeup",[["traditional","Mostly irons"],["combo","Combo set"],["hybrid_heavy","Hybrids replace long irons"],unknown])}`,
+ <div id="makeup"><h2>How is your set built?</h2>
+ ${choice("currentSetMakeup",[["traditional","Mostly irons"],["combo","Combo set"],["hybrid_heavy","Hybrids replace long irons"],unknown])}</div>`,
  ()=>S.currentBrand && (!clubs[S.currentBrand]||S.currentIrons)],
 
  ["Review My Answers",review,()=>true],
@@ -127,7 +127,7 @@ function review(){
  ${section(5,"Technical profile",row("Launch monitor",answer("launchMonitorDetail"))+row("7-iron carry",S.ironCarry&&`${S.ironCarry}${S.high?"–"+S.high:""} yd`))}
  ${section(6,"Priorities",S.priorities.map((k,i)=>row("#"+(i+1),priorityLabels[k])).join(""))}
  ${section(7,"Iron delivery",row("Height",answer("trajectory"))+row("Carry",answer("carryConsistency"))+row("Divot",answer("turf")))}
- ${section(8,"Current gamer",row("Set",[S.currentBrand,S.currentIrons].filter(Boolean).join(" "))+row("Makeup",answer("currentSetMakeup")))}
+ ${section(8,"Current gamer",row("Set",[S.currentBrand,S.currentIrons].filter(Boolean).join(" "))+(S.currentBrand==="No current set"?"":row("Makeup",answer("currentSetMakeup"))))}
  </div>`;
 }
 function results(){
@@ -204,9 +204,9 @@ const byId=id=>root.querySelector("#"+id);
 function render(){
  const [group,content]=pages[step];
  const last=step===pages.length-1;
- const number=Math.max(1,Math.min(step,reviewStep));
+ const number=Math.min(step+1,reviewStep+1);
  const action=editing?"Save changes":last?"Start over":step===reviewStep?"Generate My Fit →":"Continue →";
- root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*number/reviewStep}%"></i></div><div class="stepCount">${String(number).padStart(2,"0")} / 09</div></div><div class="headerMeta">Adaptive fitting interview</div></div>
+ root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*number/(reviewStep+1)}%"></i></div><div class="stepCount">${String(number).padStart(2,"0")} / ${reviewStep+1}</div></div><div class="headerMeta">Adaptive fitting interview</div></div>
  <div class="fitStage"><main class="mainPane"><section class="step" id="${last?"results":"step"+number}"><div class="openingQuestion"><div class="eyebrow">${group}</div>${content()}</div></section>
  <div class="flowNav">${step||editing?'<button class="btn ghost" id="back">← Back</button>':root===standalone?"<span></span>":'<button class="btn ghost" id="back">← All fittings</button>'}<button class="${step<2?"solidBtn":"btn primary"}" id="ironReview">${action}</button></div></main></div>`;
  if(last){
@@ -221,7 +221,7 @@ function render(){
      }
      const other=metrics.find(m=>m!==primary),second=other?.rows.find(x=>x.model===row.model);
      const risk=second?other.label+" was "+second.value+" "+other.unit+". "+(second.value===other.rows[0].value?"This also leads the comparison. Check whether it holds up on grass.":"The leading result was "+other.rows[0].value+" "+other.unit+" from "+other.rows[0].model+"."):"We lack a second measurement for this head. Verify your next priority in person.";
-     return {model:row.model,score:row.value,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:"Alternate this 7-iron with your current club. Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
+     return {model:row.model,score:row.value,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:(S.currentBrand==="No current set"?"Alternate two demo 7-irons with the same ball.":"Alternate this 7-iron with your current club.")+" Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
    }));
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
@@ -234,6 +234,13 @@ function render(){
     S[id]=Number.isFinite(e.target.valueAsNumber)?e.target.valueAsNumber:null;sync();
  };
  sync();
+ if(step===reviewStep&&returnTo!=null){
+   const link=root.querySelector('[data-edit="'+returnTo+'"]');
+   returnTo=null;
+   link.focus({preventScroll:true});
+   link.closest(".reviewGroup").scrollIntoView({block:"center"});
+   return;
+ }
  root.querySelector("h1").focus({preventScroll:true});
  window.scrollTo(0,0);
 }
@@ -241,6 +248,9 @@ function models(){
  const list=clubs[S.currentBrand];
  const el=byId("ironCurrentIrons");
  el.disabled=!list;
+ el.closest("label").hidden=!list;
+ byId("makeup").hidden=S.currentBrand==="No current set";
+ if(byId("makeup").hidden)delete S.currentSetMakeup;
  el.innerHTML=options([...(list||[]),"Not sure"],S.currentIrons);
  sync();
 }
@@ -272,12 +282,12 @@ function sync(){
  }
  byId("ironReview").disabled=!pages[step][2]();
 }
-let previous;
+let previous,returnTo;
 root.onclick=e=>{
  const b=e.target.closest("button");
  if(!b||b.disabled)return;
  if(b.dataset.edit){
-   previous=structuredClone(S);editing=true;step=Number(b.dataset.edit);render();return;
+   returnTo=b.dataset.edit;previous=structuredClone(S);editing=true;step=Number(b.dataset.edit);render();return;
  }
  if(b.id==="back"){
    if(!step&&!editing){showPage("fittings");return}
@@ -308,6 +318,7 @@ root.onclick=e=>{
 };
 if(saved){
  S=structuredClone(saved);
+ if(S.currentBrand==="No current set")delete S.currentSetMakeup;
  for(const [,content] of pages.slice(0,reviewStep))content();
  step=pages.length-1;
 }

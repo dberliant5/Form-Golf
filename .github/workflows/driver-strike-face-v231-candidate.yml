@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'tests/run-fitting-journeys.mjs'
+      - 'assets/*.mjs'
+      - 'assets/iron-questionnaire-v1.*'
+      - 'assets/app-*.js'
       - 'static-test-v995.html'
       - 'assets/driver-strike-face-v231.js'
       - 'assets/driver-strike-face-bridge-v232.js'
@@ -38,6 +42,8 @@ jobs:
         run: |
           python3 -m http.server 8080 >/tmp/form-http.log 2>&1 &
           sleep 2
+      - name: Mobile fitting journeys, filters, edits and saved results
+        run: node tests/run-fitting-journeys.mjs
       - name: Adapt 14.11.7 e2e harness to visual strike control
         run: |
           python3 - <<'PY'
