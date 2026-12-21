@@ -48,7 +48,18 @@ export function mountCategory(host,id,saved){
   })[id];
   const summary=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
   const titleLine=tied.length?tiedModels.length>2?tiedModels.length+" options to compare":tiedModels.join(" and "):lead.model;
-  const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":"Compare these two first. The table shows where their strengths differ.":lead.why;
+  function tieBreak(){
+    switch(id){
+     case "bags":return lead.factors.Use.value==="Carry"?"Both are carry bags with shared dividers. Load the same clubs in each and compare strap pressure and how easily your grips slide past one another.":"Both are cart bags with individual slots. Strap each to your cart and check pocket access and clearance for your largest grip.";
+     case "apparel":return lead.factors.Focus.value==="Walking"?"Both are spikeless walking options. Try them in the same socks and compare heel lift on a slope and pressure after walking.":"Both are stability options. Compare heel hold and traction through a full turn, then walk on a hard path to check comfort.";
+     case "fairway":return lead.profile===tied[0].profile?"Both match the same club shape. Test similar lofts from your usual lie and compare the carry of your less centered strikes.":"Compare the wood and hybrid at similar lofts. Check which fills your gap more often from your usual lie.";
+     case "gloves":return "Try both with the same grip. Check fingertip space, palm bunching and wear after practice.";
+     case "ball":return "The overall ratings are level. Alternate these balls on the same shots and compare "+answers.priority.toLowerCase()+" first.";
+     case "putter":return "Alternate five putts with each head on the same straight line. Then compare how far each finishes from the hole on longer putts.";
+     case "wedges":return "Test the same loft from your usual lie. Compare your typical miss and how the sole moves through the turf.";
+    }
+  }
+  const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
   return {models,lead:summary,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
