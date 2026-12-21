@@ -74,7 +74,7 @@ const {guide,questions,pools}=await import("../assets/fit-guides.mjs");
 const {runInNewContext}=await import("node:vm");
 const schemas=runInNewContext(app.slice(0,app.indexOf('let activeCat'))+';fitSchemas');
 const ballSource=fs.readFileSync(new URL("../assets/app-2.js",import.meta.url),"utf8");
-const ball=runInNewContext(ballSource.slice(ballSource.indexOf('const formBallDB='),ballSource.indexOf('const _formBaseResults'))+';({formBallDB,formBallScore})');
+const ball=runInNewContext(ballSource.slice(ballSource.indexOf('const formBallDB='),ballSource.indexOf('const _formBaseResults'))+';({formBallDB,formBallScore,formBallWeights,formBallTarget})');
 for(const id of ["ball","fairway","putter","wedges","apparel","gloves","bags"]){
  assert.ok(driver.includes('data-home-fit="'+id+'"')&&driver.includes('data-fit-accordion="'+id+'"'));
  const list=questions(id,schemas);
@@ -138,3 +138,16 @@ for(const [id,pool] of Object.entries(pools)){
  }
 }
 console.log("PASS guide brand inclusion, exclusion, putter handedness and story coverage");
+
+for(const entry of ["index.html","static-test-v995.html"]){
+ const loader=fs.readFileSync(new URL("../"+entry,import.meta.url),"utf8");
+ for(const script of ["driver-strike-face-v231.js","driver-interview-copy-v156.js"])assert.ok(loader.includes(script),entry+" must load "+script);
+}
+assert.equal(ball.formBallWeights({driverSpin:"No idea"}).ds,0);
+assert.equal(ball.formBallWeights({feel:"No preference"}).feel,0);
+for(const id of Object.keys(pools)){
+ const a=Object.fromEntries(questions(id,schemas).map(q=>[q.id,q.opts[0]]));
+ const scored=ball.formBallDB.map(b=>({...b,score:ball.formBallScore(b,a)})).sort((a,b)=>b.score-a.score);
+ const rows=guide(id,a,scored,{...ball.formBallTarget(a),weights:ball.formBallWeights(a)}).models;
+ assert.ok(rows.length>2&&rows.every((x,i)=>Number.isFinite(x.score)&&(!i||x.score<=rows[i-1].score)),id);
+}

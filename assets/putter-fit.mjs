@@ -23,17 +23,18 @@ export function direction(a){
 }
 export function putterGuide(a,allowed){
  const lineFirst=["Start line","Short putts"].includes(a.miss)||["Push","Pull","Both ways"].includes(a.start);
+ const aimWeight=lineFirst?(a.evidence==="Gate or measured data"?4:3):2;
  const speedFirst=["Speed control","Long putts"].includes(a.miss);
- const test=direction(a)+" Roll ten straight six-foot putts through a gate a foot ahead, alternating with your current putter. Then roll three each from 15, 25 and 35 feet and measure the leaves.";
+ const test="Roll ten straight six-foot putts through a gate a foot ahead, alternating with your current putter. Then roll three each from 15, 25 and 35 feet and measure the leaves.";
  const models=catalog.filter(([name,,,,,,,,hand])=>allowed.includes(name.split(" ")[0])&&(!hand||a.handedness==="Right-handed")).map(([model,head,stroke,aim,feel,detail,caution,url])=>{
-   const cues=[["Stroke",a.stroke,stroke,4],["Shape",a.head,head,3],["Aim",a.aim,aim,lineFirst?4:2],["Feel",a.feel,feel,speedFirst?3:2]];
+   const cues=[["Stroke",a.stroke,stroke,4],["Shape",a.head,head,3],["Aim",a.aim,aim,aimWeight],["Feel",a.feel,feel,speedFirst?3:2]];
    const factors={},matches=[],misses=[];
    let score=0;
    for(const [label,want,trait,w] of cues){
      const open=["Not sure","No preference"].includes(want);
      const hit=want===trait;
      const near=label==="Stroke"&&(trait===slight||want===slight)||label==="Shape"&&(trait===mid||want===mid)||label==="Feel"&&(trait==="Medium"||want==="Medium");
-     const fit=open?null:hit?2:near?1:0;
+     const fit=open?null:hit?2:near||want==="No alignment aid"&&trait===dot?1:0;
      factors[label]={value:trait,weight:fit};
      if(open)continue;
      score+=w*fit;
@@ -45,6 +46,6 @@ export function putterGuide(a,allowed){
    const drill=lineFirst?direction(a)+" Aim with "+aim.toLowerCase()+" and check the first foot of roll.":"Compare the "+feel.toLowerCase()+" response on long putts. "+(a.pace==="Usually short"?"Count short leaves.":a.pace==="Usually long"?"Count putts that run past your target.":"Measure the average leave.");
    return {model,score,why,risk,drill,url,factors};
  }).sort((x,y)=>y.score-x.score||x.model.localeCompare(y.model));
- return {models,test,reason:direction(a)+" Your main concern is “"+a.miss+"”. "+(lineFirst?"That makes alignment a priority. A push or pull alone cannot diagnose the right toe hang.":"Compare pace and stroke comfort first."),
+ return {models,test,reason:direction(a)+(a.aim==="No alignment aid"?" Every option here has a marking. Compare a small mark with a plain head before buying.":"")+" Your main concern is “"+a.miss+"”. "+(lineFirst?"That makes alignment a priority. A push or pull alone cannot diagnose the right toe hang.":"Compare pace and stroke comfort first."),
  extra:"Stroke · "+a.stroke+". Long putts · "+a.pace+". "+(a.evidence==="Gate or measured data"?"Repeat the same start-line test at the same length.":"Confirm your start line on a straight putt before relying on this ranking.")+" Shape and feel are estimates. Keep your putter if another head does not improve starts or pace."};
 }

@@ -24,20 +24,35 @@ export function mountCategory(host,id,saved){
  }
  let index=saved?list.findIndex(q=>!answers[q.id]):0;
  if(index<0)index=results;
- let editing=false,previous;
+ let editing=false,previous,returnTo;
  // Older saved wedge reports have no brand choice. Preserve the other answers.
  let legacy=!!saved&&id==="wedges"&&!answers.brandMode&&list.every(q=>q.id==="brandMode"||answers[q.id]);
  const count=n=>String(n).padStart(2,'0');
  function report(){
   const balls=id==="ball"?formBallDB.map(b=>({...b,score:formBallScore(b,answers)})).sort((a,b)=>b.score-a.score):[];
-  const {models,reason,test,extra}=guide(id,answers,balls,id==="ball"?formBallTarget(answers):null);
+  const {models,reason,test,extra}=guide(id,answers,balls,id==="ball"?{...formBallTarget(answers),weights:formBallWeights(answers)}:null);
   const [lead,...others]=models;
   const tied=lead.score!=null?others.filter(m=>m.score===lead.score):[];
   const wedgeNote=id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?"Three grinds from your chosen brand.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
-  return {models,lead:lead.model,html:`<div id="ironReviewPanel">
+  const field=eligibleBrands(answers,pool);
+  const tiedModels=[lead,...tied].map(m=>m.model);
+  const limit=models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the test below to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
+  const caveat=({
+    putter:answers.evidence==="Gate or measured data"?"You checked the start line. Verify the suggested neck at your playing length.":"A measured start line would make this comparison more reliable.",
+    ball:"Ball traits are estimates. Test with your own swing before switching.",
+    wedges:answers.loft==="Not sure"?"Confirm your pitching wedge loft before choosing gaps.":"Check carry gaps and available lofts before choosing your set.",
+    fairway:answers.gap==="Not sure"?"Measure the two clubs either side of the gap first.":"Use actual carry distances to choose loft.",
+    bags:answers.divider==="6–8 way"?"No bag here has your preferred divider layout. Compare the alternatives before switching.":"Compare loaded weight and access with your own bag.",
+    gloves:answers.weather==="Wet"&&!field.includes("FootJoy")?"Your selection leaves no dedicated rain glove. Widen the brand filter for wet conditions.":"Confirm fit and grip with the hand you selected.",
+    apparel:"These choices cover shoes. Clothing guidance is based on fit and climate."
+  })[id];
+  const summary=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
+  const titleLine=tied.length?tiedModels.length>2?tiedModels.length+" options to compare":tiedModels.join(" and "):lead.model;
+  const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":"Compare these two first. The table shows where their strengths differ.":lead.why;
+  return {models,lead:summary,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
-    <h1 tabindex="-1">${lead.model}</h1><p>${lead.why}</p>${tied.length?`<p>Also tied for first · ${tied.map(m=>m.model).join(", ")}. Test these side by side.</p>`:""}</div>
-    <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p></section>
+    <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
+    <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">Before you switch</div><h2>Test against what you own</h2><p>${test}</p></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Modeled ball traits. Sort by closeness to your targets.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
@@ -47,11 +62,25 @@ export function mountCategory(host,id,saved){
    const output=done?report():null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
    const optionText=(v,key=q.id)=>key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const hints={
+    handedness:"Choose the hand you play with.",
+    start:"Think about the first foot of roll, before the break.",
+    evidence:"Choose your best source. It’s fine if you haven’t measured it.",
+    stroke:"Use your usual putting stroke. If you haven’t checked it, choose Not sure.",
+    gap:"Compare typical carry distances, excluding rollout.",
+    delivery:"Think about the depth of the divot you usually take.",
+    loft:"Use the loft stamped on the club or listed in its specifications.",
+    driverSpin:"Choose a measured range if you have one, or describe how the flight looks.",
+    speed:"Use a normal swing, excluding your fastest attempts.",
+    rain:"Think about rounds you finish in wet conditions.",
+    side:"Pick the hand you wear the glove on.",
+    width:"Think about pressure points after walking several holes."
+   };
    const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">One last look before FORM builds your fit.</h1>
    <p class="lead">Tap Edit on any section if something looks wrong.</p>
    <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="brandMode"?brandQuestion(q,answers,pool):
    `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
-   <p class="lead">${q.id==="handedness"?"Choose the hand you play with.":q.id==="start"?"Think about the first foot of roll, before the break.":index===0?fitSchemas[id]?.intro||"Choose what fits your game.":"Choose the closest match for a typical round."}</p>
+   <p class="lead">${hints[q.id]||(index===0?fitSchemas[id]?.intro:"")||"Choose the closest match for a typical round."}</p>
    <div class="options">${q.opts.map((v,i)=>`<button class="opt${answers[q.id]===v?" on":""}" aria-pressed="${answers[q.id]===v}" data-index="${i}">${optionText(v)}</button>`).join("")}</div>`;
    const n=Math.min(index+1,results);
    root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*n/results}%"></i></div><div class="stepCount">${count(n)} / ${count(results)}</div></div><div class="headerMeta">${title}</div></div>
@@ -61,6 +90,11 @@ export function mountCategory(host,id,saved){
    if(done)explorer(root.querySelector("[data-explorer]"),output.models);
    if(done)saveReport(root,id,title,answers,output.lead,!saved);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}
+   if(check&&returnTo!=null){
+     const b=root.querySelector('[data-edit="'+returnTo+'"]');
+     returnTo=null;
+     b.focus({preventScroll:true});b.closest('.reviewGroup').scrollIntoView({block:"center"});return;
+   }
    root.querySelector('h1').focus({preventScroll:true});
    window.scrollTo(0,0);
  }
@@ -85,7 +119,7 @@ export function mountCategory(host,id,saved){
      }
      root.querySelector("#forward").disabled=false;return;
    }
-   if(b.dataset.edit!=null){index=Number(b.dataset.edit);editing=true;previous=structuredClone(answers)}
+   if(b.dataset.edit!=null){index=Number(b.dataset.edit);returnTo=index;editing=true;previous=structuredClone(answers)}
    else if(b.id==="back"){
      if(editing){Object.assign(answers,previous);editing=false;index=review}
      else if(!index){showPage("fittings");return}

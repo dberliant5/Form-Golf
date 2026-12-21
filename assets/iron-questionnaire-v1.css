@@ -66,3 +66,15 @@
 #ironRoot .fitTraits span{background:white;border:1px solid #d6ded9;padding:5px 8px;font-size:12px}
 #ironRoot [data-more]{margin-top:14px}
 @media(max-width:550px){#ironRoot [data-explorer] .fields{grid-template-columns:1fr}}
+#ironRoot .ironHero h1,#ironRoot .reviewHead span,#ironRoot .metricLine>*{overflow-wrap:anywhere;min-width:0}
+#ironRoot .fitList [aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+#ironRoot .fitList button:focus-visible,#ironRoot .edit:focus-visible{outline:2px solid #285c4b;outline-offset:2px}
+#ironRoot .reviewGroup{scroll-margin-block:100px}
+@media(max-width:620px){
+ #ironRoot :is(select,input){font-size:16px!important}
+ #ironRoot .reviewHead .edit{min-height:44px;min-width:48px}
+ #ironRoot .fitList .fitStory td{padding:14px}
+ #ironRoot .fitList th:first-child{width:35px}
+ #ironRoot .flowNav button{min-height:46px}
+ #ironRoot .currentIron{padding:18px}
+}
