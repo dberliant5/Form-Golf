@@ -1,3 +1,4 @@
+import {explorer} from "./fit-explorer.mjs";
 import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
 
 const clubs=catalog(historicalEquipmentDB.irons);
@@ -182,9 +183,7 @@ function results(){
  ${S.trajectory==="too_low"?"Check landing angle and rollout.":S.trajectory==="too_high"?"Check peak height into the wind.":""}
  ${S.turf==="deep"?"Check for digging on grass.":S.turf==="shallow"?"Try tight lies on grass.":""}
  ${["combo","hybrid_heavy"].includes(S.currentSetMakeup)?"Check the gap where your set changes.":""}</p></section>
- ${first?`<section class="reportBlock"><div class="eyebrow">Your shortlist</div><h2>Your iron test list</h2>
- <p>Ordered by ${primary.label.toLowerCase()}. ${shortlist.length<primary.rows.length?"Up to five models, one per brand.":""}</p>
- ${shortlist.map(x=>`<div class="ironPick"><div class="model"><b><small>#${1+shortlist.findIndex(r=>r.value===x.value)}</small> ${x.model}</b>${source(x,primary)}</div><p>${tradeoff(x.model)}</p></div>`).join("")}</section>`:""}
+ ${first?`<section class="reportBlock"><div class="eyebrow">Your iron test list</div><div data-explorer></div><p class="fine">Fit order follows ${primary.label.toLowerCase()}. Sort by another measure to compare. A dash means no measurement.</p></section>`:""}
  <section class="reportBlock"><div class="eyebrow">Compare irons</div><h2>Head-to-head</h2>
  <div class="fields">${[first?.model||names[0],current&&current!==first?.model?current:pair&&pair.model!==first?.model?pair.model:alternative||names[1]].map((name,i)=>`<label>Club ${i+1}<select id="compare${i}">${options(names,name)}</select></label>`).join("")}</div>
  <div id="comparison" aria-live="polite"></div><p class="fine">Tap a value for the source. A dash means the measurement is unavailable. Check availability for your playing hand.</p></section>
@@ -213,6 +212,17 @@ function render(){
  if(last){
    byId("compare0").onchange=byId("compare1").onchange=updateComparison;
    updateComparison();
+   const {primary,metrics}=ironReport(S);
+   if(primary)explorer(root.querySelector("[data-explorer]"),primary.rows.map(row=>{
+     const factors={};
+     for(const m of metrics){
+       const match=m.rows.find(x=>x.model===row.model);
+       if(match)factors[m.label]={value:match.value+" "+m.unit,weight:-m.rows.findIndex(x=>x.value===match.value)};
+     }
+     const other=metrics.find(m=>m!==primary),second=other?.rows.find(x=>x.model===row.model);
+     const risk=second?other.label+" was "+second.value+" "+other.unit+". "+(second.value===other.rows[0].value?"This also leads the comparison. Check whether it holds up on grass.":"The leading result was "+other.rows[0].value+" "+other.unit+" from "+other.rows[0].model+"."):"We lack a second measurement for this head. Verify your next priority in person.";
+     return {model:row.model,score:row.value,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:"Alternate this 7-iron with your current club. Include "+(S.strike==="unknown"?"off-center":S.strike.replaceAll("_"," "))+" strikes and compare carry gaps."};
+   }));
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
  if(step===8){

@@ -55,3 +55,14 @@
 #ironRoot summary{cursor:pointer;font-weight:600}
 #ironRoot .reviewRow{padding:9px 0}
 #ironRoot .flowNav{gap:10px;flex-wrap:wrap}
+#ironRoot .fitList{border-collapse:collapse;width:100%;table-layout:fixed;font:14px/1.45 system-ui;color:#203e32;text-align:left}
+#ironRoot .fitList :is(th,td){border-bottom:1px solid #d6ded9;text-align:left;padding:12px 6px;overflow-wrap:anywhere}
+#ironRoot .fitList th:first-child{width:44px}
+#ironRoot .fitList th:last-child{width:35%}
+#ironRoot .fitList button{display:block;text-align:left;background:none;border:0;color:#164f3c;font:600 15px/1.4 system-ui;cursor:pointer;width:100%;min-height:44px;padding:0}
+#ironRoot .fitList .fitStory td{background:#f3f6f2;padding:18px}
+#ironRoot .fitList .fitStory p{margin:4px 0 16px}
+#ironRoot .fitTraits{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+#ironRoot .fitTraits span{background:white;border:1px solid #d6ded9;padding:5px 8px;font-size:12px}
+#ironRoot [data-more]{margin-top:14px}
+@media(max-width:550px){#ironRoot [data-explorer] .fields{grid-template-columns:1fr}}

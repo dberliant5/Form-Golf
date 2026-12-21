@@ -2,11 +2,18 @@
 // transparent test sequence, never a field-wide performance grade.
 const ping='https://ping.com/en-us/';
 const fj='https://www.footjoy.com/product/';
-import {modes,wedgePicks} from "./wedge-fit.mjs";
+import {modes,wedgePicks,wedgeBrands,eligibleBrands} from "./wedge-fit.mjs";
+import {putterGuide} from "./putter-fit.mjs";
+export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade"],fairway:["PING","TaylorMade"],bags:["PING","Titleist"],apparel:["adidas","FootJoy"],gloves:["FootJoy","Titleist"],ball:["Bridgestone","Callaway","Maxfli","Srixon","TaylorMade","Titleist"]};
 const item=(model,why,url)=>({model,why,url});
 const q=(id,title,...opts)=>({id,q:title,opts});
 const hand=q("handedness","Are you right- or left-handed?","Right-handed","Left-handed");
 export function questions(id,schemas){
+ const list=baseQuestions(id,schemas);
+ if(id!=="wedges")list.splice(1,0,q('brandMode','Which brands should FORM consider?',...modes.map(([name])=>name)));
+ return list;
+}
+function baseQuestions(id,schemas){
  const list=schemas[id]?.questions||[];
  switch(id){
  case 'fairway':return [hand,
@@ -17,47 +24,79 @@ export function questions(id,schemas){
  q('gap','How far apart are the clubs on either side?','Under 15 yd','15–25 yd','Over 25 yd','Not sure'),
  q('look','Which shape feels better behind the ball?','Fairway wood','Hybrid','No preference')];
  case 'wedges':return [hand,q('brandMode','Which brands should FORM consider?',...modes.map(([name])=>name)),...list,q("loft","What’s the loft of your pitching wedge?","Under 44°","44–46°","47° or more","Not sure")];
- case 'putter':return [hand,...list,q('pace','What happens on long putts?','Usually short','Usually long','Both','Distance is good')];
+ case 'putter':return [hand,list[0],
+ q('start','On a straight six-foot putt, how does the ball usually start?','Push','Pull','Both ways','On line','Not sure'),
+ q('evidence','How have you checked your start line?','Gate or measured data','Practice green observations','Mostly feel','Not sure'),
+ ...list.slice(1),q('pace','What happens on long putts?','Usually short','Usually long','Both','Distance is good')];
  case 'gloves':return [q('side','Which hand needs a glove?','Left','Right','Both'),...list];
  case 'apparel':return [...list,q('width','Where do your shoes feel tight?','Forefoot','Heel','Across the top','No trouble')];
  case 'bags':return [...list,q('rain','How often do you play in rain?','Often','Occasionally','Rarely')];
- default:return list;
+ default:return [...list];
  }
 }
 
-export function guide(id,a,balls=[]){
+export function guide(id,a,balls=[],target){
+ const allowed=eligibleBrands(a,pools[id]);
+ if(!allowed.length)throw Error("Choose a brand");
+ const result=baseGuide(id,a,balls,allowed,target);
+ result.models=result.models.filter(m=>allowed.includes(m.model.split(" ")[0]));
+ if(!result.models.length)throw Error("No available models");
+ return result;
+}
+function baseGuide(id,a,balls,allowed,target){
  let models,reason,test,extra;
  switch(id){
  case 'fairway':{
   const wood=item("PING G440 MAX Fairway","Use the fairway wood as the longer option from the tee and a clean lie.",ping+"golf-clubs/fairways/g440-max-fairway");
   const hybrid=item("PING G440 Hybrid","Use the hybrid as the long-iron replacement and check how the ball lands.",ping+"golf-clubs/hybrids/g440-hybrid");
   const h=a.role==="Replace a long iron"||a.role==="Hold more greens"||a.lie==="Rough"||(a.role==="Not sure"&&a.look==="Hybrid");
-  models=h?[hybrid,wood]:[wood,hybrid];
-  reason=`Your main job is “${a.role}”. Start from ${a.lie.toLowerCase()} and compare the two heads at similar lofts.`;
+  const qi="https://www.taylormadegolf.com/clubhouse/881147-qi35-fairway-rescue-comparison.html";
+  const high=item("TaylorMade Qi35 Max Fairway","Test a higher flight from the fairway to see if the ball lands more softly.",qi);
+  const rescue=item("TaylorMade Qi35 Max Rescue","Try a compact long-iron replacement from uneven lies and compare landing height.",qi);
+  const lift=a.flight==="Too low";
+  const woods=lift?[high,wood]:[wood,high],hybrids=lift?[rescue,hybrid]:[hybrid,rescue];
+  models=(h?[...hybrids,...woods]:[...woods,...hybrids]).map(m=>{
+    const compact=hybrids.includes(m);
+    const profile=compact?"Hybrid":"Fairway wood";
+    return {...m,profile,why:m.why+" "+(compact===h?"This shape is the first one to test for “"+a.role+"”.":"Use this as the alternative shape from "+a.lie.toLowerCase()+"."),
+     risk:m===high?"Extra height may cost rollout from the tee.":m===wood?"A longer build may be harder to center out of rough.":m===rescue?"A high flight could overlap your longest iron if carry is similar.":"Check for a carry gap below your fairway wood.",
+     drill:"Hit five from "+a.lie.toLowerCase()+". Record carry and include your usual miss (“"+a.miss+"”).",
+     factors:{Shape:{value:profile,weight:a.look===profile?2:compact===h?1:0},Flight:{value:[high,rescue].includes(m)?"Height test":"Baseline",weight:[high,rescue].includes(m)===lift?1:0}}};
+  });
+  reason=`Your main job is “${a.role}”. Start from ${a.lie.toLowerCase()} and compare heads at similar lofts.`;
   test=a.gap==="Under 15 yd"?"Check for overlap first. You may already have this shot.":a.gap==="Over 25 yd"?"Measure both ends of the gap. Test two lofts before deciding how many clubs belong here.":"Record the median carry of both neighboring clubs and test a club that splits the gap.";
   extra=`Keep your usual miss (${a.miss.toLowerCase()}) in the sample. ${a.flight==="Too low"?"Include a higher loft and compare landing angles.":"Check the landing point as well as total distance."} Confirm ${a.handedness.toLowerCase()} availability.`;
   break;
  }
  case 'wedges':{
-  models=wedgePicks(a);
+  models=wedgePicks(a).map(m=>{
+    const fixed=m.brand==="Kirkland",tags=m.traits;
+    const turf=tags.includes("soft")?"Soft":tags.includes("firm")?"Firm":"Mixed";
+    const role=tags.includes("sand")?"Bunkers":tags.includes("open")?"Open face":tags.includes("full")?"Full shots":"Around greens";
+    return {...m,factors:{Turf:{value:turf,weight:a.conditions.startsWith(turf)?2:turf==="Mixed"?1:0},Shots:{value:role,weight:tags.includes(({"Full swings":"full","Open-face shots":"open","Bunkers":"sand","Standard pitches":"standard","All-around versatility":"versatile"})[a.shots])?1:0}},
+     risk:fixed?"The set locks you into four-degree steps after 52°. Check for duplicates in your bag.":turf==="Soft"?"Extra sole support can raise the leading edge on firm ground.":turf==="Firm"?"A firmer-lie sole can dig in soft sand or on steep swings.":"A general-purpose sole may give up help on your most extreme lies.",
+     drill:"Compare "+a.shots.toLowerCase()+" from "+a.conditions.toLowerCase()+" turf with your current wedge. Include "+a.bunker.toLowerCase()+" sand."};
+  });
   reason=`You described ${a.delivery.toLowerCase()} delivery on ${a.conditions.toLowerCase()} turf. Start with ${a.shots.toLowerCase()} and repeat the shot from a tight lie.`;
   test=`Hit five shots from grass, then five from sand like your usual bunkers (${a.bunker.toLowerCase()}). Compare heavy strikes and thin shots at the same loft where possible.`;
   extra=`${a.loft==="Not sure"?"Confirm your pitching wedge loft first.":"Pitching wedge · "+a.loft+"."} ${["Needs work","No idea"].includes(a.gapping)?"Map each full carry before adding another wedge.":"Keep your current gaps unless you find an uncovered distance."} Confirm the grind at your chosen loft for ${a.handedness.toLowerCase()} play.`;
   break;
  }
- case 'putter':{
-  const blade=item("PING Anser 2 (2024)","A narrow blade with a milled face gives you a firmer reference.",ping+"golf-clubs/putters/2024-2023-anser-2-putter");
-  const mallet=item("PING Fetch (2024)","A compact mallet with ball-width lines and an insert gives you a softer reference.",ping+"golf-clubs/putters/2024-2023/2024-2023-fetch-putter");
-  models=a.head==="Blade"||a.head==="No preference"&&(a.feel==="Firm / crisp"||a.aim==="No alignment aid")?[blade,mallet]:[mallet,blade];
-  reason=`You chose ${a.head.toLowerCase()} for shape and ${a.feel.toLowerCase()} for feel. Check that the alignment cues suit your preference for ${a.aim.toLowerCase()}.`;
-  test=["Start line","Short putts"].includes(a.miss)?"Roll ten six-foot putts through a gate just wider than the ball. Count clean starts with each putter.":"Putt from 15, 25 and 35 feet. Compare the size of your leave and how often you finish short or long.";
-  extra=`Stroke · ${a.stroke}. Pace · ${a.pace}. Try both at the same length, then check the neck and balance with a fitter. These two shapes are reference models and availability varies.`;
-  break;
- }
+ case 'putter':return putterGuide(a,allowed);
  case 'bags':{
   const carry=item("PING Hoofer Lite","A carry bag to test on your shoulders with a full set.",ping+"shop/bags/carry-bags/hoofer-lite");
   const cart=item("PING Pioneer","A cart bag with a strap channel for checking pocket access when strapped in.",ping+"shop/bags/cart-bags/pioneer");
-  models=a.mode==="Carry"||a.mode==="Mix of all three"&&["Critical","Important"].includes(a.weight)?[carry,cart]:[cart,carry];
+  const stand=item("Titleist Players 4","Test the four-way top with a full load on your shoulders.","https://mediacenter.titleist.com/en-US/196111-titleist-introduces-new-players-and-hybrid-stand-bags/");
+  const ride=item("Titleist Cart 14","Check individual slots with your largest grips on a cart.","https://www.titleist.com/product/cart-14/22TGB01.html");
+  const walking=a.mode==="Carry"||a.mode==="Mix of all three"&&["Critical","Important"].includes(a.weight);
+  models=[carry,cart,stand,ride].map((m,i)=>{
+   const light=i%2===0,divider=light?"4–5 way":"14 way";
+   return {...m,score:3*Number(light===walking)+Number(a.divider===divider),
+    factors:{Use:{value:light?"Carry":"Cart",weight:Number(light===walking)},Dividers:{value:divider,weight:Number(a.divider===divider)}},
+    why:m.why+" Your typical round is “"+a.mode+"”. "+(light===walking?"Start with this style.":"Consider this if your routine changes."),
+    risk:["A lighter carry setup can limit space for spare layers.","Check how the strap channel fits your cart before loading the pockets.","Shared slots can let larger grips catch.","Fourteen slots can add bulk when you carry."][i],
+    drill:"Pack your usual gear for "+a.storage.toLowerCase()+" storage and check the pockets in playing position."};
+  }).sort((x,y)=>y.score-x.score);
   reason=`Most rounds · ${a.mode}. Weight · ${a.weight}. Load your normal gear before deciding whether ${a.storage.toLowerCase()} storage is practical.`;
   test=a.mode==="Carry"?"Walk for five minutes and check strap pressure, bag balance and stand deployment.":"Mount the bag on your usual cart. Reach every pocket and pull the longest and shortest clubs.";
   extra=`Divider preference · ${a.divider}. Check for grips catching. ${a.rain==="Often"?"Test rain cover access with the straps attached.":""} Choose a ${a.style.toLowerCase()} finish only after testing the layout.`;
@@ -67,7 +106,15 @@ export function guide(id,a,balls=[]){
   const rain=item("FootJoy RainGrip","A wet-weather pair to compare when your grips get damp.",fj+"men/gloves-men/raingrip-pair/024PAI.html");
   const feel=item("FootJoy StaSof","Try a leather glove to check feel through the fingers.",fj+"men/gloves-men/stasof/006STA.html");
   const wear=item("FootJoy WeatherSof","A durability-oriented option for frequent practice.",fj+"000WEA");
-  models=a.weather==="Wet"||a.material==="Wet-weather grip"?[rain,wear]:a.material==="Maximum feel"||a.wear!=="Very quickly"&&a.fit==="Very tight / second skin"?[feel,wear]:[wear,feel];
+  const leather=item("Titleist Perma-Soft","Try the Cabretta palm for feel with a full grip.","https://www.titleist.com/product/perma-soft-mens/6597E-101-S.html");
+  const wet=a.weather==="Wet"||a.material==="Wet-weather grip",touch=a.material==="Maximum feel"||a.wear!=="Very quickly"&&a.fit==="Very tight / second skin";
+  models=[rain,feel,wear,leather].map((m,i)=>{
+    const purpose=["Rain","Touch","Practice","Touch"][i],ideal=wet?"Rain":touch?"Touch":"Practice";
+    return {...m,score:purpose===ideal?3:m===rain?0:1,profile:purpose,factors:{Use:{value:purpose,weight:Number(purpose===ideal)},Weather:{value:m===rain?"Wet":"Everyday",weight:Number((m===rain)===wet)}},
+     why:m.why+" "+(purpose===ideal?"This suits your "+ideal.toLowerCase()+" priority.":"Compare this if your priority shifts to "+purpose.toLowerCase()+"."),
+     risk:["Test dry feel before relying on a rain pair every round.","Soft leather may wear quickly in long range sessions.","A practice glove may feel thicker through the fingertips.","Check how the leather fits after a damp round."][i],
+     drill:"Try the "+a.side.toLowerCase()+" hand selection. Check that the palm stays flat with a "+a.fit.toLowerCase()+" fit."};
+  }).sort((x,y)=>y.score-x.score);
   reason=`Glove hand · ${a.side}. You prioritized ${a.material.toLowerCase()} in ${a.weather.toLowerCase()} conditions.`;
   test=({"Fingers too long":"Try shorter fingers at a similar palm width, including cadet sizing.","Fingers too short":"Try longer fingers and check the webbing as you close your hand.","Palm too loose":"Compare the next smaller palm size without pulling the fingertips tight.","Too tight across knuckles":"Try a wider palm and make a full grip before checking the closure."})[a.hand]||"Compare adjacent sizes. Check the fingertips and make sure the palm stays smooth around the grip.";
   extra=`Preferred feel · ${a.fit}. Check wear after a range session before buying multiples.`;break;
@@ -75,13 +122,31 @@ export function guide(id,a,balls=[]){
  case 'apparel':{
   const walk=item("FootJoy Pro/SL","A spikeless option for comparing walking comfort and stability.",fj+"men/shoes-men/shoes-men-spikeless/pro-sl/017PSL.html");
   const grip=item("FootJoy HyperFlex","A cleated option for comparing traction under rotation.",fj+"012HFX");
-  models=["Traction","Waterproofing"].includes(a.shoe)?[grip,walk]:[walk,grip];
+  const code=item("adidas Codechaos 25","Try a spikeless sole on slopes and pavement.","https://www.adidas.com/us/codechaos-25-spikeless-golf-shoes/IF3270.html");
+  const tour=item("adidas TOUR360","Compare stability through your finish on uneven stances.","https://www.adidas.com/us/tour360-golf-shoes");
+  models=[walk,grip,code,tour].map((m,i)=>{
+   const stable=i%2===1,focus=a.shoe==="Traction"||a.walk==="Mostly ride"&&a.shoe!=="Walking comfort";
+   return {...m,factors:{Focus:{value:stable?"Stability":"Walking",weight:Number(stable===focus)},Walking:{value:stable?"Compare support":"Try on foot",weight:Number(!stable)}},score:Number(stable===focus),
+    why:m.why+" Compare it against your priority of "+a.shoe.toLowerCase()+".",
+    risk:["Check grip on damp uphill lies.","Cleats may feel less comfortable on hard paths.","Check lateral grip as you turn downhill.","Extra structure can create pressure on longer walks."][i],
+    drill:a.shoe==="Waterproofing"?"Verify the exact version’s waterproof coverage before choosing.":"Walk a slope, then make a full turn. Check heel lift and toe room."};
+  }).sort((x,y)=>y.score-x.score);
   reason=`Your first shoe priority is ${a.shoe.toLowerCase()}. ${a.walk==="Mostly walk"?"Compare both after a long walk.":"Check both uphill and downhill stances."}`;
   test=`Pressure area · ${a.width}. Try your usual socks and test heel lift, forefoot room and grip through a full turn.`;
   extra=`Apparel · ${a.style}, ${a.fit.toLowerCase()}. ${a.climate==="Hot / humid"?"Try a breathable stretch polo.":a.climate==="Mild"?"Try a light polo and vest.":"Add a removable outer layer."} Check shoulder movement at the top of your backswing.`;break;
  }
  case 'ball':{
-  models=balls.slice(0,5).map(b=>item(b.name,`Modeled launch · ${b.launch<2.8?"Lower":b.launch>3.6?"Higher":"Mid"} · Feel · ${b.feel<2.5?"Softer":b.feel>3.4?"Firmer":"Medium"}`));
+  models=balls.map(b=>{
+   const factors={};
+   for(const [label,k] of Object.entries({Launch:"launch",Feel:"feel","Iron spin":"is","Short game":"green","Driver spin":"ds",Wind:"wind",Speed:"speed",Value:"value"})){
+    const value=b[k]<2.6?"Low":b[k]>3.5?"High":"Mid";
+    factors[label]={value:k==="feel"?({Low:"Soft",Mid:"Medium",High:"Firm"})[value]:value,weight:-Math.abs(b[k]-(target?.[k]??3))};
+   }
+   const order=Object.keys(factors).sort((x,y)=>factors[y].weight-factors[x].weight);
+   return {model:b.name,score:b.score,factors,why:order[0]+" is the closest modeled match for this ball. Your first priority is "+a.priority.toLowerCase()+".",
+   risk:order.at(-1)+" is furthest from your target among the modeled traits. Check whether that difference matters on the course.",
+   drill:"Compare "+b.name+" with your usual ball on the same shot. Track "+a.priority.toLowerCase()+" before changing."};
+  }); 
   reason=`Your priority is ${a.priority.toLowerCase()}. FORM’s ball model compares your trajectory, spin, feel and greenside preferences against estimated ball characteristics.`;
   test=`Use ${a.currentBall==="Other / not sure"?"your current ball":a.currentBall} as the control. Start with chips, then compare approach shots and driver dispersion in the same conditions.`;
   extra=`Driver flight · ${a.driverFlight}. Iron goal · ${a.ironFlight}. Check whether improving one costs you the other.`;break;

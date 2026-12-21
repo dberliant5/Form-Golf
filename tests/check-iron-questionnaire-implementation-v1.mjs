@@ -18,7 +18,7 @@ for(const v of ["range","general","none"])assert.ok(src.includes(`["${v}"`),`lau
 for(const v of ["confirmed","repeated","guess","unknown"])assert.ok(src.includes(`["${v}"`),`strike-source option ${v} missing`);
 assert.equal(C.strikeMap.interactiveGraphicRequired,true);assert.equal(C.strikeMap.sourceConfidenceRequired,true);
 assert.equal(C.priorities.singleChoiceForbidden,true);assert.ok(src.includes("S[k].push(v)"),"priority order must be retained");
-assert.equal(C.results.specificModelsRequired,true);assert.ok(src.includes("${x.model}"),"result cards must render the specific model identity");
+assert.equal(C.results.specificModelsRequired,true);assert.ok(src.includes("model:row.model")&&fs.readFileSync(new URL("../assets/fit-explorer.mjs",import.meta.url),"utf8").includes("escape(m.model)"),"result cards must render the specific model identity");
 assert.ok(src.includes("Where do you struggle with your irons, if anywhere?"));
 console.log("PASS iron questionnaire implementation coverage",implemented.length,"contracted stages implemented; FORM UX parity gates locked");
 
@@ -70,7 +70,7 @@ assert.ok(paired.count>=3 && paired.ranks.every(n=>n>=1&&n<=paired.count));
 assert.equal(pairedTest([{rows:[]},{rows:[]}]),null);
 assert.equal(pairedTest([{rows:[{model:"A",value:1},{model:"B",value:2},{model:"C",value:3}]},{rows:[{model:"C",value:3},{model:"B",value:2},{model:"A",value:1}]}]).model,"B");
 
-const {guide,questions}=await import("../assets/fit-guides.mjs");
+const {guide,questions,pools}=await import("../assets/fit-guides.mjs");
 const {runInNewContext}=await import("node:vm");
 const schemas=runInNewContext(app.slice(0,app.indexOf('let activeCat'))+';fitSchemas');
 const ballSource=fs.readFileSync(new URL("../assets/app-2.js",import.meta.url),"utf8");
@@ -81,10 +81,10 @@ for(const id of ["ball","fairway","putter","wedges","apparel","gloves","bags"]){
  assert.equal(new Set(list.map(q=>q.id)).size,list.length);
  for(const q of list)for(const v of q.opts){
    const a=Object.fromEntries(list.map(x=>[x.id,x.opts[0]]));a[q.id]=v;
-   if(id==="wedges")a.brands=["PING"];
+   a.brands=[pools[id][0]];
    const {models,reason,test,extra}=guide(id,a,ball.formBallDB);
    if(id==="ball")assert.ok(ball.formBallDB.every(b=>Number.isFinite(ball.formBallScore(b,a))));
-   assert.ok(models.length>=2&&models.every(x=>x.model&&x.why));
+   assert.ok(models.length>=(a.brandMode.startsWith("All brands")?2:1)&&models.every(x=>x.model&&x.why&&x.risk&&x.drill));
    assert.ok(reason&&test&&extra&&!/undefined/.test(reason+test+extra));
  }
 }
@@ -110,3 +110,31 @@ console.log("PASS wedge scope combinations");
 const kirk=guide("wedges",{...defaults,brandMode:modes[3][0],brands:["Kirkland"]});
 assert.equal(kirk.models.length,1);
 assert.match(kirk.models[0].why,/52°.*56°.*60°.*exceeds 8°/);
+
+const {direction}=await import("../assets/putter-fit.mjs");
+for(const [id,pool] of Object.entries(pools)){
+ const list=questions(id,schemas);
+ assert.equal(list[1].id,"brandMode");
+ const base=Object.fromEntries(list.map(q=>[q.id,q.opts[0]]));
+ for(const brand of pool){
+  for(const mode of [1,2,3]){
+   const options={...base,brandMode:modes[mode][0],brands:[brand]};
+   const result=guide(id,options,ball.formBallDB);
+   assert.ok(result.models.length);
+   assert.ok(result.models.every(m=>m.model.startsWith(brand+" ")===(mode!==2)));
+  }
+ }
+ if(id==="putter"){
+  for(const handedness of ["Left-handed","Right-handed"])for(const start of ["Push","Pull"]){
+   const a={...base,start,handedness};
+   const {models}=guide(id,a);
+   const right=(handedness==="Right-handed")===(start==="Push");
+   assert.ok(direction(a).includes(right?"starts right":"starts left"));
+   assert.equal(models.length,handedness==="Right-handed"?9:8);
+   assert.ok(models.every(m=>m.drill.includes(direction(a))));
+   assert.equal(new Set(models.map(m=>m.risk)).size,models.length);
+  }
+  assert.notEqual(guide(id,base).models[0].model,guide(id,{...base,stroke:"Strong arc",aim:"Small sightline / dot"}).models[0].model);
+ }
+}
+console.log("PASS guide brand inclusion, exclusion, putter handedness and story coverage");

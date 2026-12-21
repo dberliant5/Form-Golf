@@ -1,0 +1,50 @@
+// Stroke and feel groupings are fitting hypotheses. Product pages identify the exact heads.
+const ping="https://ping.com/en-us/golf-clubs/putters/";
+const od="https://odyssey.callawaygolf.com/putters/putters-2026-ai-dual-";
+const tm="https://www.taylormadegolf.com/";
+const blade="Blade",mid="Mid-mallet",large="Large mallet",straight="Mostly straight",slight="Slight arc",strong="Strong arc";
+const line="Long alignment line",dot="Small sightline / dot",contrast="High contrast";
+const catalog=[
+ ["PING Anser 2 (2024)",blade,slight,dot,"Firm / crisp","The narrow blade and milled face give a clear strike response.","A short aiming mark gives less visual guidance than a full-length track.",ping+"2024-2023-anser-2-putter"],
+ ["PING Fetch (2024)",mid,straight,line,"Soft","The compact insert mallet frames the ball between parallel lines.","Check whether the softer response leaves longer putts short.",ping+"2024-2023/2024-2023-fetch-putter"],
+ ["PING Tyne H (2024)",large,slight,contrast,"Firm / crisp","Twin forks frame the target while the milled face gives firm feedback.","The two edges can compete for attention if you prefer a single mark.",ping+"2024-2023/2024-2023-tyne-h-putter"],
+ ["PING Scottsdale Anser 4",blade,strong,dot,"Soft","The offset neck and toe hang offer a blade test for a more arcing stroke.","If the face feels difficult to return square, compare a lower toe-hang neck.",ping+"scottsdale-anser-4-putter"],
+ ["Odyssey Ai-DUAL #1",blade,slight,dot,"Medium","The insert blade with 40° toe hang gives you a compact way to test face rotation.","Check whether slight heel and toe strikes finish at the same distance.", "https://odyssey.callawaygolf.com/putters-2/putters-2026-ai-dual-1-ch.html"],
+ ["Odyssey Ai-DUAL #7 S",large,slight,line,"Medium","The forked mallet combines long visual edges with 35° toe hang.","If the head wants to rotate more than you do, compare a double bend.",od+"7-s.html"],
+ ["Odyssey Ai-DUAL #7 DB",large,straight,line,"Medium","A face-balanced double bend lets you try the forked shape with less toe hang.","Check whether you have to steer the face on the way through.",od+"7-db.html","RH"],
+ ["TaylorMade Spider Tour Double Bend",large,straight,contrast,"Soft","The white aiming path and face-balanced build give a clear reference on straight putts.","The large white track can dominate your view of the target.",tm+"Spider-Tour-Double-Bend/N7532027.html"],
+ ["TaylorMade Spider Tour X Small Slant",mid,slight,contrast,"Soft","The contrasting path and slant neck pair an aiming guide with 30° toe hang.","Check the offset at address before deciding that the white path helps.",tm+"Spider-Tour-X-True-Path/M3609727.html"]
+];
+export function direction(a){
+ const push=a.start==="Push",pull=a.start==="Pull";
+ if(!push&&!pull)return a.start==="Both ways"?"Your starts vary both ways. Record the spread through the gate.":a.start==="On line"?"You usually start on line. Check pace before changing the head.":"Your start direction is uncertain. Establish it with a gate first.";
+ const side=push===(a.handedness==="Right-handed")?"right":"left";
+ return "Your "+a.start.toLowerCase()+" starts "+side+" of the intended line. Count starts to the "+side+" before the ball breaks.";
+}
+export function putterGuide(a,allowed){
+ const lineFirst=["Start line","Short putts"].includes(a.miss)||["Push","Pull","Both ways"].includes(a.start);
+ const speedFirst=["Speed control","Long putts"].includes(a.miss);
+ const test=direction(a)+" Roll ten straight six-foot putts through a gate a foot ahead, alternating with your current putter. Then roll three each from 15, 25 and 35 feet and measure the leaves.";
+ const models=catalog.filter(([name,,,,,,,,hand])=>allowed.includes(name.split(" ")[0])&&(!hand||a.handedness==="Right-handed")).map(([model,head,stroke,aim,feel,detail,caution,url])=>{
+   const cues=[["Stroke",a.stroke,stroke,4],["Shape",a.head,head,3],["Aim",a.aim,aim,lineFirst?4:2],["Feel",a.feel,feel,speedFirst?3:2]];
+   const factors={},matches=[],misses=[];
+   let score=0;
+   for(const [label,want,trait,w] of cues){
+     const open=["Not sure","No preference"].includes(want);
+     const hit=want===trait;
+     const near=label==="Stroke"&&(trait===slight||want===slight)||label==="Shape"&&(trait===mid||want===mid)||label==="Feel"&&(trait==="Medium"||want==="Medium");
+     const fit=open?null:hit?2:near?1:0;
+     factors[label]={value:trait,weight:fit};
+     if(open)continue;
+     score+=w*fit;
+     if(hit)matches.push(trait.toLowerCase());
+     else misses.push([w*(2-fit),"You chose “"+want+"” for "+label.toLowerCase()+". This option leans toward “"+trait+"” instead."]);
+   }
+   const why=detail+(matches.length?" It matches your preference for "+matches.join(" and ")+".":" Use it as a contrast to your current putter.");
+   const risk=(misses.sort((x,y)=>y[0]-x[0])[0]?.[1]||"")+" "+caution;
+   const drill=lineFirst?direction(a)+" Aim with "+aim.toLowerCase()+" and check the first foot of roll.":"Compare the "+feel.toLowerCase()+" response on long putts. "+(a.pace==="Usually short"?"Count short leaves.":a.pace==="Usually long"?"Count putts that run past your target.":"Measure the average leave.");
+   return {model,score,why,risk,drill,url,factors};
+ }).sort((x,y)=>y.score-x.score||x.model.localeCompare(y.model));
+ return {models,test,reason:direction(a)+" Your main concern is “"+a.miss+"”. "+(lineFirst?"That makes alignment a priority. A push or pull alone cannot diagnose the right toe hang.":"Compare pace and stroke comfort first."),
+ extra:"Stroke · "+a.stroke+". Long putts · "+a.pace+". "+(a.evidence==="Gate or measured data"?"Repeat the same start-line test at the same length.":"Confirm your start line on a straight putt before relying on this ranking.")+" Shape and feel are estimates. Keep your putter if another head does not improve starts or pace."};
+}

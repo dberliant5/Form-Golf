@@ -30,12 +30,12 @@ export const modes=[
  ["Exclude selected brands","Leave out the brands you choose."],
  ["One-brand fitting","Compare options from one brand."]
 ];
-export function eligibleBrands({brandMode,brands=[]}){
+export function eligibleBrands({brandMode,brands=[]},pool=wedgeBrands){
  const mode=modes.findIndex(([label])=>label===brandMode);
- if(mode===0)return wedgeBrands;
- const picked=wedgeBrands.filter(b=>brands.includes(b));
+ if(mode===0)return pool;
+ const picked=pool.filter(b=>brands.includes(b));
  if(mode<1||!picked.length||mode===3&&picked.length!==1)return [];
- return mode===2?wedgeBrands.filter(b=>!picked.includes(b)):picked;
+ return mode===2?pool.filter(b=>!picked.includes(b)):picked;
 }
 export function wedgePicks(a){
  const allowed=eligibleBrands(a);
@@ -69,7 +69,7 @@ export function wedgePicks(a){
   soles.map(([sole,tags,why])=>({
    brand,model:[brand,line,sole].join(" "),url,
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"&&a.handedness==="Left-handed"?" The left-handed HB is listed only at 60°.":""),
-   score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
+   traits:tags.split(" "),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
   }))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
  return allowed.length===1?ranked:ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);
 }
