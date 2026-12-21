@@ -64,8 +64,8 @@ function baseGuide(id,a,balls,allowed,target){
     return {...m,profile,score,why:m.why+" "+(!shapeVote?"Compare both shapes at similar lofts.":compact===h?"This shape suits your usual lie and the gap you described.":"Use this as the alternative shape from "+a.lie.toLowerCase()+"."),
      risk:m===high?"Extra height may cost rollout from the tee.":m===wood?"A longer build may be harder to center out of rough.":m===rescue?"A high flight could overlap your longest iron if carry is similar.":"Check for a carry gap below your fairway wood.",
      drill:"Hit five from "+a.lie.toLowerCase()+". Record carry and include your usual miss (“"+a.miss+"”).",
-     factors:{Shape:{value:profile,weight:a.look===profile?2:compact===h?1:0},Flight:{value:[high,rescue].includes(m)?"Height test":"Baseline",weight:[high,rescue].includes(m)===lift?1:0}}};
-  });
+     factors:{Shape:{value:profile,weight:a.look===profile?2:shapeVote&&compact===h?1:0},Flight:{value:[high,rescue].includes(m)?"Height test":"Baseline",weight:lift?Number([high,rescue].includes(m)):null}}};
+  }).sort((x,y)=>y.score-x.score);
   reason=`${a.role==="Not sure"?"Start with the lie you play most.":"Your main goal is “"+a.role+"”."} ${a.lie==="Tee"?"Tee shots favor testing a fairway wood.":a.lie==="Rough"?"Rough makes a hybrid worth testing first.":"Compare both shapes from "+a.lie.toLowerCase()+"."} ${a.look==="No preference"?"":"You prefer the "+a.look.toLowerCase()+" shape."}`;
   test=a.gap==="Under 15 yd"?"Check for overlap first. You may already have this shot.":a.gap==="Over 25 yd"?"Measure both ends of the gap. Test two lofts before deciding how many clubs belong here.":"Record the median carry of both neighboring clubs and test a club that splits the gap.";
   extra=`Keep your usual miss (${a.miss.toLowerCase()}) in the sample. ${a.flight==="Too low"?"Include a higher loft and compare landing angles.":"Check the landing point as well as total distance."} Confirm ${a.handedness.toLowerCase()} availability.`;
@@ -93,17 +93,17 @@ function baseGuide(id,a,balls,allowed,target){
   const ride=item("Titleist Cart 14","Check individual slots with your largest grips on a cart.","https://www.titleist.com/product/cart-14/22TGB01.html");
   const lightFirst=["Critical","Important"].includes(a.weight);
   const storageFirst=["A lot","Maximum organization"].includes(a.storage);
-  const walking=a.mode==="Carry"||a.mode==="Mix of all three"&&(lightFirst||!storageFirst&&a.divider!=="14 way");
+  const walking=a.mode==="Carry",mixed=a.mode==="Mix of all three";
   models=[carry,cart,stand,ride].map((m,i)=>{
    const light=i%2===0,divider=light?"4–5 way":"14 way";
-   return {...m,score:(a.mode==="Mix of all three"?1:4)*Number(light===walking)+2*Number(a.divider===divider)+Number(light&&lightFirst)+Number(!light&&storageFirst),
-    factors:{Use:{value:light?"Carry":"Cart",weight:Number(light===walking)},Dividers:{value:divider,weight:Number(a.divider===divider)}},
+   return {...m,score:(mixed?0:4)*Number(light===walking)+2*Number(a.divider===divider)+Number(light&&lightFirst)+Number(!light&&storageFirst),
+    factors:{Use:{value:light?"Carry":"Cart",weight:mixed?null:Number(light===walking)},Dividers:{value:divider,weight:Number(a.divider===divider)}},
     why:m.why+" Your typical round is “"+a.mode+"”. "+(light?"Check the loaded weight on a full walk.":"Test the divider layout with every club in place."),
     risk:["A lighter carry setup can limit space for spare layers.","Check how the strap channel fits your cart before loading the pockets.","Shared slots can let larger grips catch.","Fourteen slots can add bulk when you carry."][i],
     drill:"Pack your usual gear for "+a.storage.toLowerCase()+" storage and check the pockets in playing position."};
   }).sort((x,y)=>y.score-x.score);
   reason=`Most rounds · ${a.mode}. Weight · ${a.weight}. Load your normal gear before deciding whether ${a.storage.toLowerCase()} storage is practical.`;
-  test=a.mode==="Carry"?"Walk for five minutes and check strap pressure, bag balance and stand deployment.":"Mount the bag on your usual cart. Reach every pocket and pull the longest and shortest clubs.";
+  test=mixed?"Carry the loaded bag for five minutes, then strap it to your cart. Check shoulder pressure and pocket access in both positions.":a.mode==="Carry"?"Walk for five minutes and check strap pressure, bag balance and stand deployment.":"Mount the bag on your usual cart. Reach every pocket and pull the longest and shortest clubs.";
   extra=`Divider preference · ${a.divider}. Check for grips catching. ${a.rain==="Often"?"Test rain cover access with the straps attached.":""} Choose a ${a.style.toLowerCase()} finish only after testing the layout.`;
   break;
  }
@@ -113,16 +113,18 @@ function baseGuide(id,a,balls,allowed,target){
   const wear=item("FootJoy WeatherSof","A durability-oriented option for frequent practice.",fj+"000WEA");
   const leather=item("Titleist Perma-Soft","Try the Cabretta palm for feel with a full grip.","https://www.titleist.com/product/perma-soft-mens/6597E-101-S.html");
   const wet=a.weather==="Wet"||a.material==="Wet-weather grip",touch=a.material==="Maximum feel"||a.material==="No preference"&&a.wear!=="Very quickly"&&a.fit==="Very tight / second skin";
+  const availableRain=allowed.includes("FootJoy");
+  const neutral=a.material==="No preference"&&a.wear!=="Very quickly"&&!touch;
   models=[rain,feel,wear,leather].map((m,i)=>{
-    const purpose=["Rain","Touch","Practice","Touch"][i],ideal=wet?"Rain":touch?"Touch":"Practice";
+    const purpose=["Rain","Touch","Practice","Touch"][i],ideal=wet?"Rain":touch?"Touch":neutral?null:"Practice";
     return {...m,score:purpose===ideal?3:m===rain?0:1,profile:purpose,factors:{Use:{value:purpose,weight:Number(purpose===ideal)},Weather:{value:m===rain?"Wet":"Everyday",weight:Number((m===rain)===wet)}},
-     why:m.why+" "+(purpose===ideal?"This suits your "+ideal.toLowerCase()+" priority.":"Compare this if your priority shifts to "+purpose.toLowerCase()+"."),
+     why:m.why+" "+(!ideal?"Compare palm thickness and wear with your usual glove.":purpose===ideal?"This suits your "+ideal.toLowerCase()+" priority.":"Compare this if your priority shifts to "+purpose.toLowerCase()+"."),
      risk:["Test dry feel before relying on a rain pair every round.","Soft leather may wear quickly in long range sessions.","A practice glove may feel thicker through the fingertips.","Check how the leather fits after a damp round."][i],
      drill:"Try "+(a.side==="Both"?"both gloves":"the glove on your "+a.side.toLowerCase()+" hand")+". Check that the palm stays flat with a "+a.fit.toLowerCase()+" fit."};
   }).sort((x,y)=>y.score-x.score);
   reason=`Glove hand · ${a.side}. You prioritized ${a.material.toLowerCase()} in ${a.weather.toLowerCase()} conditions.`;
   test=({"Fingers too long":"Try shorter fingers at a similar palm width, including cadet sizing.","Fingers too short":"Try longer fingers and check the webbing as you close your hand.","Palm too loose":"Compare the next smaller palm size without pulling the fingertips tight.","Too tight across knuckles":"Try a wider palm and make a full grip before checking the closure."})[a.hand]||"Compare adjacent sizes. Check the fingertips and make sure the palm stays smooth around the grip.";
-  extra=`Preferred feel · ${a.fit}. Check wear after a range session before buying multiples.`;break;
+  extra=`Preferred fit · ${a.fit}. ${wet&&!availableRain?"No dedicated rain option remains. Try expanding your brands before buying.":a.material==="Value"?"Compare price per round using your normal wear rate. Prices aren’t included in the ranking.":"Check wear after a range session before buying multiples."}`;break;
  }
  case 'apparel':{
   const walk=item("FootJoy Pro/SL","A spikeless option for comparing walking comfort and stability.",fj+"men/shoes-men/shoes-men-spikeless/pro-sl/017PSL.html");
@@ -130,15 +132,15 @@ function baseGuide(id,a,balls,allowed,target){
   const code=item("adidas Codechaos 25","Try a spikeless sole on slopes and pavement.","https://www.adidas.com/us/codechaos-25-spikeless-golf-shoes/IF3270.html");
   const tour=item("adidas TOUR360","Compare stability through your finish on uneven stances.","https://www.adidas.com/us/tour360-golf-shoes");
   models=[walk,grip,code,tour].map((m,i)=>{
-   const stable=i%2===1,focus=a.shoe==="Traction"||a.walk==="Mostly ride"&&!["Walking comfort","Lightweight feel"].includes(a.shoe);
-   return {...m,factors:{Focus:{value:stable?"Stability":"Walking",weight:Number(stable===focus)},Walking:{value:stable?"Compare support":"Try on foot",weight:Number(!stable)}},score:Number(stable===focus),
+   const stable=i%2===1,focus=a.shoe==="Traction"?true:["Walking comfort","Lightweight feel"].includes(a.shoe)||a.walk==="Mostly walk"?false:null;
+   return {...m,factors:{Focus:{value:stable?"Stability":"Walking",weight:focus==null?null:Number(stable===focus)},Walking:{value:stable?"Compare support":"Try on foot",weight:a.walk==="Mostly walk"?Number(!stable):null}},score:Number(stable===focus),
     why:m.why+" Compare it against your priority of "+a.shoe.toLowerCase()+".",
     risk:["Check grip on damp uphill lies.","Cleats may feel less comfortable on hard paths.","Check lateral grip as you turn downhill.","Extra structure can create pressure on longer walks."][i],
     drill:a.shoe==="Waterproofing"?"Verify the exact version’s waterproof coverage before choosing.":"Walk a slope, then make a full turn. Check heel lift and toe room."};
   }).sort((x,y)=>y.score-x.score);
   reason=`Your first shoe priority is ${a.shoe.toLowerCase()}. ${a.walk==="Mostly walk"?"Try the shoes after a long walk.":"Check both uphill and downhill stances."}`;
   test=`${a.width==="No trouble"?"Use your current size as the baseline.":a.width==="Across the top"?"Check pressure under the laces.":"Check pressure at the "+a.width.toLowerCase()+"."} Try your usual socks and test heel lift, forefoot room and grip through a full turn.`;
-  extra=`Apparel · ${a.style}, ${a.fit.toLowerCase()}. ${a.climate==="Hot / humid"?"Try a breathable stretch polo.":a.climate==="Mild"?"Try a light polo and vest.":"Add a removable outer layer."} Check shoulder movement at the top of your backswing.`;break;
+  extra=(["Waterproofing","Style"].includes(a.shoe)?"The catalog does not rate "+a.shoe.toLowerCase()+". Check that separately. ":"")+`Apparel · ${a.style}, ${a.fit.toLowerCase()}. ${a.climate==="Hot / humid"?"Try a breathable stretch polo.":a.climate==="Mild"?"Try a light polo and vest.":"Add a removable outer layer."} Check shoulder movement at the top of your backswing.`;break;
  }
  case 'ball':{
   models=balls.map(b=>{
@@ -152,7 +154,7 @@ function baseGuide(id,a,balls,allowed,target){
    const current=b.name===a.currentBall||b.name.endsWith(" "+a.currentBall);
    return {model:b.name,score:b.score,factors,why:(current?"You already play this ball. Keep it as the baseline. ":"")+order[0]+" is the closest modeled match for this ball. Your first priority is "+a.priority.toLowerCase()+".",
    risk:order.at(-1)+" is furthest from your target among the modeled traits. Check whether that difference matters on the course.",
-   drill:"Compare "+b.name+" with your usual ball on the same shot. Track "+a.priority.toLowerCase()+" before changing."};
+   drill:current?"Use this ball as your control. Alternate shots with another option and compare "+a.priority.toLowerCase()+".":"Compare "+b.name+" with your usual ball on the same shot. Track "+a.priority.toLowerCase()+" before changing."};
   }); 
   reason=`Your priority is ${a.priority.toLowerCase()}. FORM’s ball model compares your trajectory, spin, feel and greenside preferences against estimated ball characteristics.`;
   test=`Use ${a.currentBall==="Other / not sure"?"your current ball":a.currentBall} as the control. Start with chips, then compare approach shots and driver dispersion in the same conditions.`;

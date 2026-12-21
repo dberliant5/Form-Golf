@@ -151,3 +151,19 @@ for(const id of Object.keys(pools)){
  const rows=guide(id,a,scored,{...ball.formBallTarget(a),weights:ball.formBallWeights(a)}).models;
  assert.ok(rows.length>2&&rows.every((x,i)=>Number.isFinite(x.score)&&(!i||x.score<=rows[i-1].score)),id);
 }
+
+const defaultsFor=id=>Object.fromEntries(questions(id,schemas).map(q=>[q.id,q.opts[0]]));
+const sample=(id,opts)=>guide(id,{...defaultsFor(id),...opts}).models;
+const ambiguous=sample('fairway',{role:'Not sure',look:'No preference',lie:'Fairway',flight:'Too low'});
+assert.deepEqual(ambiguous.map(x=>x.score),[1,1,0,0]);
+assert.match(sample('fairway',{role:'Replace a long iron',lie:'Rough'})[0].profile,/Hybrid/);
+assert.equal(sample('gloves',{material:'Wet-weather grip'})[0].profile,'Rain');
+assert.equal(sample('gloves',{material:'Durability'})[0].profile,'Practice');
+assert.equal(sample('apparel',{shoe:'Traction'})[0].factors.Focus.value,'Stability');
+assert.equal(sample('apparel',{shoe:'Walking comfort'})[0].factors.Focus.value,'Walking');
+assert.equal(sample('bags',{mode:'Push cart'})[0].factors.Use.value,'Cart');
+assert.equal(sample('bags',{mode:'Carry'})[0].factors.Use.value,'Carry');
+const standard=defaultsFor('ball'),control=ball.formBallDB[0];
+assert.equal(ball.formBallScore(control,standard),ball.formBallScore({...control,value:5},standard));
+assert.ok(ball.formBallScore({...control,value:4.5},{...standard,priority:'Value'})>ball.formBallScore(control,{...standard,priority:'Value'}));
+console.log('PASS contrasting equipment priorities and tied fairway ranks');

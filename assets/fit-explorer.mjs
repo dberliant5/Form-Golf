@@ -13,14 +13,15 @@ export function explorer(host,models){
  <button class="btn ghost" type="button" data-more></button>`;
  const select=host.querySelector('select'),search=host.querySelector('input'),body=host.querySelector("tbody"),more=host.querySelector("[data-more]");
  let all=false,opened=new Set([0]);
- function render(){
+ function render(reset=false){
   const key=select.value,term=search.value.trim().toLowerCase();
   const filtered=rows.filter(x=>x.model.toLowerCase().includes(term));
   const weight=m=>m.factors?.[key]?.weight??-Infinity;
   if(key)filtered.sort((a,b)=>key==="Model name"?a.model.localeCompare(b.model):weight(b)-weight(a)||a.i-b.i);
   const limit=key||term?5:Math.max(5,filtered.filter(m=>m.rank===1).length);
   const visible=all?filtered:filtered.slice(0,limit);
-  host.querySelector('[role=status]').textContent=models.length===1?"Only one model matches your filters.":filtered.length?`Showing ${visible.length} of ${filtered.length}. Tap a model for its fit story. Ranks show overall fit.`:"No matches. Try another name.";
+  if(reset)opened=new Set(visible.length?[visible[0].i]:[]);
+  host.querySelector('[role=status]').textContent=models.length===1?"Only one model matches your filters.":filtered.length?`Showing ${visible.length} of ${filtered.length}. ${key?"Ranks show overall fit. ":""}Tap a model to see its tradeoffs.`:"No matches. Try another name.";
   host.querySelector('th:last-child').textContent=keys.includes(key)?key:"Profile";
   more.hidden=filtered.length<=limit;
   more.textContent=all?"Show fewer":"Show all "+filtered.length;
@@ -31,7 +32,7 @@ export function explorer(host,models){
    const better=trade.find(([k,v])=>v.weight>leader.factors[k].weight);
    const worse=trade.find(([k,v])=>v.weight<leader.factors[k].weight);
    const comparison=m.i===0||!better&&!worse?"":`<b>Compared with ${escape(leader.model)}</b><p>${[better,worse].filter(Boolean).map(([k,v])=>escape(k)+" · "+escape(v.value)+" vs "+escape(leader.factors[k].value)).join("<br>")}</p>`;
-   const open=opened.has(m.i),profile=keys.includes(key)?m.factors?.[key]?.value??"—":traits.slice(0,2).map(([,v])=>v.value).join(" · ")||m.profile;
+   const open=opened.has(m.i),profile=keys.includes(key)?m.factors?.[key]?.value??"—":traits.slice(0,2).map(([k,v])=>k+" · "+v.value).join(" / ")||m.profile;
    return `<tr><td>#${m.rank}</td><td><button type="button" data-row="${m.i}" aria-expanded="${open}">${escape(m.model)} ${open?"−":"+"}</button></td><td>${escape(profile)}</td></tr>
    <tr class="fitStory" ${open?"":"hidden"}><td colspan="3">
    ${traits.length?`<div class="fitTraits">${traits.map(([k,v])=>`<span>${escape(k)} · ${escape(v.value)}</span>`).join("")}</div>`:""}
@@ -46,14 +47,21 @@ export function explorer(host,models){
    e.stopPropagation();
    const b=e.target.closest("button");
    if(!b)return;
-   if(b===more){all=!all;render();return}
+   if(b===more){
+     const prior=body.querySelectorAll("[data-row]").length;
+     all=!all;render();
+     const target=body.querySelectorAll("[data-row]")[all?prior:0];
+     target?.focus({preventScroll:true});
+     target?.scrollIntoView({block:"nearest"});
+     return;
+   }
    const i=Number(b.dataset.row);
    if(opened.has(i))opened.delete(i);else opened.add(i);
    b.setAttribute("aria-expanded",String(opened.has(i)));
    b.textContent=models[i].model+(opened.has(i)?" −":" +");
    b.closest("tr").nextElementSibling.hidden=!opened.has(i);
  };
- search.oninput=()=>{all=false;render()};
- select.onchange=()=>{all=false;render()};
+ search.oninput=()=>{all=false;render(true)};
+ select.onchange=()=>{all=false;render(true)};
  render();
 }

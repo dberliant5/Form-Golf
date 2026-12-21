@@ -39,11 +39,11 @@ export function mountCategory(host,id,saved){
   const limit=models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the test below to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
   const caveat=({
     putter:answers.evidence==="Gate or measured data"?"You checked the start line. Verify the suggested neck at your playing length.":"A measured start line would make this comparison more reliable.",
-    ball:"Ball traits are estimates. Test with your own swing before switching.",
+    ball:answers.priority==="Feel"&&answers.feel==="No preference"?"You ranked feel first but left it open. Choose a firmness to include feel in the ranking.":"Ball traits are estimates. Test with your own swing before switching.",
     wedges:answers.loft==="Not sure"?"Confirm your pitching wedge loft before choosing gaps.":"Check carry gaps and available lofts before choosing your set.",
     fairway:answers.gap==="Not sure"?"Measure the two clubs either side of the gap first.":"Use actual carry distances to choose loft.",
     bags:answers.divider==="6–8 way"?"No bag here has your preferred divider layout. Compare the alternatives before switching.":"Compare loaded weight and access with your own bag.",
-    gloves:answers.weather==="Wet"&&!field.includes("FootJoy")?"Your selection leaves no dedicated rain glove. Widen the brand filter for wet conditions.":"Confirm fit and grip with the hand you selected.",
+    gloves:"Confirm fit and grip with the hand you selected.",
     apparel:"These choices cover shoes. Clothing guidance is based on fit and climate."
   })[id];
   const summary=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
