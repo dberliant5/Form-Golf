@@ -266,7 +266,7 @@ function sync(){
    byId("carryError").textContent=[S.ironCarry,S.high].some(n=>n!=null&&(n<1||n>350))?"Enter 1 to 350 yards.":range&&S.high!=null&&S.high<S.ironCarry?"High must be at least as large as low.":"";
  }
  if(step===4){
-   root.querySelector(".ironFaceWrap").classList.toggle("mirror",S.handedness==="left");
+   root.querySelector(".ironFaceWrap").classList.toggle("mirror",S.handedness==="right");
    byId("ironStrikeReadout").textContent=strikeZones.find(([v])=>v===S.strike)?.[1]||"No strike selected";
    byId("source").hidden=!S.strike||S.strike==="unknown";
  }
@@ -288,7 +288,7 @@ root.onclick=e=>{
    if(editing){editing=false;step=reviewStep}else if(++step===pages.length){S=initial();step=0}
    render();return;
  }
- const k=b.closest("[data-field]").dataset.field,v=b.dataset.v;
+ const oldStrike=S.strike,k=b.closest("[data-field]").dataset.field,v=b.dataset.v;
  if(Array.isArray(S[k])){
    const i=S[k].indexOf(v);
    if(i>=0)S[k].splice(i,1);
@@ -301,7 +301,7 @@ root.onclick=e=>{
      S.ironCarry=S.high=null;
      byId("ironCarry").value=byId("high").value="";
    }
-   if(k==="strike"&&v==="unknown")S.strikeSource=S.strikeConsistency=null;
+   if(k==="strike"&&(v==="unknown"||oldStrike!==v))S.strikeSource=S.strikeConsistency=null;
  }
  sync();
 };

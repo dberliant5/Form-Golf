@@ -34,7 +34,7 @@ function rawAdjustment(delta){
 function verticalEvidence(p,g){
   const horizontal=String(g?.strike||'').toLowerCase();
   const vertical=String(g?.strikeVertical||'').toLowerCase();
-  const scale=consistencyScale(g);
+  const scale=consistencyScale(g)*(g?.strikeSource==='confirmed'?1:g?.strikeSource==='repeated'?.72:0);
   if(horizontal!=='toe'||!['high','middle','low'].includes(vertical)||scale<=0){
     return {eligible:false,adjustment:0,reason:'No exact toe-zone vertical adjustment applies.'};
   }
@@ -64,7 +64,7 @@ function verticalEvidence(p,g){
 }
 
 function apply(detail,p,g){
-  if(!detail||typeof detail!=='object')return detail;
+  if(!detail||typeof detail!=='object'||detail.verticalStrikeEvidence)return detail;
   const ev=verticalEvidence(p,g);
   if(!ev.eligible||!ev.adjustment)return {...detail,verticalStrikeEvidence:ev};
   const overall=r1(clamp((+detail.overall||0)+ev.adjustment,45,99.2));

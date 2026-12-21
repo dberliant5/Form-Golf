@@ -31,7 +31,7 @@ function warn(message,anchor){
 }
 function removePreset(group){document.querySelectorAll(`[data-group="${group}"] .opt`).forEach(x=>x.classList.remove('on'));}
 function resetCriticalAnswers(){
-  state.start=null;state.curve=null;state.costly=null;state.strike=null;state.lm=null;state.style=null;state.current=null;
+  state.start=null;state.curve=null;state.costly=null;state.strike=null;window.formDriverImpact?.reset();state.lm=null;state.style=null;state.current=null;
   criticalGroups.forEach(removePreset);clearValidation();lastLmRoute73=null;
 }
 if(typeof openFit==='function'){
@@ -51,7 +51,7 @@ function nextMetricBox(id){
 }
 function scrollAfterMainAnswer(group){
   if(group==='lm')return;
-  if(step===4&&group==='costly')return guidedScroll(document.querySelector('[data-group="strike"]'));
+  if(step===4&&group==='costly')return guidedScroll(document.querySelector('#step4 .formStrikeSurface')||document.querySelector('[data-group="strike"]'));
   if(step===4&&group==='strike')return guidedScroll(continueTarget());
   if(step===8&&group==='current')return guidedScroll(document.getElementById('problems'));
   if(['start','curve','style'].includes(group))return guidedScroll(continueTarget());
@@ -139,6 +139,10 @@ function validateStep(){
   if(step===3&&!state.curve)return 'Choose the normal curvature of your drive.';
   if(step===4&&!state.costly)return 'Choose the miss that costs you the most.';
   if(step===4&&!state.strike)return 'Choose your typical strike location, or “I don’t know.”';
+  if(step===4&&window.formDriverImpact&&['toe','heel','center'].includes(state.strike)){
+    if(!state.strikeConsistency)return 'Tell us how repeatable your contact is, or choose Not sure.';
+    if(document.getElementById('strikeSourceV150')&&!state.strikeSource)return 'Choose how you know your strike location.';
+  }
   if(step===5&&!state.lm)return 'Tell FORM how much launch-monitor information you know.';
   if(step===5&&state.lm!=='none'){
     const missing=coreMetricIds.filter(id=>!metricAnswered(id));
