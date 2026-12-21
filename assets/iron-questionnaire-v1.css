@@ -78,3 +78,8 @@
  #ironRoot .flowNav button{min-height:46px}
  #ironRoot .currentIron{padding:18px}
 }
+
+#ironRoot #feedback label{margin:18px 0 0}
+#ironRoot #feedback{margin-top:24px;border-top:1px solid #d6ded9}
+#ironRoot #baseline,#ironRoot #feedback select{min-height:48px;text-overflow:ellipsis}
+#ironRoot .currentIron h2{overflow-wrap:anywhere}

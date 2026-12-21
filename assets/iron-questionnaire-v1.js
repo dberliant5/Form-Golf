@@ -1,3 +1,4 @@
+import {feedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
 import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
 
@@ -104,7 +105,7 @@ const pages=[
  <div class="fields techGrid"><label class="field">Brand<select id="currentBrand">${options([...Object.keys(clubs),"Not sure","No current set"],S.currentBrand)}</select></label>
  <label class="field">Model<select id="ironCurrentIrons"></select></label></div>
  <div id="makeup"><h2>How is your set built?</h2>
- ${choice("currentSetMakeup",[["traditional","Mostly irons"],["combo","Combo set"],["hybrid_heavy","Hybrids replace long irons"],unknown])}</div>`,
+ ${choice("currentSetMakeup",[["traditional","Mostly irons"],["combo","Combo set"],["hybrid_heavy","Hybrids replace long irons"],unknown])}${feedback("irons",S.feedback)}</div>`,
  ()=>S.currentBrand && (!clubs[S.currentBrand]||S.currentIrons)],
 
  ["Review My Answers",review,()=>true],
@@ -127,7 +128,7 @@ function review(){
  ${section(5,"Technical profile",row("Launch monitor",answer("launchMonitorDetail"))+row("7-iron carry",S.ironCarry&&`${S.ironCarry}${S.high?"–"+S.high:""} yd`))}
  ${section(6,"Priorities",S.priorities.map((k,i)=>row("#"+(i+1),priorityLabels[k])).join(""))}
  ${section(7,"Iron delivery",row("Height",answer("trajectory"))+row("Carry",answer("carryConsistency"))+row("Divot",answer("turf")))}
- ${section(8,"Current gamer",row("Set",[S.currentBrand,S.currentIrons].filter(Boolean).join(" "))+(S.currentBrand==="No current set"?"":row("Makeup",answer("currentSetMakeup"))))}
+ ${section(8,"Current gamer",row("Set",[S.currentBrand,S.currentIrons].filter(Boolean).join(" "))+(S.currentBrand==="No current set"?"":row("Makeup",answer("currentSetMakeup"))+row("Feedback",summary(S.feedback))))}
  </div>`;
 }
 function results(){
@@ -179,6 +180,7 @@ function results(){
  <h2>${noSet?"Establish a baseline":gamer}</h2><p>${noSet?"":baseline}</p>
  <b>${noSet?"Compare before choosing":"Upgrade advice · Test before switching"}</b>
  <p>${noSet?"Use the same ball and shaft setup across your test clubs.":current?"Your model is in the test field. Compare it below, then check whether the difference holds up in your hands.":"We don’t have a matched comparison for your set in this selection. Bring your 7-iron and alternate shots with each candidate."}
+ ${noSet?"":plan("irons",S.feedback)}
  ${S.carryConsistency==="variable"?"Include short shots in your carry range.":""}
  ${S.trajectory==="too_low"?"Check landing angle and rollout.":S.trajectory==="too_high"?"Check peak height into the wind.":""}
  ${S.turf==="deep"?"Check for digging on grass.":S.turf==="shallow"?"Try tight lies on grass.":""}
@@ -226,8 +228,9 @@ function render(){
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
  if(step===8){
-   byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";models()};
-   byId("ironCurrentIrons").onchange=e=>{S.currentIrons=e.target.value;sync()};
+   byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";clearFeedback();models()};
+   byId("ironCurrentIrons").onchange=e=>{S.currentIrons=e.target.value;clearFeedback();sync()};
+   for(const el of root.querySelectorAll("[data-feedback]"))el.onchange=()=>{(S.feedback??={})[el.dataset.feedback]=el.value};
    models();
  }
  if(step===5)for(const id of ["ironCarry","high"])byId(id).oninput=e=>{
@@ -244,12 +247,16 @@ function render(){
  root.querySelector("h1").focus({preventScroll:true});
  window.scrollTo(0,0);
 }
+function clearFeedback(){
+ S.feedback={};
+ for(const el of root.querySelectorAll("[data-feedback]"))el.value="";
+}
 function models(){
  const list=clubs[S.currentBrand];
  const el=byId("ironCurrentIrons");
  el.disabled=!list;
  el.closest("label").hidden=!list;
- byId("makeup").hidden=S.currentBrand==="No current set";
+ byId("makeup").hidden=!S.currentBrand||S.currentBrand==="No current set";
  if(byId("makeup").hidden)delete S.currentSetMakeup;
  el.innerHTML=options([...(list||[]),"Not sure"],S.currentIrons);
  sync();
@@ -318,6 +325,7 @@ root.onclick=e=>{
 };
 if(saved){
  S=structuredClone(saved);
+ S.feedback=clean("irons",S.feedback);
  if(S.currentBrand==="No current set")delete S.currentSetMakeup;
  for(const [,content] of pages.slice(0,reviewStep))content();
  step=pages.length-1;

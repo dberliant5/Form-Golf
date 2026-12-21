@@ -16,7 +16,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await tile.locator('.homeFitHeader').click();
   await tile.locator('.formPrimaryBtn').click();
   await root.locator('h1').waitFor();
-  let excluded;
+  let excluded,baseline;
   if(id==='irons'){
    await click(mobile?'Left-handed':'Right-handed',next,/^All brands/,next,'Starts mostly straight',next,'Fade',next,'Misses left','Toe',/Confirmed with spray/,'Usually the same area',next,/Yes — I know/);
    await root.locator('#ironCarry').fill('150');
@@ -30,7 +30,17 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   }else{
    for(let i=0;i<12;i++){
     if(await root.locator('[data-edit]').count())break;
-    if(i===1){
+    if(await root.locator('#baseline').count()){
+     const menu=root.locator('#baseline');
+     if(id==='putter')await menu.selectOption({label:mobile?'Odyssey Ai-DUAL #1':'PING Fetch (2024)'});
+     else await menu.selectOption({index:mobile?1:3});
+     baseline=await menu.locator('option:checked').innerText();
+     if(id==='putter'||!mobile){
+      await root.locator('[data-feedback="keep"]').selectOption({index:1});
+      await root.locator('[data-feedback="change"]').selectOption({index:2});
+      if(id==='putter')await root.locator('[data-feedback="impact"]').selectOption({label:'Too firm'});
+     }else assert.ok(await root.locator('#feedback').isHidden());
+    }else if(i===1){
      if(!mobile){await root.locator('[data-mode="0"]').click();await click(next);continue}
      await root.locator('[data-mode="2"]').click();
      assert.ok(await root.locator('#forward').isDisabled());
@@ -52,6 +62,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await rows.first().waitFor();
   const story=await root.innerText();
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
+  if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
+  if(id==='putter')assert.match(story,/softer response/);
   assert.ok(story.includes('Where it could fall short'));
   if(id==='irons')assert.ok(!story.includes('with your current club'));
   if(id==='putter')assert.match(story,mobile?/pull starts right/i:/push starts right/i);
@@ -72,6 +84,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await click('My Fits →');
   await page.getByRole('button',{name:'View fit',exact:true}).click();
   await rows.first().waitFor();
+  if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
   assert.deepEqual(errors,[]);
   console.log('PASS journey',mobile?'mobile':'desktop',id,names.length,names[0]);
  }catch(e){

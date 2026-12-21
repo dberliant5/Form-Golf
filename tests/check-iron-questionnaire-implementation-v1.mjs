@@ -167,3 +167,16 @@ const standard=defaultsFor('ball'),control=ball.formBallDB[0];
 assert.equal(ball.formBallScore(control,standard),ball.formBallScore({...control,value:5},standard));
 assert.ok(ball.formBallScore({...control,value:4.5},{...standard,priority:'Value'})>ball.formBallScore(control,{...standard,priority:'Value'}));
 console.log('PASS contrasting equipment priorities and tied fairway ranks');
+
+const {equipmentList,clean,plan,none}=await import('../assets/current-equipment.mjs');
+const {putterNames}=await import('../assets/putter-fit.mjs');
+const putters=equipmentList('putter',{putters:{Custom:['Custom 1']}},putterNames);
+assert.ok(putters.includes('Custom Custom 1')&&putters.includes(none));
+const neutralPutter={baseline:'PING Fetch (2024)',head:'No preference',aim:'Not sure',stroke:'Not sure',feel:'No preference'};
+const putt=(impact,override={})=>sample('putter',{...neutralPutter,feedback:{impact},...override});
+assert.equal(putt('Too firm')[0].factors.Feel.value,'Soft');
+assert.equal(putt('Too soft')[0].factors.Feel.value,'Firm / crisp');
+assert.equal(putt('Too firm',{feel:'Firm / crisp'})[0].factors.Feel.value,'Firm / crisp');
+assert.deepEqual(putt('Not sure').map(m=>m.score),putt('Not sure',{baseline:none}).map(m=>m.score));
+assert.deepEqual(clean('putter',{keep:'<invalid>',impact:'Too soft'}),{impact:'Too soft'});
+assert.match(plan('putter',{change:'Pace on long putts'}),/25 feet/);

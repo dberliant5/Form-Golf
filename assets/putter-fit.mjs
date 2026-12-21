@@ -15,6 +15,7 @@ const catalog=[
  ["TaylorMade Spider Tour Double Bend",large,straight,contrast,"Soft","The white aiming path and face-balanced build give a clear reference on straight putts.","The large white track can dominate your view of the target.",tm+"Spider-Tour-Double-Bend/N7532027.html"],
  ["TaylorMade Spider Tour X Small Slant",mid,slight,contrast,"Soft","The contrasting path and slant neck pair an aiming guide with 30° toe hang.","Check the offset at address before deciding that the white path helps.",tm+"Spider-Tour-X-True-Path/M3609727.html"]
 ];
+export const putterNames=catalog.map(row=>row[0]);
 export function direction(a){
  const push=a.start==="Push",pull=a.start==="Pull";
  if(!push&&!pull)return a.start==="Both ways"?"Your starts vary both ways. Record the spread through the gate.":a.start==="On line"?"You usually start on line. Check pace before changing the head.":"Your start direction is uncertain. Establish it with a gate first.";
@@ -22,12 +23,17 @@ export function direction(a){
  return "Your "+a.start.toLowerCase()+" starts "+side+" of the intended line. Count starts to the "+side+" before the ball breaks.";
 }
 export function putterGuide(a,allowed){
- const lineFirst=["Start line","Short putts"].includes(a.miss)||["Push","Pull","Both ways"].includes(a.start);
+ const prior=catalog.find(row=>row[0]===a.baseline);
+ const f=a.feedback||{};
+ const followFeel=a.feel==="No preference"&&({"Too soft":"Firm / crisp","Too firm":"Soft","About right":prior?.[4]})[f.impact];
+ const followHead=a.head==="No preference"&&f.keep==="Head shape"&&f.change!=="Head shape"&&prior?.[1];
+ const followAim=a.aim==="Not sure"&&f.keep==="Alignment marks"&&f.change!=="Alignment marks"&&prior?.[3];
+ const lineFirst=f.change==="Start line"||["Start line","Short putts"].includes(a.miss)||["Push","Pull","Both ways"].includes(a.start);
  const aimWeight=lineFirst?(a.evidence==="Gate or measured data"?4:3):2;
- const speedFirst=["Speed control","Long putts"].includes(a.miss);
+ const speedFirst=f.change==="Pace on long putts"||["Speed control","Long putts"].includes(a.miss);
  const test="Roll ten straight six-foot putts through a gate a foot ahead, alternating with your current putter. Then roll three each from 15, 25 and 35 feet and measure the leaves.";
  const models=catalog.filter(([name,,,,,,,,hand])=>allowed.includes(name.split(" ")[0])&&(!hand||a.handedness==="Right-handed")).map(([model,head,stroke,aim,feel,detail,caution,url])=>{
-   const cues=[["Stroke",a.stroke,stroke,4],["Shape",a.head,head,3],["Aim",a.aim,aim,aimWeight],["Feel",a.feel,feel,speedFirst?3:2]];
+   const cues=[["Stroke",a.stroke,stroke,4],["Shape",followHead||a.head,head,followHead?1:3],["Aim",followAim||a.aim,aim,followAim?1:aimWeight],["Feel",followFeel||a.feel,feel,followFeel?1:speedFirst?3:2]];
    const factors={},matches=[],misses=[];
    let score=0;
    for(const [label,want,trait,w] of cues){
@@ -39,13 +45,14 @@ export function putterGuide(a,allowed){
      if(open)continue;
      score+=w*fit;
      if(hit)matches.push(trait.toLowerCase());
-     else misses.push([w*(2-fit),"You chose “"+want+"” for "+label.toLowerCase()+". This option leans toward “"+trait+"” instead."]);
+     else misses.push([w*(2-fit),((label==="Shape"&&followHead)||(label==="Aim"&&followAim)||(label==="Feel"&&followFeel)?"Your current putter feedback suggests testing “":"You chose “")+want+"” for "+label.toLowerCase()+". This option leans toward “"+trait+"” instead."]);
    }
    const why=detail+(matches.length?" It matches your preference for "+matches.join(" and ")+".":" Use it as a contrast to your current putter.");
    const risk=(misses.sort((x,y)=>y[0]-x[0])[0]?.[1]||"")+" "+caution;
    const drill=lineFirst?direction(a)+" Aim with "+aim.toLowerCase()+" and check the first foot of roll.":"Compare the "+feel.toLowerCase()+" response on long putts. "+(a.pace==="Usually short"?"Count short leaves.":a.pace==="Usually long"?"Count putts that run past your target.":"Measure the average leave.");
-   return {model,score,why,risk,drill,url,factors};
+   const delta=prior&&model!==a.baseline?[["shape",prior[1],head],["aim",prior[3],aim],["feel",prior[4],feel]].filter(([,old,next])=>old!==next).map(([label,old,next])=>label+" from "+old.toLowerCase()+" to "+next.toLowerCase()):[];
+   return {model,score,why,risk,drill:(delta.length?"Compared with "+a.baseline+", this changes "+delta.join(", ")+". ":"")+drill,url,factors};
  }).sort((x,y)=>y.score-x.score||x.model.localeCompare(y.model));
  return {models,test,reason:direction(a)+(a.aim==="No alignment aid"?" Every option here has a marking. Compare a small mark with a plain head before buying.":"")+" Your main concern is “"+a.miss+"”. "+(lineFirst?"That makes alignment a priority. A push or pull alone cannot diagnose the right toe hang.":"Compare pace and stroke comfort first."),
- extra:"Stroke · "+a.stroke+". Long putts · "+a.pace+". "+(a.evidence==="Gate or measured data"?"Repeat the same start-line test at the same length.":"Confirm your start line on a straight putt before relying on this ranking.")+" Shape and feel are estimates. Keep your putter if another head does not improve starts or pace."};
+ extra:(followFeel?"Your impact feedback gives "+followFeel.toLowerCase()+" faces a small preference. ":"")+(followHead||followAim?"We gave a small preference to the features you want to keep. ":"")+"Stroke · "+a.stroke+". Long putts · "+a.pace+". "+(a.evidence==="Gate or measured data"?"Repeat the same start-line test at the same length.":"Confirm your start line on a straight putt before relying on this ranking.")+" Shape and feel are estimates. Keep your putter if another head does not improve starts or pace."};
 }

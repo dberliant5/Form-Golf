@@ -1,3 +1,5 @@
+import {none,other,equipmentList,prompt,feedback,clean,summary,plan} from "./current-equipment.mjs";
+import {putterNames} from "./putter-fit.mjs";
 import {modes,eligibleBrands} from "./wedge-fit.mjs";
 
 function brandQuestion(q,a,pool){
@@ -15,13 +17,32 @@ import {guide,questions,pools} from "./fit-guides.mjs";
 
 export function mountCategory(host,id,saved){
  const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
- const list=questions(id,fitSchemas),review=list.length,results=review+1;
+ const list=questions(id,fitSchemas);
+ const names={
+   putter:putterNames,ball:formBallDB.map(b=>b.name),
+   bags:["PING Hoofer Lite","PING Pioneer","Titleist Players 4","Titleist Cart 14"],
+   gloves:["FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
+   apparel:["FootJoy Pro/SL","FootJoy HyperFlex","adidas Codechaos 25","adidas TOUR360"],
+   fairway:["PING G440 MAX Fairway","PING G440 Hybrid","TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue"],
+   wedges:["Kirkland Signature Gen 3 Forged Wedge Set","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
+ };
+ const options=equipmentList(id,historicalEquipmentDB,names[id]);
+ list.splice(id==="ball"?0:2,id==="ball"?1:0,{id:"baseline",q:prompt(id),opts:options});
+ const review=list.length,results=review+1;
  const answers={},pool=pools[id];
  for(const {id:key,opts} of list)if(opts.includes(saved?.[key]))answers[key]=saved[key];
  {
    answers.brands=pool.filter(b=>Array.isArray(saved?.brands)&&saved.brands.includes(b));
    if(!eligibleBrands(answers,pool).length)delete answers.brandMode;
  }
+ if(saved&&!answers.baseline)answers.baseline=options.find(x=>x===saved.currentBall||x.endsWith(" "+saved.currentBall))||other;
+ if(!saved){
+   const bag=formLoad()?.bag||{};
+   const entry=bag[({ball:"balls",putter:"putters"})[id]||id]||(id==="fairway"&&bag.hybrid);
+   const name=entry?.brand+" "+entry?.model;
+   if(options.includes(name))answers.baseline=name;
+ }
+ answers.feedback=answers.baseline===none?{}:clean(id,saved?.feedback);
  let index=saved?list.findIndex(q=>!answers[q.id]):0;
  if(index<0)index=results;
  let editing=false,previous,returnTo;
@@ -29,9 +50,19 @@ export function mountCategory(host,id,saved){
  let legacy=!!saved&&id==="wedges"&&!answers.brandMode&&list.every(q=>q.id==="brandMode"||answers[q.id]);
  const count=n=>String(n).padStart(2,'0');
  function report(){
+  const empty=answers.baseline===none;
+  const known=!empty&&answers.baseline!==other;
+  if(id==="ball")answers.currentBall=known?answers.baseline:"Other / not sure";
   const balls=id==="ball"?formBallDB.map(b=>({...b,score:formBallScore(b,answers)})).sort((a,b)=>b.score-a.score):[];
   const {models,reason,test,extra}=guide(id,answers,balls,id==="ball"?{...formBallTarget(answers),weights:formBallWeights(answers)}:null);
   const [lead,...others]=models;
+  const own=models.find(m=>m.model===answers.baseline);
+  if(own)own.why="You already use this model. "+own.why.replace("You already play this ball. Keep it as the baseline. ","");
+  const heading=empty?"Establish a baseline":known?answers.baseline:"Your current equipment";
+  const advice=empty?"Use the first option as a reference and repeat the same test with each alternative.":plan(id,answers.feedback);
+  const verdict=own===lead?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model is in the table. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"";
+  const trial=empty?test.replace(/, alternating with your current putter/,"").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
+  if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
   const tied=lead.score!=null?others.filter(m=>m.score===lead.score):[];
   const wedgeNote=id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?"Three grinds from your chosen brand.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
   const field=eligibleBrands(answers,pool);
@@ -64,7 +95,7 @@ export function mountCategory(host,id,saved){
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
-    <section class="reportBlock currentIron"><div class="eyebrow">Before you switch</div><h2>Test against what you own</h2><p>${test}</p></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2><p>${verdict} ${advice}</p><p>${trial}</p></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Modeled ball traits. Sort by closeness to your targets.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
@@ -72,7 +103,7 @@ export function mountCategory(host,id,saved){
    const q=list[index],done=index===results,check=index===review;
    const output=done?report():null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
-   const optionText=(v,key=q.id)=>key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const optionText=(v,key=q.id)=>key==="baseline"?[v,summary(answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
@@ -89,7 +120,10 @@ export function mountCategory(host,id,saved){
    };
    const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">One last look before FORM builds your fit.</h1>
    <p class="lead">Tap Edit on any section if something looks wrong.</p>
-   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="brandMode"?brandQuestion(q,answers,pool):
+   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="baseline"?
+   `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Select the closest model or choose Other / not sure.</p>
+   <label>Current model<select id="baseline"><option value="">Select a model</option>${[none,other,...options.slice(0,-2)].map(v=>`<option ${v===answers.baseline?"selected":""}>${v}</option>`).join("")}</select></label>
+   ${feedback(id,answers.feedback,!answers.baseline||answers.baseline===none)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
    `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
    <p class="lead">${hints[q.id]||(index===0?fitSchemas[id]?.intro:"")||"Choose the closest match for a typical round."}</p>
    <div class="options">${q.opts.map((v,i)=>`<button class="opt${answers[q.id]===v?" on":""}" aria-pressed="${answers[q.id]===v}" data-index="${i}">${optionText(v)}</button>`).join("")}</div>`;
@@ -98,6 +132,14 @@ export function mountCategory(host,id,saved){
    <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}</div></section>
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
+   if(q?.id==="baseline"){
+    root.querySelector("#baseline").onchange=e=>{
+      answers.baseline=e.target.value;
+      answers.feedback={};
+      render("#baseline");
+    };
+    for(const el of root.querySelectorAll("[data-feedback]"))el.onchange=()=>{answers.feedback[el.dataset.feedback]=el.value};
+   }
    if(done)explorer(root.querySelector("[data-explorer]"),output.models);
    if(done)saveReport(root,id,title,answers,output.lead,!saved);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}
@@ -132,12 +174,12 @@ export function mountCategory(host,id,saved){
    }
    if(b.dataset.edit!=null){index=Number(b.dataset.edit);returnTo=index;editing=true;previous=structuredClone(answers)}
    else if(b.id==="back"){
-     if(editing){Object.assign(answers,previous);editing=false;index=review}
+     if(editing){for(const key of Object.keys(answers))delete answers[key];Object.assign(answers,previous);editing=false;index=review}
      else if(!index){showPage("fittings");return}
      else index--;
    }else if(b.id==="forward"){
      if(editing||legacy&&index===1){legacy=false;editing=false;index=review}
-     else if(index===results){for(const k in answers)delete answers[k];index=0}
+     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};index=0}
      else {index++;if(index===results)saved=null}
    }else return;
    render();

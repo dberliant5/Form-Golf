@@ -1,0 +1,58 @@
+// A golfer's own equipment remains a reference even outside the shopping filter.
+export const none="I don’t have one", other="Other / not sure";
+const topics={
+ putter:["putter",["Start line","Pace on long putts","Feel at impact","Head shape","Alignment marks"]],
+ fairway:["fairway wood or hybrid",["Carry gap","Height","Contact from grass","Control off the tee"]],
+ wedges:["most-used wedge",["Full-shot gaps","Turf contact","Bunker play","Open-face shots"]],
+ ball:["golf ball",["Driver flight","Iron stopping power","Greenside control","Feel at impact"]],
+ apparel:["pair of golf shoes",["Walking comfort","Traction","Heel fit","Toe room"]],
+ bags:["golf bag",["Carrying comfort","Storage","Club access","Cart fit"]],
+ gloves:["golf glove",["Grip","Feel","Fit","Durability"]],
+ irons:["iron set",["Carry consistency","Distance","Stopping power","Dispersion","Turf contact","Feel"]]
+};
+const drills={
+ putter:["Count starts through a gate on ten straight six-foot putts.","Measure the average leave from 25 feet.","Use the same ball and compare sound and feedback on center and toe strikes.","Set each head behind the ball five times and check how consistently you aim.","Aim at a straight line, then check face alignment with a mirror."],
+ fairway:["Compare median carry with both neighboring clubs.","Compare landing and rollout into the same target.","Count clean strikes from ten fairway lies.","Count tee shots that finish inside the same target corridor."],
+ wedges:["Measure the gap to your pitching wedge on full shots.","Compare heavy and thin strikes from a tight lie.","Count first attempts that finish on the green from the same bunker.","Compare landing and rollout from a short-sided lie."],
+ ball:["Compare peak flight and dispersion with driver.","Compare first landing and rollout with a 7-iron.","Chip to one landing spot and measure release.","Alternate putts and short pitches to compare sound and feel."],
+ apparel:["Walk the same route in each pair with your usual socks.","Check grip through a full turn on a slope.","Check heel lift on an incline.","Check toe pressure on the downhill walk."],
+ bags:["Walk five minutes with the same load.","Pack the same layers and rain gear.","Pull and replace your largest grips with the bag full.","Check pocket access with the cart strap tightened."],
+ gloves:["Compare grip pressure with a damp handle.","Compare thickness around the same grip.","Check fingertip and palm bunching at full grip.","Compare palm wear after the same number of practice sessions."],
+ irons:["Compare the spread of ten carries, including mishits.","Compare median carry at similar lofts.","Check rollout on the same green.","Compare the width of each shot group.","Compare divot depth and heavy strikes from grass.","Use the same ball for center and off-center contact."]
+};
+export const prompt=id=>"Which "+topics[id][0]+" do you use now?";
+export function equipmentList(id,history,models){
+ const entries=new Set();
+ for(const key of ({fairway:["fairway","hybrid"],putter:["putters"],ball:["balls"]}[id]||[id])){
+  for(const [brand,list] of Object.entries(history[key]||{})){
+   if(!brand.startsWith("Other"))for(const name of list)if(!name.startsWith("Other"))entries.add(brand+" "+name);
+  }
+ }
+ return [...new Set([...entries,...models])].sort((a,b)=>a.localeCompare(b)).concat(other,none);
+}
+export function choices(id){
+ const traits=topics[id][1];
+ return {keep:[...traits,"Nothing in particular","Not sure"],change:[...traits,"Nothing — just comparing","Not sure"],
+ ...(id==="putter"?{impact:["Too soft","About right","Too firm","Inconsistent","Not sure"]}:{})};
+}
+export function clean(id,values={}){
+ const result={};
+ for(const [k,opts] of Object.entries(choices(id)))if(opts.includes(values?.[k]))result[k]=values[k];
+ return result;
+}
+export function feedback(id,values={},hidden=false){
+ const labels={keep:"What works best?",change:"What would you most like to improve?",impact:"How does your putter feel at impact?"};
+ return '<div id="feedback" '+(hidden?"hidden":"")+'><p>Optional · Think about your usual rounds.</p>'+Object.entries(choices(id)).map(([key,opts])=>
+ '<label>'+labels[key]+'<select data-feedback="'+key+'"><option value="">Choose if known</option>'+opts.map(v=>'<option '+(values[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join("")+'</div>';
+}
+export function summary(v={}){
+ return [v.keep&&"Works well · "+v.keep,v.change&&"Improve · "+v.change,v.impact&&"Impact · "+v.impact].filter(Boolean).join(" / ");
+}
+export function plan(id,v={}){
+ const index=topics[id][1].indexOf(v.change);
+ const good=topics[id][1].includes(v.keep);
+ const aim=index>=0?drills[id][index]:v.change==="Nothing — just comparing"?"Keep what you have unless a challenger shows a repeatable advantage.":"";
+ const protect=good&&v.keep!==v.change?"Check that you keep what works for you today ("+v.keep.toLowerCase()+").":"";
+ const feel=v.impact==="Too soft"?"Try a firmer response with the same ball.":v.impact==="Too firm"?"Try a softer response with the same ball.":v.impact==="About right"?"Keep the impact response you like as a reference.":v.impact==="Inconsistent"?"Check strike location before changing face material.":"";
+ return [aim,protect,feel].filter(Boolean).join(" ");
+}
