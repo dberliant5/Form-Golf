@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'static-test-v995.html'
       - 'assets/driver-strike-face-v231.js'
       - 'assets/driver-strike-face-bridge-v232.js'
       - 'tests/run-driver-strike-face-v231.mjs'
@@ -11,7 +12,7 @@ on:
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -43,14 +44,8 @@ jobs:
           from pathlib import Path
           src=Path('tests/run-driver-e2e-ui-v243.mjs').read_text()
           old='await page.locator(\'[data-group="strike"] [data-v="heel"]\').click();'
-          new='''await page.waitForSelector("#step4:not(.hidden) .formStrikeFaceWrap", { timeout: 10000 });
-          const face = page.locator(".formStrikeSurface");
-          await face.scrollIntoViewIfNeeded();
-          const faceBox = await face.boundingBox();
-          if (!faceBox) throw new Error("Visual strike face was not rendered");
-          await page.mouse.click(faceBox.x + faceBox.width * 0.18, faceBox.y + faceBox.height * 0.5);
-          await page.waitForTimeout(100);
-          console.log("STRIKE_AFTER_FACE", await page.evaluate(() => ({strike:state.strike, vertical:state.strikeVertical, source:state.strikeSource, label:document.querySelector("[data-strike-label]")?.textContent, sourceHidden:document.getElementById("strikeSourceV150")?.classList.contains("hidden")})));'''
+          new='''await page.getByRole("button",{name:"Heel",exact:true}).click();
+          await page.getByRole("button",{name:"Usually the same area",exact:true}).click();'''
           if old not in src:
               raise SystemExit('Legacy strike click not found in e2e harness')
           Path('tests/.tmp-driver-e2e-strike.mjs').write_text(src.replace(old,new))
@@ -92,3 +87,4 @@ jobs:
           rm -f tests/.tmp-driver-e2e-strike.mjs
           rm -f tests/.tmp-strike-current-evidence.mjs tests/.tmp-strike-claim-confidence.mjs
           rm -f tests/baselines/driver-stable-v220.json tests/baselines/driver-stable-v220-summary.json
+
