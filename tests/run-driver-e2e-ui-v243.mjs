@@ -65,6 +65,13 @@ try {
   if ((await page.locator('#results').innerText()).trim().length < 200) throw new Error('Results narrative did not render');
   const explorerCount = await page.locator('.formCompare197').count();
   if (!explorerCount) throw new Error('Dynamic results explorer did not render');
+  const card=page.locator('#results [data-club-test="driver"]');
+  await card.locator('summary').click({timeout:6000});
+  await card.locator('#left').fill('6');
+  await card.locator('#right').fill('6');
+  if(!(await card.locator('output').innerText()).includes('Even in this round'))throw Error("Driver tie advice failed");
+  await card.locator('button').click();
+  if(!(await card.locator('small').first().innerText()).includes('Saved on this browser'))throw Error("Driver test save failed");
   const unexpectedErrors = consoleErrors.filter(e => !/^FORM integrity:/.test(e.text) && e.text !== 'renderBagIntel is not defined');
   if (unexpectedErrors.length) throw new Error(`Unexpected console/page errors: ${JSON.stringify(unexpectedErrors)}`);
   if (consoleErrors.length) console.log('Known legacy/stale diagnostics observed:', JSON.stringify(consoleErrors));
@@ -73,3 +80,4 @@ try {
 } finally {
   await browser.close();
 }
+

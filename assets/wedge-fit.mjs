@@ -69,7 +69,7 @@ export function wedgePicks(a){
  const ranked=catalog.filter(([brand])=>allowed.includes(brand)).flatMap(([brand,line,url,soles])=>
   soles.map(([sole,tags,why])=>({
    brand,model:[brand,line,sole].join(" "),url,
-   why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"&&a.handedness==="Left-handed"?" The left-handed HB is listed only at 60°.":""),
+   why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"&&a.handedness==="Left-handed"?" Check left-handed HB availability for the exact loft and finish before testing.":""),
    traits:tags.split(" "),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
   }))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
  return allowed.length===1?ranked:ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);

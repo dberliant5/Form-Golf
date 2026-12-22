@@ -1,0 +1,76 @@
+// Observations belong to the player. Do not feed a ten-shot sample into model scores.
+const goals={
+ driver:["Finish inside a fairway-width target","Carry past a chosen landmark and stay in play"],
+ irons:["Land inside a target window with a 7-iron","Finish on the green after rollout"],
+ wedges:["Finish inside a chosen circle from grass","Escape the bunker onto the green","Carry into a chosen landing zone"],
+ putter:["Start through a gate from six feet","Finish within three feet from 25 feet","Hole a straight six-footer"]
+};
+const keyFor=(category,a,b,goal)=>JSON.stringify([category,a,b,goal]);
+export function outcome(a,b){
+ if(![a,b].every(v=>Number.isInteger(v)&&v>=0&&v<=10))return "";
+ const gap=Math.abs(a-b);
+ const score=a+" vs "+b+" out of 10. ";
+ if(!gap)return score+"Even in this round. There’s no advantage here to justify a switch.";
+ return score+(a>b?"Your reference":"The challenger")+" finished ahead by "+gap+". "+(gap===1?"One shot separates them. Repeat before deciding.":"Repeat on another day and check your other priorities before switching.");
+}
+export function mountTest(host,id,current,models,preferred=0){
+ if(!host||host.shadowRoot||!goals[id])return;
+ const choices=[...new Set(models.filter(Boolean))];
+ if(!choices.length)return;
+ const root=host.attachShadow({mode:"open"});
+ root.innerHTML=`<style>
+ :host{display:block;clear:both;margin:22px 0;color:#213e33;font:16px/1.45 system-ui;min-width:0}
+ *{box-sizing:border-box}details{background:#f2f5f1;border:1px solid #ccdbd0;padding:16px}
+ summary{cursor:pointer;font:normal 23px/1.2 Georgia;padding:8px 0}p{margin:12px 0;font-size:15px}
+ label{display:block;font-size:14px;font-weight:600;margin-top:12px}
+ select,input,button{display:block;margin-top:6px;border:1px solid #879c91;border-radius:4px;background:white;color:inherit;font:16px system-ui;width:100%;height:46px;padding:8px}
+ button{cursor:pointer;background:#284e3e;color:white;font-weight:600}button:disabled{opacity:.55;cursor:default}
+ .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .scores label{min-width:0}small{display:block;margin-top:10px}output{display:block;font-weight:600;margin:12px 0}
+ </style><details><summary>Test two clubs side by side</summary>
+ <p>Choose one goal. Alternate clubs for ten shots each using the same ball and conditions. Count every attempt, including misses.</p>
+ <label>Reference<select id="reference"></select></label>
+ <label>Challenger<select id="challenger"></select></label>
+ <label>Count a success when you<select id="target"></select></label>
+ <div class="scores"><label>Reference / 10<input id="left" type="number" inputmode="numeric" min="0" max="10" step="1"></label>
+ <label>Challenger / 10<input id="right" type="number" inputmode="numeric" min="0" max="10" step="1"></label></div>
+ <output aria-live="polite"></output><button type="button" disabled>Save this test</button><small role="status"></small>
+ <small>Saved in this browser only. Your test stays separate from FORM’s rankings.</small></details>`;
+ const el=s=>root.querySelector(s);
+ const ref=el("#reference"),chall=el("#challenger"),goal=el("#target"),left=el("#left"),right=el("#right"),save=el("button"),status=el("small");
+ const fill=(select,values)=>select.replaceChildren(...values.map(v=>new Option(v,v)));
+ fill(ref,[...new Set([current||"My current club",...choices])]);
+ fill(goal,goals[id]);goal.selectedIndex=goals[id][preferred]?preferred:0;
+ const key=()=>keyFor(id,ref.value,chall.value,goal.value);
+ function calculate(){
+  const line=outcome(left.valueAsNumber,right.valueAsNumber);
+  save.disabled=!line;
+  el("output").textContent=line||([left,right].some(x=>x.validity.badInput||!x.validity.valid)?"Use whole numbers from 0 to 10.":"");
+  status.textContent="";
+ }
+ function restore(){
+  left.value=right.value="";
+  try{
+   const old=formLoad().clubTests?.[key()];
+   if(old&&outcome(old.a,old.b)){left.value=old.a;right.value=old.b}
+  }catch{}
+  calculate();
+  if(!save.disabled)status.textContent="Last saved test for this pairing and goal.";
+ }
+ function pair(){
+  fill(chall,choices.filter(x=>x!==ref.value));
+  if(!chall.length)fill(chall,["Another demo club"]);
+  restore();
+ }
+ ref.onchange=pair;chall.onchange=goal.onchange=restore;
+ left.oninput=right.oninput=calculate;
+ save.onclick=()=>{
+  if(save.disabled)return;
+  try{
+   const data=formLoad();data.clubTests??={};
+   data.clubTests[key()]={a:left.valueAsNumber,b:right.valueAsNumber,date:new Date().toISOString()};
+   formSave(data);status.textContent="Saved on this browser. Saving again replaces this pair’s last result for this goal.";
+  }catch{status.textContent="Couldn’t save. Keep this page open to retain your counts."}
+ };
+ pair();
+}

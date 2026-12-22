@@ -1,3 +1,4 @@
+import {mountTest} from "./club-test.mjs";
 import {feedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
 import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
@@ -158,16 +159,19 @@ function results(){
    `${secondary.label} is ${value(r,secondary)}, compared with ${value(best,secondary)} for ${best.model}.`;
  };
  const measured=first?metrics.filter(m=>find(m,first.model)).length:0;
- const tied=first && primary.rows[1].value===first.value;
+ const leaders=first?primary.rows.filter(row=>row.value===first.value):[];
+ const tied=leaders.length>1;
+ const leaderNames=leaders.map(r=>r.model);
+ const keep=current&&leaderNames.includes(current);
  const noSet=S.currentBrand==="No current set";
  const faceNote=S.priorities.includes("forgiveness")&&metrics.find(m=>m.goal==="forgiveness").key!=="zoneCarry"?
    (S.strikeSource==="confirmed"&&S.strikeConsistency==="consistent"&&location?"There aren’t enough comparable off-center measurements for that spot.":"Confirm a repeatable off-center miss with face tape or spray.")+" Overall shot area stands in for forgiveness here.":"";
  return `<div id="ironReviewPanel">
  <div class="ironHero">
- <div class="eyebrow">${!first?"Limited evidence":tied?"Tied on your test metric":first.model===current?"Start with your current set":"First to test"}</div>
+ <div class="eyebrow">${!first?"Limited evidence":tied?"Tied on your test metric":keep?"Start with your current set":"First to test"}</div>
  <h1 tabindex="-1">${first?.model||"Widen your search"}</h1>
  ${first?`<div class="heroMeasure">${value(first,primary)} <span>${primary.label}</span></div>
- <p>${primary!==metrics[0]?"Too few models have data for your first choice. Using "+priorityLabels[primary.goal].toLowerCase()+" instead. ":""}${notes[primary.key]} ${tied?"The same value was measured for "+primary.rows[1].model+".":""}</p>
+ <p>${primary!==metrics[0]?"Too few models have data for your first choice. Using "+priorityLabels[primary.goal].toLowerCase()+" instead. ":""}${notes[primary.key]} ${tied?"Also tied for first · "+leaderNames.slice(1).join(", ")+".":""}</p>
  <div class="coverage"><span><b>${primary.rows.length} / ${names.length}</b> models measured</span><span><b>${measured} / ${metrics.length}</b> priorities measured for this club</span></div>`:"<p>Fewer than two models have comparable data for any selected priority. Review your brand choices to include more irons.</p>"}
  </div>
  <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2>
@@ -175,10 +179,10 @@ function results(){
  <p>${labels.start[S.start]} · ${labels.curve[S.curve]}${location?" · "+location+" contact":""}. ${test} ${faceNote}</p>
  ${pair?`<div class="pair"><div class="eyebrow">Both priorities together</div><h2>${pair.tied.join(" and ")}</h2>
  <p>Of the ${pair.count} irons measured for both goals, ${pair.tied.length===1?"this head ranks":"these heads rank"} #${pair.ranks[0]} for ${priorityLabels[metrics[0].goal].toLowerCase()} and #${pair.ranks[1]} for ${priorityLabels[metrics[1].goal].toLowerCase()}. We picked the best result on the weaker of the two measures and used your first goal to break ties.</p></div>`:"<p>Fewer than three models have data for both of your top priorities. Compare each measurement separately.</p>"}
- <p class="fine">These are 82 mph robot measurements. The order reflects one measured priority at a time. Your distances and model order may differ.</p></section>
+ <p class="fine">These are 82 mph robot measurements. ${metrics.some(m=>m.key==="zoneCarry")?"Strike comparisons use the absolute change from mid-center carry. Some source values are rounded to whole yards. Small differences can reflect rounding. ":""} The order reflects one measured priority at a time. Your distances and model order may differ.</p></section>
  <section class="reportBlock currentIron"><div class="eyebrow">${noSet?"Your baseline":"Your current irons"}</div>
  <h2>${noSet?"Establish a baseline":gamer}</h2><p>${noSet?"":baseline}</p>
- <b>${noSet?"Compare before choosing":"Upgrade advice · Test before switching"}</b>
+ <b>${noSet?"Compare before choosing":keep?"Your set already leads or ties on this measure. Keep it unless you see a repeatable improvement.":"Upgrade advice · Test before switching"}</b>
  <p>${noSet?"Use the same ball and shaft setup across your test clubs.":current?"Your model is in the test field. Compare it below, then check whether the difference holds up in your hands.":"We don’t have a matched comparison for your set in this selection. Bring your 7-iron and alternate shots with each candidate."}
  ${noSet?"":plan("irons",S.feedback)}
  ${S.carryConsistency==="variable"?"Include short shots in your carry range.":""}
@@ -214,7 +218,13 @@ function render(){
  if(last){
    byId("compare0").onchange=byId("compare1").onchange=updateComparison;
    updateComparison();
-   const {primary,metrics}=ironReport(S);
+   const {primary,metrics,names,current}=ironReport(S);
+   const testHost=document.createElement("div");
+   testHost.dataset.clubTest="irons";
+   root.querySelector(".currentIron").after(testHost);
+   const available=[...new Set([...(primary?.rows||[]).map(m=>m.model),...names])];
+   const reference=current||(S.currentBrand==="No current set"?available[0]:S.currentBrand==="Not sure"?"My current 7-iron":[S.currentBrand,S.currentIrons].filter(x=>x&&x!=="Not sure").join(" "));
+   mountTest(testHost,"irons",reference,available,S.priorities[0]==="stopping"?1:0);
    if(primary)explorer(root.querySelector("[data-explorer]"),primary.rows.map(row=>{
      const factors={};
      for(const m of metrics){
@@ -223,7 +233,7 @@ function render(){
      }
      const other=metrics.find(m=>m!==primary),second=other?.rows.find(x=>x.model===row.model);
      const risk=second?other.label+" was "+second.value+" "+other.unit+". "+(second.value===other.rows[0].value?"This also leads the comparison. Check whether it holds up on grass.":"The leading result was "+other.rows[0].value+" "+other.unit+" from "+other.rows[0].model+"."):"We lack a second measurement for this head. Verify your next priority in person.";
-     return {model:row.model,score:row.value,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:(S.currentBrand==="No current set"?"Alternate two demo 7-irons with the same ball.":"Alternate this 7-iron with your current club.")+" Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
+     return {model:row.model,score:row.value,current:row.model===current,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:(S.currentBrand==="No current set"?"Alternate two demo 7-irons with the same ball.":"Alternate this 7-iron with your current club.")+" Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
    }));
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }

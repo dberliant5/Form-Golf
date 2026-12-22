@@ -1,3 +1,4 @@
+import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
 import {compareCurrent,none,other,equipmentList,prompt,feedback,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames} from "./putter-fit.mjs";
@@ -156,6 +157,15 @@ export function mountCategory(host,id,saved){
       render("#baseline");
     };
     for(const el of root.querySelectorAll("[data-feedback]"))el.onchange=()=>{answers.feedback[el.dataset.feedback]=el.value};
+   }
+   if(done&&["wedges","putter"].includes(id)){
+     const host=document.createElement("div");
+     host.dataset.clubTest=id;
+     root.querySelector(".currentIron").after(host);
+     const names=output.models.map(m=>m.model);
+     const reference=answers.baseline===none?names[0]:answers.baseline===other?"My current club":answers.baseline;
+     const goal=id==="putter"?(["Speed control","Long putts"].includes(answers.miss)?1:0):answers.shots==="Bunkers"?1:answers.shots==="Full swings"?2:0;
+     mountTest(host,id,reference,names,goal);
    }
    if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models);
    if(done)explorer(root.querySelector("[data-explorer]"),output.models);

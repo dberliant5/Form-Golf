@@ -31,8 +31,8 @@ const strikeZoneRows=D.filter(x=>x.zoneCarry && Object.values(x.zoneCarry).some(
 assert.ok(models.size===D.length);
 assert.ok(missingAnchorRows.length>0,"If every row gains provenance, explicitly review whether ranking readiness can advance");
 assert.ok(missingDispersion.length>0,"If common dispersion becomes complete, explicitly review ranking readiness");
-assert.ok(missingCarry.length>0,"If common carry becomes complete, explicitly review ranking readiness");
-assert.equal(strikeZoneRows.length,7,"strike-zone coverage count must be reviewed whenever evidence expands");
+assert.deepEqual(missingCarry,[],"All catalogued heads have published carry. Missing dispersion and identity still block full ranking.");
+assert.equal(strikeZoneRows.length,29,"strike-zone coverage count must be reviewed whenever evidence expands");
 
 // Preserve recoverable strike evidence without pretending sparse facts form a comparable matrix.
 assert.equal(Z.protocol,"GD_GL_2026_82MPH_36SHOT_6ZONE");
@@ -55,3 +55,12 @@ console.log("PASS iron production-ranking readiness remains intentionally blocke
  strikeZoneRows:strikeZoneRows.length,verifiedSparseStrikeModels:Object.keys(Z.models).length,
  priorityRankWeights:"calibration_required"
 });
+
+for(const row of D){
+ assert.equal(row.provenance.metricSource.zoneCarry,row.provenance.categorySource);
+ assert.ok(Z.zones.every(z=>Number.isFinite(row.zoneCarry[z])));
+}
+assert.equal(D.find(r=>r.model==="TaylorMade P790").zoneCarry.mid_toe,145);
+assert.equal(D.find(r=>r.model==="Mizuno Pro M-15").carryYd,153.5);
+assert.equal(D.find(r=>r.model==="Callaway Quantum Max OS").zoneCarry.low_center,163);
+assert.equal(R.rankingAllowed,false);

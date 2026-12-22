@@ -1,0 +1,17 @@
+import {mountTest} from "./club-test.mjs";
+const report=document.querySelector("#driverExperience #results");
+function sync(){
+ const anchor=report.querySelector(".report100Grid");
+ if(!anchor||report.querySelector("[data-club-test]"))return;
+ const names=Array.from(anchor.querySelectorAll(".report100Card h2"),h=>h.textContent.trim());
+ if(!names.length)return;
+ const current=report.querySelector(".report100CurrentScore")?.closest("section")?.querySelector("h3")?.textContent.trim();
+ const host=document.createElement("div");
+ host.dataset.clubTest="driver";
+ anchor.before(host);
+ mountTest(host,"driver",current,names);
+}
+if(report){
+ new MutationObserver(sync).observe(report,{childList:true,subtree:true});
+ sync();
+}

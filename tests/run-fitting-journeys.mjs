@@ -63,6 +63,24 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   const table=root.locator('[data-explorer]');
   const rows=table.locator('[data-row]');
   await rows.first().waitFor();
+  const card=root.locator('[data-club-test]');
+  const trial=['irons','wedges','putter'].includes(id);
+  if(trial){
+   await card.locator('summary').click();
+   await card.locator('#left').fill('11');
+   await card.locator('#right').fill('8');
+   assert.ok(await card.locator('button').isDisabled());
+   await card.locator('#left').fill('7');
+   assert.match(await card.locator('output').innerText(),/One shot/);
+   await card.locator('button').click();
+   assert.match(await card.locator('small').first().innerText(),/Saved on this browser/);
+   const target=card.locator('#target');
+   const previous=await target.inputValue();
+   await target.selectOption({index:previous===(await target.locator('option').first().textContent())?1:0});
+   assert.equal(await card.locator('#left').inputValue(),'');
+   await target.selectOption(previous);
+   assert.equal(await card.locator('#left').inputValue(),'7');
+  }
   const story=await root.innerText();
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
   if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
@@ -96,6 +114,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await click('My Fits →');
   await page.getByRole('button',{name:'View fit',exact:true}).click();
   await rows.first().waitFor();
+  if(trial){
+   await card.locator('summary').click();
+   assert.equal(await card.locator('#right').inputValue(),'8');
+  }
   if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
   assert.deepEqual(errors,[]);
   console.log('PASS journey',mobile?'mobile':'desktop',id,names.length,names[0]);

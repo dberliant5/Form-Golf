@@ -61,12 +61,12 @@ export const IRON_2026_MATRIX_V1 = [
 ["TaylorMade Qi4D Max HL","game_improvement",147.0,null,null,-2.18,45.91],
 ["Wilson Staff Dynapwr","game_improvement",152.7,null,7.27,1.26,45.81],
 ["Ping i540","players_distance",160.0,147.5,5.88,null,42.80],
-["PXG 0311P","players_distance",161.5,null],
-["TaylorMade P790","players_distance",157.9,null],
-["Callaway Apex Ai200","players_distance",null,null],
-["Callaway Apex Ti Fusion","players_distance",null,null],
-["Mizuno Pro M-15","players_distance",null,null],
-["Wilson Staff Model XB","players_distance",149.5,null]
+["PXG 0311P","players_distance",161.5,null,null,-1.8,45.4],
+["TaylorMade P790","players_distance",157.9,168,null,-1.8,44.5],
+["Callaway Apex Ai200","players_distance",152.5,180,null,-3.3,44.9],
+["Callaway Apex Ti Fusion","players_distance",151.3,227,null,-1.5,45.6],
+["Mizuno Pro M-15","players_distance",153.5,337,null,0.2,43.4],
+["Wilson Staff Model XB","players_distance",149.5,299,null,-2.5,45.3]
 ].map(([model,category,carryYd,dispersion95SqFt,lateralWidthYd,axisDeg,descentDeg])=>{
  const metricSource={};
  for(const [field,value] of Object.entries({carryYd,dispersion95SqFt,lateralWidthYd,axisDeg,descentDeg})){
@@ -101,7 +101,7 @@ export const IRON_2026_MATRIX_V1 = [
 for(const row of IRON_2026_MATRIX_V1){
  if(row.zoneCarry && Object.values(row.zoneCarry).some(Number.isFinite)){
   row.zoneCarry={...row.zoneCarry};
-  row.provenance.metricSource.zoneCarry=STRIKE.source;
+  row.provenance.metricSource.zoneCarry=SOURCES[row.category];
  }
 }
 
