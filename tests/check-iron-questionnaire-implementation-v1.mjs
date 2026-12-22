@@ -130,7 +130,7 @@ for(const [id,pool] of Object.entries(pools)){
    const {models}=guide(id,a);
    const right=(handedness==="Right-handed")===(start==="Push");
    assert.ok(direction(a).includes(right?"starts right":"starts left"));
-   assert.equal(models.length,handedness==="Right-handed"?9:8);
+   assert.equal(models.length,handedness==="Right-handed"?14:12);
    assert.ok(models.every(m=>m.drill.includes(direction(a))));
    assert.equal(new Set(models.map(m=>m.risk)).size,models.length);
   }
@@ -196,3 +196,6 @@ assert.equal(sample("bags",{mode:"Riding cart",divider:"14 way",rain:"Often"})[0
 assert.equal(sample("bags",{mode:"Carry",rain:"Rarely",weight:"Critical"})[0].model,"TaylorMade FlexTech SuperLite");
 assert.equal(sample("apparel",{shoe:"Traction",width:"Forefoot"})[0].model,"Nike Victory Tour 4 Wide");
 assert.equal(sample("apparel",{shoe:"Walking comfort",climate:"Hot / humid",width:"No trouble"})[0].model,"ECCO BIOM C4");
+
+assert.deepEqual(sample("putter",{handedness:"Left-handed",brands:["Cleveland"],brandMode:modes[3][0]}).map(m=>m.model).sort(),["Cleveland HB SOFT 2 #1","Cleveland HB SOFT 2 #11"]);
+assert.equal(sample("putter",{brands:["Scotty Cameron"],brandMode:modes[3][0]}).length,2);

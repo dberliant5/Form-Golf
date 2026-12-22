@@ -5,7 +5,7 @@ const ping='https://ping.com/en-us/';
 const fj='https://www.footjoy.com/product/';
 import {modes,wedgePicks,wedgeBrands,eligibleBrands} from "./wedge-fit.mjs";
 import {putterGuide} from "./putter-fit.mjs";
-export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade"],fairway:["PING","TaylorMade"],bags:["PING","Titleist","OGIO","TaylorMade","Sun Mountain"],apparel:["adidas","FootJoy","ECCO","Nike","PUMA"],gloves:["FootJoy","Titleist"],ball:["Bridgestone","Callaway","Maxfli","Srixon","TaylorMade","Titleist"]};
+export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade","Cleveland","Scotty Cameron"],fairway:["PING","TaylorMade"],bags:["PING","Titleist","OGIO","TaylorMade","Sun Mountain"],apparel:["adidas","FootJoy","ECCO","Nike","PUMA"],gloves:["FootJoy","Titleist"],ball:["Bridgestone","Callaway","Maxfli","Srixon","TaylorMade","Titleist"]};
 const item=(model,why,url)=>({model,why,url});
 const q=(id,title,...opts)=>({id,q:title,opts});
 const hand=q("handedness","Are you right- or left-handed?","Right-handed","Left-handed");

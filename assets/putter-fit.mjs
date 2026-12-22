@@ -4,7 +4,13 @@ const od="https://odyssey.callawaygolf.com/putters/putters-2026-ai-dual-";
 const tm="https://www.taylormadegolf.com/";
 const blade="Blade",mid="Mid-mallet",large="Large mallet",straight="Mostly straight",slight="Slight arc",strong="Strong arc";
 const line="Long alignment line",dot="Small sightline / dot",contrast="High contrast";
+const cleveland=n=>"https://us.dunlopsports.com/cleveland-golf/clubs/putters/hb-soft-2/hb-soft-2-putter-model-"+n.toLowerCase()+"/MHBSOFT2-"+n+".html";
 const catalog=[
+ ["Cleveland HB SOFT 2 #1",blade,slight,dot,"Medium","A 355 g blade with a plumber’s neck and one line gives a simple reference for a slight arc.","Check whether the single mark gives you enough direction from six feet.",cleveland("1")],
+ ["Cleveland HB SOFT 2 #11",large,straight,"Three lines","Medium","The single-bend hosel and face-balanced head give you a straight-stroke test with three aiming lines.","Compare the three lines with a single mark if you tend to steer the head.",cleveland("11")],
+ ["Cleveland HB SOFT 2 #11C",large,straight,"Three lines","Medium","Try a centered shaft with the same three-line alignment layout as the single-bend #11.","Check whether the shaft interferes with your view of the ball at address.",cleveland("11C"),"RH"],
+ ["Scotty Cameron Studio Style Newport 2",blade,slight,dot,"Soft","The blade pairs medium toe flow with a carbon steel insert. Test the response on short putts.","If you rely on a long aiming track, check your starting direction with this compact shape.","https://www.scottycameron.com/putters/studio-style/newport-2/"],
+ ["Scotty Cameron Phantom 7",large,straight,line,"Soft","The wings frame the ball and the double bend keeps toe flow low. Compare the insert on longer putts.","Check whether the winged outline distracts you from the leading edge.","https://www.scottycameron.com/putters/phantom/phantom-7/"],
  ["PING Anser 2 (2024)",blade,slight,dot,"Firm / crisp","The narrow blade and milled face give a clear strike response.","A short aiming mark gives less visual guidance than a full-length track.",ping+"2024-2023-anser-2-putter"],
  ["PING Fetch (2024)",mid,straight,line,"Soft","The compact insert mallet frames the ball between parallel lines.","Check whether the softer response leaves longer putts short.",ping+"2024-2023/2024-2023-fetch-putter"],
  ["PING Tyne H (2024)",large,slight,contrast,"Firm / crisp","Twin forks frame the target while the milled face gives firm feedback.","The two edges can compete for attention if you prefer a single mark.",ping+"2024-2023/2024-2023-tyne-h-putter"],
@@ -33,14 +39,14 @@ export function putterGuide(a,allowed){
  const aimWeight=lineFirst?(a.evidence==="Gate or measured data"?4:3):2;
  const speedFirst=f.change==="Pace on long putts"||["Speed control","Long putts"].includes(a.miss);
  const test="Roll ten straight six-foot putts through a gate a foot ahead, alternating with your current putter. Then roll three each from 15, 25 and 35 feet and measure the leaves.";
- const models=catalog.filter(([name,,,,,,,,hand])=>allowed.includes(name.split(" ")[0])&&(!hand||a.handedness==="Right-handed")).map(([model,head,stroke,aim,feel,detail,caution,url])=>{
+ const models=catalog.filter(([name,,,,,,,,hand])=>allowed.some(brand=>name.startsWith(brand+" "))&&(!hand||a.handedness==="Right-handed")).map(([model,head,stroke,aim,feel,detail,caution,url])=>{
    const cues=[["Stroke",a.stroke,stroke,4],["Shape",followHead||a.head,head,followHead?1:3],["Aim",followAim||a.aim,aim,followAim?1:aimWeight],["Feel",followFeel||a.feel,feel,followFeel?1:speedFirst?3:2]];
    const factors={},matches=[],misses=[];
    let score=0;
    for(const [label,want,trait,w] of cues){
      const open=["Not sure","No preference"].includes(want);
      const hit=want===trait;
-     const near=label==="Stroke"&&(trait===slight||want===slight)||label==="Shape"&&(trait===mid||want===mid)||label==="Feel"&&(trait==="Medium"||want==="Medium");
+     const near=label==="Aim"&&trait==="Three lines"&&want===line||label==="Stroke"&&(trait===slight||want===slight)||label==="Shape"&&(trait===mid||want===mid)||label==="Feel"&&(trait==="Medium"||want==="Medium");
      const fit=open?null:hit?2:near||want==="No alignment aid"&&trait===dot?1:0;
      factors[label]={value:trait,weight:fit};
      if(open)continue;
@@ -54,7 +60,7 @@ export function putterGuide(a,allowed){
    const delta=prior&&model!==a.baseline?[["shape",currentShape,head],["aim",prior[3],aim],["feel",prior[4],feel]].filter(([,old,next])=>old!==next).map(([label,old,next])=>label+" from "+old.toLowerCase()+" to "+next.toLowerCase()):[];
    if(!prior&&currentShape&&currentShape!==head)delta.push("shape from "+currentShape.toLowerCase()+" to "+head.toLowerCase());
    const reference=a.baseline==="Other / not sure"?"your current putter":a.baseline;
-   return {model,score,why:model===a.baseline?detail+" Keep this head as your reference for start line and pace.":why,risk,drill:(delta.length?"Compared with "+reference+", this changes "+delta.join(", ")+". ":"")+drill,url,factors};
+   return {model,brand:allowed.find(brand=>model.startsWith(brand+" ")),score,why:model===a.baseline?detail+" Keep this head as your reference for start line and pace.":why,risk,drill:(delta.length?"Compared with "+reference+", this changes "+delta.join(", ")+". ":"")+drill,url,factors};
  }).sort((x,y)=>y.score-x.score||x.model.localeCompare(y.model));
  return {models,test,reason:direction(a)+(a.aim==="No alignment aid"?" Every option here has a marking. Compare a small mark with a plain head before buying.":"")+" Your main concern is “"+a.miss+"”. "+(lineFirst?"That makes alignment a priority. A push or pull alone cannot diagnose the right toe hang.":"Compare pace and stroke comfort first."),
  extra:(followFeel?"Your impact feedback gives "+followFeel.toLowerCase()+" faces a small preference. ":"")+(followHead||followAim?"We gave a small preference to the features you want to keep. ":"")+"Stroke · "+a.stroke+". Long putts · "+a.pace+". "+(a.evidence==="Gate or measured data"?"Repeat the same start-line test at the same length.":"Confirm your start line on a straight putt before relying on this ranking.")+" Shape and feel are estimates. Keep your putter if another head does not improve starts or pace."};
