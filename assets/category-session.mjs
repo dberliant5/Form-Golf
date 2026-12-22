@@ -1,6 +1,6 @@
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
-import {compareCurrent,none,other,equipmentList,prompt,feedback,clean,summary,plan} from "./current-equipment.mjs";
+import {compareCurrent,none,other,equipmentList,prompt,feedback,choices,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames,putterShape} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
@@ -54,10 +54,24 @@ export function mountCategory(host,id,saved){
    if(options.includes(name))answers.baseline=name;
  }
  answers.feedback=answers.baseline===none?{}:clean(id,saved?.feedback);
+ // The interview's main concern is the only improvement goal.
+ function syncGoal(){
+   if(id!=="putter")return;
+   const f=answers.feedback;
+   delete f.change;
+   if(answers.baseline===none)return;
+   const goal=({"Short putts":"Short putts","Start line":"Start line","Long putts":"Pace on long putts","Speed control":"Pace on long putts"})[answers.miss];
+   if(goal){
+     f.change=goal;
+     if(f.keep===goal)delete f.keep;
+   }
+ }
  function syncShape(){
    if(id!=="putter")return;
    const shape=putterShape(answers.baseline);
    if(shape)answers.feedback.shape=shape;
+   else if(answers.baseline!==other)delete answers.feedback.shape;
+   syncGoal();
  }
  syncShape();
  let index=saved?list.findIndex(q=>!answers[q.id]):0;
@@ -165,11 +179,23 @@ export function mountCategory(host,id,saved){
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Modeled ball traits. Sort by closeness to your targets.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
+ function buttons(key,label,opts,selected,disabled){
+   return `<div role="group" aria-label="${label}" style="margin-top:20px"><h2>${label}</h2>
+   <div class="options">${opts.map(v=>`<button type="button" class="opt${selected===v?" on":""}" data-putt="${key}" value="${v}" aria-pressed="${selected===v}" ${disabled===v?'disabled style="opacity:.42"':""}>${v==="Not sure"&&key==="aim"?"No preference":v}</button>`).join("")}</div></div>`;
+ }
+ function currentPutter(){
+   if(!answers.baseline||answers.baseline===none)return "";
+   const f=answers.feedback,options=choices("putter");
+   const shape=answers.baseline===other?buttons("shape","What shape is your current putter?",options.shape,f.shape):
+     f.shape?`<p class="fine">Current shape · ${f.shape}</p>`:
+     '<p class="fine">This series includes multiple head shapes. Choose a specific model if listed, or continue without a shape assumption.</p>';
+   return shape+buttons("impact","How does it feel at impact? (optional)",options.impact,f.impact);
+ }
  function render(focus){
    const q=list[index],done=index===results,check=index===review;
    const output=done?report():null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
-   const optionText=(v,key=q.id)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":key==="baseline"?[v,summary(answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const optionText=(v,key=q.id)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,summary(id==="putter"?{shape:answers.feedback.shape,impact:answers.feedback.impact}:answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
@@ -188,19 +214,21 @@ export function mountCategory(host,id,saved){
    <p class="lead">Tap Edit on any section if something looks wrong.</p>
    <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
    <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
-   ${preferences.map(({id:key,opts})=>`<label>${({aim:"Alignment",head:"Head shape",feel:"Feel at impact"})[key]}<select data-preference="${key}">${opts.map(v=>`<option value="${v}" ${answers[key]===v?"selected":""}>${v==="Not sure"?"No preference":v}</option>`).join("")}</select></label>`).join("")}`:q.id==="baseline"?
+   ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
    `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
    <label>Current model<select id="baseline"><option value="">Select a model</option>${[none,other,...options.slice(0,-2)].map(v=>`<option ${v===answers.baseline?"selected":""}>${v}</option>`).join("")}</select></label>
-   ${feedback(id,answers.feedback,!answers.baseline||answers.baseline===none,id==="putter"?putterShape(answers.baseline):undefined)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
+   ${id==="putter"?currentPutter():feedback(id,answers.feedback,!answers.baseline||answers.baseline===none)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
    `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
    <p class="lead">${hints[q.id]||(index===0?fitSchemas[id]?.intro:"")||"Choose the closest match for a typical round."}</p>
    <div class="options">${q.opts.map((v,i)=>`<button class="opt${answers[q.id]===v?" on":""}" aria-pressed="${answers[q.id]===v}" data-index="${i}">${optionText(v)}</button>`).join("")}</div>`;
+   const strength=id==="putter"&&q?.id==="miss"&&answers.baseline!==none?
+     buttons("keep","What works best with your current putter? (optional)",choices("putter").keep,answers.feedback.keep,answers.feedback.change):"";
    const n=Math.min(index+1,results);
    root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*n/results}%"></i></div><div class="stepCount">${count(n)} / ${count(results)}</div></div><div class="headerMeta">${title}</div></div>
-   <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}</div></section>
+   <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}${strength}</div></section>
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
-   for(const el of root.querySelectorAll("[data-preference]"))el.onchange=()=>{answers[el.dataset.preference]=el.value};
+
    if(q?.id==="baseline"){
     root.querySelector("#baseline").onchange=e=>{
       answers.baseline=e.target.value;
@@ -243,9 +271,20 @@ export function mountCategory(host,id,saved){
      answers.brands=answers.brandMode===modes[3][0]?[name]:picks.includes(name)?picks.filter(x=>x!==name):[...picks,name];
      render('[data-brand="'+b.dataset.brand+'"]');return;
    }
+   if(b.dataset.putt){
+     const key=b.dataset.putt;
+     const target=preferences.some(q=>q.id===key)?answers:answers.feedback;
+     if(target!==answers&&target[key]===b.value)delete target[key];
+     else target[key]=b.value;
+     render('[data-putt="'+key+'"][value="'+b.value+'"]');
+     return;
+   }
    if(b.dataset.index!=null){
      const q=list[index];
      answers[q.id]=q.opts[Number(b.dataset.index)];
+     if(id==="putter"&&q.id==="miss"){
+       syncGoal();render('[data-index="'+b.dataset.index+'"]');return;
+     }
      for(const x of root.querySelectorAll('.opt')){
        x.classList.toggle("on",x===b);
        x.setAttribute("aria-pressed",String(x===b));

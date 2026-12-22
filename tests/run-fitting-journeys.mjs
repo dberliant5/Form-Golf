@@ -61,32 +61,47 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     if(await root.locator('#baseline').count()){
      const menu=root.locator('#baseline');
      if(id==='putter'){
-      const shape=root.locator('[data-feedback="shape"]');
+      const shape=root.locator('[data-putt="shape"]');
       await menu.selectOption({label:'Other / not sure'});
-      await shape.selectOption({label:'Large mallet'});
+      await root.locator('[data-putt="shape"][value="Large mallet"]').click();
       await menu.selectOption({label:'L.A.B. Golf LINK.1'});
       assert.equal(await shape.count(),0);
       assert.match(await root.innerText(),/Current shape · Blade/);
       await menu.selectOption({label:'Odyssey White Hot OG'});
-      assert.equal(await shape.inputValue(),'');
+      assert.equal(await shape.count(),0);
+      await menu.selectOption({label:'PING PLD Milled'});
+      assert.equal(await shape.count(),0);
+      assert.doesNotMatch(await root.innerText(),/Current shape ·/);
+      await menu.selectOption({label:'PING PLD Milled DS72'});
+      assert.match(await root.innerText(),/Current shape · Mid-mallet/);
+      assert.equal(await root.locator('select').count(),1);
       await menu.selectOption({label:mobile?'Odyssey Ai-DUAL #1':'PING Fetch (2024)'});
      }
      else await menu.selectOption({index:mobile?1:3});
      baseline=await menu.locator('option:checked').innerText();
-     if(id==='putter'||!mobile){
+     if(id!=='putter'&&!mobile){
       await root.locator('[data-feedback="keep"]').selectOption({index:1});
       await root.locator('[data-feedback="change"]').selectOption({index:2});
-      if(id==='putter'){
-       assert.equal(await root.locator('[data-feedback="shape"]').count(),0);
+     }else if(id==='putter'){
+       assert.equal(await root.locator('[data-putt="shape"],[data-feedback="change"]').count(),0);
        assert.match(await root.innerText(),mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
-       await root.locator('[data-feedback="impact"]').selectOption({label:'Too firm'});
-      }
+       await root.locator('[data-putt="impact"][value="Too firm"]').click();
      }else assert.ok(await root.locator('#feedback').isHidden());
-    }else if(id==='putter'&&await root.locator('[data-preference]').count()){
-     const prefs=root.locator('[data-preference]');
-     assert.equal(await prefs.count(),3);
+    }else if(id==='putter'&&await root.locator('[data-putt="keep"]').count()){
+     const strength=root.locator('[data-putt="keep"][value="Short putts"]');
+     const pace=root.locator('[data-putt="keep"][value="Pace on long putts"]');
+     const concerns=root.locator('[data-index]');
+     await strength.click();
+     await concerns.filter({hasText:'Short putts'}).click();
+     assert.ok(await strength.isDisabled());
+     assert.equal(await strength.getAttribute('aria-pressed'),'false');
+     await concerns.nth(mobile?1:0).click();
+     assert.ok(await strength.isEnabled());
+     if(mobile)assert.ok(await pace.isDisabled());
+     await strength.click();
+    }else if(id==='putter'&&await root.locator('[data-putt="aim"]').count()){
      assert.ok(await root.locator('#forward').isEnabled());
-     for(const el of await prefs.all())await el.selectOption({index:mobile?1:0});
+     for(const key of ['aim','head','feel'])await root.locator('[data-putt="'+key+'"]').nth(mobile?1:0).click();
     }else if(i===1){
      if(!mobile){await root.locator('[data-mode="0"]').click();await click(next);continue}
      await root.locator('[data-mode="2"]').click();
@@ -140,6 +155,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
   if(id==='putter'){
    assert.match(story,/softer response/);
+   assert.match(story,/Works well · Short putts/);
+   assert.match(story,/Count makes on ten putts/);
    assert.match(story,mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
    const compare=root.locator('[data-reference] select');
    const options=await compare.locator('option').allTextContents();

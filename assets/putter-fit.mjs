@@ -21,7 +21,7 @@ const catalog=[
  ["TaylorMade Spider Tour Double Bend",large,straight,contrast,"Soft","The white aiming path and face-balanced build give a clear reference on straight putts.","The large white track can dominate your view of the target.",tm+"Spider-Tour-Double-Bend/N7532027.html"],
  ["TaylorMade Spider Tour X Small Slant",mid,slight,contrast,"Soft","The contrasting path and slant neck pair an aiming guide with 30° toe hang.","Check the offset at address before deciding that the white path helps.",tm+"Spider-Tour-X-True-Path/M3609727.html"]
 ];
-export const putterNames=catalog.map(row=>row[0]);
+
 // Use exact labels only. Family names such as White Hot OG span multiple shapes.
 // https://labgolf.com/pages/mezz-1-putter and https://labgolf.com/products/df3-custom/
 // Keep a generic mallet neutral when the size isn't specified.
@@ -31,6 +31,12 @@ knownShapes.set("L.A.B. Golf MEZZ.1",mid);
 for(const name of ["L.A.B. Golf MEZZ.1 MAX","L.A.B. Golf DF3","L.A.B. Golf OZ.1",
  "L.A.B. Golf Directed Force 2.1","TaylorMade Spider Tour","TaylorMade Spider Tour X"])
  knownShapes.set(name,"Mallet");
+// Current-club references only. PING's PLD Milled line includes several shapes.
+// https://ping.com/en-us/golf-clubs/putters/pld/milled
+knownShapes.set("PING PLD Milled Anser",blade);
+knownShapes.set("PING PLD Milled DS72",mid);
+knownShapes.set("PING PLD Milled Ally Blue 4","Mallet");
+export const putterNames=[...knownShapes.keys()];
 export const putterShape=name=>knownShapes.get(name);
 export function direction(a){
  const push=a.start==="Push",pull=a.start==="Pull";

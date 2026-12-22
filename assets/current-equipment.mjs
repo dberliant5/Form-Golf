@@ -1,7 +1,7 @@
 // A golfer's own equipment remains a reference even outside the shopping filter.
 export const none="I don’t have one", other="Other / not sure";
 const topics={
- putter:["putter",["Start line","Pace on long putts","Feel at impact","Head shape","Alignment marks"]],
+ putter:["putter",["Start line","Pace on long putts","Feel at impact","Head shape","Alignment marks","Short putts"]],
  fairway:["fairway wood or hybrid",["Carry gap","Height","Contact from grass","Control off the tee"]],
  wedges:["most-used wedge",["Full-shot gaps","Turf contact","Bunker play","Open-face shots"]],
  ball:["golf ball",["Driver flight","Iron stopping power","Greenside control","Feel at impact"]],
@@ -11,7 +11,7 @@ const topics={
  irons:["iron set",["Carry consistency","Distance","Stopping power","Dispersion","Turf contact","Feel"]]
 };
 const drills={
- putter:["Count starts through a gate on ten straight six-foot putts.","Measure the average leave from 25 feet.","Use the same ball and compare sound and feedback on center and toe strikes.","Set each head behind the ball five times and check how consistently you aim.","Aim at a straight line, then check face alignment with a mirror."],
+ putter:["Count starts through a gate on ten straight six-foot putts.","Measure the average leave from 25 feet.","Use the same ball and compare sound and feedback on center and toe strikes.","Set each head behind the ball five times and check how consistently you aim.","Aim at a straight line, then check face alignment with a mirror.","Count makes on ten putts from three feet with each putter."],
  fairway:["Compare median carry with both neighboring clubs.","Compare landing and rollout into the same target.","Count clean strikes from ten fairway lies.","Count tee shots that finish inside the same target corridor."],
  wedges:["Measure the gap to your pitching wedge on full shots.","Compare heavy and thin strikes from a tight lie.","Count first attempts that finish on the green from the same bunker.","Compare landing and rollout from a short-sided lie."],
  ball:["Compare peak flight and dispersion with driver.","Compare first landing and rollout with a 7-iron.","Chip to one landing spot and measure release.","Alternate putts and short pitches to compare sound and feel."],
@@ -40,9 +40,9 @@ export function clean(id,values={}){
  for(const [k,opts] of Object.entries(choices(id)))if(opts.includes(values?.[k]))result[k]=values[k];
  return result;
 }
-export function feedback(id,values={},hidden=false,knownShape){
+export function feedback(id,values={},hidden=false){
  const labels={shape:"What shape is your current putter?",keep:"What works best?",change:"What would you most like to improve?",impact:"How does your putter feel at impact?"};
- return '<div id="feedback" '+(hidden?"hidden":"")+'>'+(knownShape?'<p class="fine">Current shape · '+knownShape+'</p>':'')+'<p>Optional · Think about your usual rounds.</p>'+Object.entries(choices(id)).filter(([key])=>key!=="shape"||!knownShape).map(([key,opts])=>
+ return '<div id="feedback" '+(hidden?"hidden":"")+'>'+'<p>Optional · Think about your usual rounds.</p>'+Object.entries(choices(id)).map(([key,opts])=>
  '<label>'+labels[key]+'<select data-feedback="'+key+'"><option value="">Choose if known</option>'+opts.map(v=>'<option '+(values[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join("")+'</div>';
 }
 export function summary(v={}){
