@@ -216,7 +216,8 @@ for(const mobile of [true,false]){
  try{
   await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
   await pick('[data-home-fit="driver"] .formPrimaryBtn');
-  await answer('handed',mobile?'left':'right');
+  await pick('#handedQuestion [data-driver-handed="'+(mobile?'left':'right')+'"]');
+  await pick('#handedQuestion .driverHandedContinueV136 button');
   await pick('#brandQuestion [data-brand-mode="exclude"]');
   const chip=driver.locator('#brandPicker .brandChip').first();
   const excluded=(await chip.innerText()).trim();
