@@ -10,9 +10,9 @@ const key=p=>`${p?.brand||''}|${p?.model||''}`;
 // Directly comparable 95-mph Golf Laboratories toe-zone carry data.
 // Values are test inputs, not FORM scores. No inferred/imputed cells.
 const ZONES={
-  'TaylorMade|Qi4D':{center:222.2,toe:{high:223.6,middle:225.8,low:211.3},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'},
-  'PING|G440 K':{center:224.4,toe:{high:223.6,middle:228.3,low:213.6},source:'Golf Digest / Golf Laboratories 95-mph robot toe-zone testing'},
-  'Cobra|OPTM MAX-K':{center:221.4,toe:{high:208.5,middle:203.7,low:199.9},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'}
+  'TaylorMade|Qi4D':{sourceUrl:"https://www.golfdigest.com/story/taylormade-qi4d-driver-robotic-testing-analysis",center:222.2,toe:{high:223.6,middle:225.8,low:211.3},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'},
+  'PING|G440 K':{sourceUrl:"https://www.golfdigest.com/story/ping-g400-driver-cult-classics-robotic-testing",center:226.7,toe:{high:223.6,middle:228.3,low:213.6},source:'Golf Digest / Golf Laboratories 95-mph robot toe-zone testing'},
+  'Cobra|OPTM MAX-K':{sourceUrl:"https://www.golfdigest.com/story/cobra-optm-driver-testing-robotic-analysis-2026",center:221.4,toe:{high:208.5,middle:203.7,low:199.9},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'}
 };
 
 function consistencyScale(g){
@@ -58,6 +58,7 @@ function verticalEvidence(p,g){
     centerCarry:evidence.center,
     deltaYards:delta,
     source:evidence.source,
+    sourceUrl:evidence.sourceUrl,
     zone:`${vertical} toe`,
     reason:adjustment>0?'Direct robot testing shows strong carry retention at this strike location.':adjustment<0?'Direct robot testing shows weaker carry retention at this strike location.':'Measured performance is effectively neutral at this strike location.'
   };

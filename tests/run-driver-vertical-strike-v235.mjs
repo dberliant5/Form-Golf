@@ -61,6 +61,7 @@ try{
       const currentDelta=currentBase?.score!=null&&currentCand?.score!=null?r1(currentCand.score-currentBase.score):null;
 
       return {
+        pingToe:['high','middle','low'].map(vertical=>V.verticalEvidence({brand:'PING',model:'G440 K'},golferProfile({vertical}))),
         productionCandidateVersion:V.version,
         highMostly,
         highTends,
@@ -78,8 +79,13 @@ try{
   });
 
   function byName(rows,name){return rows.find(x=>x.name===name);}
+  for(const [i,[carry,delta,adjustment]] of [[223.6,-3.1,0.2],[228.3,1.6,0.5],[213.6,-13.1,-0.6]].entries()){
+    const ev=report.pingToe[i];
+    if(ev.centerCarry!==226.7||ev.zoneCarry!==carry||ev.deltaYards!==delta||ev.adjustment!==adjustment)
+      throw new Error('G440 K robot data mismatch '+JSON.stringify(ev));
+  }
   const hm=report.highMostly;
-  const expected={'TaylorMade Qi4D':0.5,'PING G440 K':0.5,'Cobra OPTM MAX-K':-0.6};
+  const expected={'TaylorMade Qi4D':0.5,'PING G440 K':0.2,'Cobra OPTM MAX-K':-0.6};
   for(const [name,delta] of Object.entries(expected)){
     const b=byName(hm.base,name),c=byName(hm.cand,name);
     if(!b||!c)throw new Error('Missing exact-evidence model '+name);
@@ -92,7 +98,7 @@ try{
   }
 
   const ht=report.highTends;
-  for(const [name,delta] of Object.entries({'TaylorMade Qi4D':0.3,'PING G440 K':0.3,'Cobra OPTM MAX-K':-0.4})){
+  for(const [name,delta] of Object.entries({'TaylorMade Qi4D':0.3,'PING G440 K':0.1,'Cobra OPTM MAX-K':-0.4})){
     const b=byName(ht.base,name),c=byName(ht.cand,name);const got=Math.round((c.score-b.score)*10)/10;
     if(got!==delta)throw new Error(name+' tends adjustment expected '+delta+' got '+got);
   }
@@ -113,3 +119,4 @@ try{
 }finally{
   await browser.close();
 }
+
