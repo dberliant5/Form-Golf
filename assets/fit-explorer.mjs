@@ -1,6 +1,7 @@
+import {extras} from "./result-extras.mjs";
 // Use the same comparison controls across interviews without rescaling the
 // category-specific evidence. Lower weights sort last. Missing data stays blank.
-export function explorer(host,models){
+export function explorer(host,models,category){
  if(!host||!models.length)return;
  const keys=[...new Set(models.flatMap(m=>Object.keys(m.factors||{})))].filter(k=>new Set(models.map(m=>m.factors?.[k]?.weight)).size>1);
  const escape=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -39,12 +40,17 @@ export function explorer(host,models){
    <b>Why it could fit</b><p>${escape(m.why)}</p>
    <b>Where it could fall short</b><p>${escape(m.risk)}</p>
    ${comparison}<b>What to test</b><p>${escape(m.drill)}</p>
-   ${m.url?`<a href="${escape(m.url)}" target="_blank" rel="noopener noreferrer">View source ↗</a>`:""}
+   ${m.url?`<a data-source href="${escape(m.url)}" target="_blank" rel="noopener noreferrer">View source ↗</a>`:""}
    </td></tr>`;
   }).join("");
+  if(extras.hasOffers){
+   const cells=body.querySelectorAll(".fitStory td");
+   visible.forEach((row,index)=>extras.attach(cells[index],category,row.model));
+  }
  }
  host.onclick=e=>{
    e.stopPropagation();
+   if(extras.hasAnalytics&&e.target.closest("a[data-source]"))extras.event(category,"source_open");
    const b=e.target.closest("button");
    if(!b)return;
    if(b===more){
@@ -57,6 +63,7 @@ export function explorer(host,models){
    }
    const i=Number(b.dataset.row);
    if(opened.has(i))opened.delete(i);else opened.add(i);
+   if(opened.has(i))extras.event(category,"model_open");
    b.setAttribute("aria-expanded",String(opened.has(i)));
    b.textContent=models[i].model+(opened.has(i)?" −":" +");
    b.closest("tr").nextElementSibling.hidden=!opened.has(i);
@@ -64,4 +71,5 @@ export function explorer(host,models){
  search.oninput=()=>{all=false;render(true)};
  select.onchange=()=>{all=false;render(true)};
  render();
+ extras.event(category,"results_view");
 }

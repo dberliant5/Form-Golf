@@ -1,3 +1,4 @@
+import {extras} from "./result-extras.mjs";
 import {mountTest} from "./club-test.mjs";
 const report=document.querySelector("#driverExperience #results");
 function sync(){
@@ -10,6 +11,10 @@ function sync(){
  host.dataset.clubTest="driver";
  anchor.before(host);
  mountTest(host,"driver",current,names);
+ if(extras.hasOffers)for(const card of anchor.querySelectorAll(".report100Card")){
+  extras.attach(card,"driver",card.querySelector("h2")?.textContent.trim());
+ }
+ extras.event("driver","results_view");
 }
 if(report){
  new MutationObserver(sync).observe(report,{childList:true,subtree:true});

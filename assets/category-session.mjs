@@ -168,7 +168,7 @@ export function mountCategory(host,id,saved){
      mountTest(host,id,reference,names,goal);
    }
    if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models);
-   if(done)explorer(root.querySelector("[data-explorer]"),output.models);
+   if(done)explorer(root.querySelector("[data-explorer]"),output.models,id);
    if(done)saveReport(root,id,title,answers,output.lead,!saved);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}
    if(check&&returnTo!=null){

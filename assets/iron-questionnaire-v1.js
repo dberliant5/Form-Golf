@@ -234,7 +234,7 @@ function render(){
      const other=metrics.find(m=>m!==primary),second=other?.rows.find(x=>x.model===row.model);
      const risk=second?other.label+" was "+second.value+" "+other.unit+". "+(second.value===other.rows[0].value?"This also leads the comparison. Check whether it holds up on grass.":"The leading result was "+other.rows[0].value+" "+other.unit+" from "+other.rows[0].model+"."):"We lack a second measurement for this head. Verify your next priority in person.";
      return {model:row.model,score:row.value,current:row.model===current,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:(S.currentBrand==="No current set"?"Alternate two demo 7-irons with the same ball.":"Alternate this 7-iron with your current club.")+" Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
-   }));
+   }),"irons");
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
  if(step===8){

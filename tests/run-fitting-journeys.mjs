@@ -127,7 +127,35 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(id==='irons')assert.ok(!story.includes('with your current club'));
   if(id==='putter')assert.match(story,mobile?/pull starts right/i:/push starts right/i);
   if(await table.locator('[data-more]').isVisible())await table.locator('[data-more]').click();
+  assert.equal(await table.locator('[data-form-offer],a[rel~=sponsored]').count(),0);
   const names=await rows.allInnerTexts();
+  if(id==='irons'){
+   const before=await table.locator('a[data-source]').evaluateAll(links=>links.map(a=>a.href));
+   assert.ok(before.length);
+   await table.evaluate(async host=>{
+    const {createExtras}=await import('/assets/result-extras.mjs');
+    // Exercise the same DOM helper on a detached result. Never navigate or load a retailer.
+    const clone=host.cloneNode(true);
+    const cell=clone.querySelector('.fitStory td'),markup=clone.innerHTML;
+    const offer={category:'irons',model:'Example',href:'https://shop.invalid/product'};
+    const config={affiliate:true,offers:[offer],origins:['https://shop.invalid']};
+    const enabled=createExtras(config);
+    enabled.attach(cell,'irons','Example Plus');
+    enabled.attach(cell,'driver','Example');
+    createExtras({...config,offers:[offer,offer]}).attach(cell,'irons','Example');
+    if(clone.innerHTML!==markup)throw Error('Offer applied to an ambiguous or unrelated model');
+    enabled.attach(cell,'irons','Example');
+    enabled.attach(cell,'irons','Example');
+    const box=cell.querySelector('[data-form-offer]');
+    if(!box||!box.firstElementChild.textContent.includes('commission')||
+       box.lastElementChild.rel!=='sponsored noopener noreferrer'||box.lastElementChild.href!==offer.href)
+      throw Error('Missing disclosure or link protection');
+    box.remove();
+    if(clone.innerHTML!==markup)throw Error('Offer changed original results or source links');
+   });
+   assert.deepEqual(await table.locator('a[data-source]').evaluateAll(links=>links.map(a=>a.href)),before);
+   assert.deepEqual(await rows.allInnerTexts(),names);
+  }
   if(excluded)assert.ok(names.every(x=>!x.startsWith(excluded)),excluded);
   if(names.length>1){
    await rows.nth(1).click();

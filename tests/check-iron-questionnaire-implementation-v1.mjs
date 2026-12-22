@@ -211,3 +211,35 @@ assert.match(dualGoal,/gate on ten straight/);
 assert.match(dualGoal,/without giving up start line/);
 assert.match(plan("wedges",{keep:"Bunker play",change:"Bunker play"}),/You also like/);
 assert.equal(plan("ball",{change:"Not sure",keep:"Not sure"}),"");
+
+// In-memory adapter doubles only. No network, identifiers or external services.
+{
+ const {extras,createExtras}=await import("../assets/result-extras.mjs");
+ assert.equal(extras.hasAnalytics,false);
+ assert.equal(extras.hasOffers,false);
+ const events=[];
+ let consent=false;
+ const options={consent:()=>consent,send:event=>events.push(event)};
+ const off=createExtras(options),mock=createExtras({...options,analytics:true});
+ mock.event("driver","results_view");
+ consent=true;
+ off.event("driver","results_view");
+ mock.event("driver","answer");
+ mock.event("unknown","model_open");
+ assert.equal(events.length,0);
+ for(const category of ["irons","driver","wedges","putter","ball","bags","fairway","apparel","gloves"]){
+  mock.event(category,"model_open",{name:"ignored"});
+  assert.deepEqual(events.at(-1),{category,action:"model_open"});
+ }
+ consent=false;
+ mock.event("driver","results_view");
+ assert.equal(events.length,9);
+ const broken=createExtras({analytics:true,consent:()=>true,send(){throw Error("unavailable")}});
+ assert.doesNotThrow(()=>broken.event("driver","results_view"));
+ const offer={category:"driver",model:"Example",href:"https://shop.invalid/product"};
+ const config={origins:["https://shop.invalid"],offers:[offer]};
+ assert.equal(createExtras(config).hasOffers,false);
+ for(const href of ["javascript:void(0)","http://shop.invalid/path","//shop.invalid","https://shop.invalid.example.org/","https://user@shop.invalid/","https://shop.invalid:4545/"]){
+  assert.equal(createExtras({...config,affiliate:true,offers:[{...offer,href}]}).hasOffers,false);
+ }
+}
