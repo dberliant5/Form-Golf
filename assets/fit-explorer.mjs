@@ -6,7 +6,10 @@ export function explorer(host,models,category){
  const keys=[...new Set(models.flatMap(m=>Object.keys(m.factors||{})))].filter(k=>new Set(models.map(m=>m.factors?.[k]?.weight)).size>1);
  const escape=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
  const rows=models.map((m,i)=>({...m,i,rank:m.score==null?i+1:1+models.findIndex(x=>x.score===m.score)}));
- host.innerHTML=`<div class="eyebrow">Your shortlist</div><h2>Compare your options</h2>
+ const putter=category==="putter";
+ host.innerHTML=(putter?`<div class="eyebrow">Compare putters</div><h2>See where every head stands</h2>
+ <p>Choose a trait to sort by fit. The rank beside each putter stays tied to your overall fit.</p>
+ <div class="putterTabs" role="group" aria-label="Compare by trait">${["",...keys].map(k=>`<button type="button" data-sort="${escape(k)}" aria-pressed="${!k}">${escape(k||"Overall fit")}</button>`).join("")}</div>`:'<div class="eyebrow">Your shortlist</div><h2>Compare your options</h2>')+`
  <div class="fields" ${models.length===1?"hidden":""}><label>Sort by<select><option value="">Overall fit</option>${keys.map(k=>`<option>${escape(k)}</option>`).join("")}<option>Model name</option></select></label>
  <label>Find a model<input type="search" placeholder="Brand or model"></label></div>
  <p class="fine" role="status"></p>
@@ -16,6 +19,7 @@ export function explorer(host,models,category){
  let all=false,opened=new Set([0]);
  function render(reset=false){
   const key=select.value,term=search.value.trim().toLowerCase();
+  for(const b of host.querySelectorAll("[data-sort]"))b.setAttribute("aria-pressed",String(b.dataset.sort===key));
   const filtered=rows.filter(x=>x.model.toLowerCase().includes(term));
   const weight=m=>m.factors?.[key]?.weight??-Infinity;
   if(key)filtered.sort((a,b)=>key==="Model name"?a.model.localeCompare(b.model):weight(b)-weight(a)||a.i-b.i);
@@ -36,9 +40,14 @@ export function explorer(host,models,category){
    const open=opened.has(m.i),profile=keys.includes(key)?m.factors?.[key]?.value??"—":traits.slice(0,2).map(([k,v])=>k+" · "+v.value).join(" / ")||m.profile;
    return `<tr><td>#${m.rank}</td><td><button type="button" data-row="${m.i}" aria-expanded="${open}">${escape(m.model)} ${open?"−":"+"}</button>${m.current?'<span class="owned">Your model</span>':""}</td><td>${escape(profile)}</td></tr>
    <tr class="fitStory" ${open?"":"hidden"}><td colspan="3">
-   ${traits.length?`<div class="fitTraits">${traits.map(([k,v])=>`<span>${escape(k)} · ${escape(v.value)}</span>`).join("")}</div>`:""}
+   ${putter?`<div class="eyebrow">#${m.rank} · ${m.rank===1?"FORM fit":"Alternative"}</div>
+   <h2>${escape(m.model)}</h2>
+   ${traits.map(([k,v])=>`<div class="putterMetric"><span>${escape(k)}</span><span>${escape(v.value)}</span><strong>${v.weight==null?"Open":["Different","Close","Match"][v.weight]}</strong></div>`).join("")}
+   <div class="report100Read"><section><b>What makes the case</b><p>${escape(m.why)}</p></section><section><b>What to watch</b><p>${escape(m.risk)}</p></section></div>
+   `:`${traits.length?`<div class="fitTraits">${traits.map(([k,v])=>`<span>${escape(k)} · ${escape(v.value)}</span>`).join("")}</div>`:""}
    <b>Why it could fit</b><p>${escape(m.why)}</p>
    <b>Where it could fall short</b><p>${escape(m.risk)}</p>
+   `}
    ${comparison}<b>What to test</b><p>${escape(m.drill)}</p>
    ${m.url?`<a data-source href="${escape(m.url)}" target="_blank" rel="noopener noreferrer">View source ↗</a>`:""}
    </td></tr>`;
@@ -53,6 +62,9 @@ export function explorer(host,models,category){
    if(extras.hasAnalytics&&e.target.closest("a[data-source]"))extras.event(category,"source_open");
    const b=e.target.closest("button");
    if(!b)return;
+   if(b.hasAttribute("data-sort")){
+     select.value=b.dataset.sort;select.onchange();return;
+   }
    if(b===more){
      const prior=body.querySelectorAll("[data-row]").length;
      all=!all;render();

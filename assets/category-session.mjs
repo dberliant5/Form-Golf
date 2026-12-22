@@ -124,6 +124,39 @@ export function mountCategory(host,id,saved){
     }
   }
   const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
+  if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
+    <style>
+    #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
+    .putterReport .report100Hero{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:end;border-bottom:1px solid var(--rule);padding:22px 0}
+    #ironRoot .putterReport h1{font:400 clamp(34px,4vw,46px)/1.05 Georgia,serif;letter-spacing:-.035em;margin:8px 0 12px}
+    #ironRoot .putterReport h2{font:400 clamp(25px,3vw,34px)/1.12 Georgia,serif;margin:7px 0 12px}
+    #ironRoot .putterReport p{font:400 15px/1.55 system-ui;color:#45584f;margin:6px 0 12px}
+    .putterReport .report100Lead{border-left:1px solid var(--rule);padding-left:24px}
+    .putterReport .report100Lead strong{display:block;font:400 28px/1.15 Georgia,serif;margin:6px 0}
+    .putterReport .report100Signal{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;background:#f7f9f5;padding:18px;border:1px solid var(--rule);margin:18px 0}
+    .putterReport .report100Signal b{display:block;font:600 15px/1.4 system-ui;margin-top:5px}
+    .putterReport .putterTabs{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0}
+    #ironRoot .putterTabs button{padding:10px 14px;min-height:42px;border-radius:25px;border:1px solid var(--rule);background:white;color:var(--ink);font:600 13px system-ui;cursor:pointer}
+    #ironRoot .putterTabs button[aria-pressed=true]{background:var(--ink);color:white}
+    .putterReport .report100Read{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0 5px}
+    .putterReport .report100Read section{border-top:1px solid var(--rule);padding-top:12px}
+    .putterReport .putterMetric{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font:13px/1.4 system-ui}
+    .putterReport .putterMetric strong{text-align:right}
+    @media(max-width:680px){
+     .putterReport .report100Hero,.putterReport .report100Read{grid-template-columns:1fr;gap:10px}
+     .putterReport .report100Lead{padding-left:14px;border-left:3px solid var(--ink)}
+     .putterReport .report100Signal{grid-template-columns:1fr;gap:8px;padding:14px}
+     .putterReport .report100Signal div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+     .putterReport .report100Signal b{margin:0;text-align:right}
+    }
+    </style>
+    <div class="report100Hero"><div><div class="eyebrow">Personalized putter fit</div><h1 tabindex="-1">Your FORM report.</h1><p>${reason}</p></div>
+    <div class="report100Lead"><div class="eyebrow">${tied.length?"Equal matches":"First to test"}</div><strong>${titleLine}</strong><p>${limit}</p></div></div>
+    <div class="report100Signal"><div><span class="eyebrow">Eligible putters</span><b>${models.length}</b></div><div><span class="eyebrow">Start line</span><b>${answers.start}</b></div><div><span class="eyebrow">Long putts</span><b>${answers.pace}</b></div></div>
+    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>What FORM sees</h2><p>${tied.length?leadText:extra}</p>${tied.length?`<p>${extra}</p>`:""}<p>${caveat}</p></section>
+    <section class="reportBlock"><div data-explorer></div></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div><p>${trial}</p></section>
+    </div>`};
   return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>

@@ -149,7 +149,15 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await root.locator('.referenceTable tbody tr').count(),4);
    assert.ok(story.includes(mobile?'outside this shortlist':'already a top match'));
   }
-  assert.ok(story.includes('Where it could fall short'));
+  if(id==='putter'){
+   assert.ok(story.includes('Your FORM report.')&&story.includes('What makes the case')&&story.includes('What to watch'));
+   assert.equal(await table.locator('.fitStory:visible .putterMetric').count(),4);
+   const tabs=table.locator('[data-sort]');
+   assert.ok(await tabs.count()>1);
+   await tabs.nth(1).click();
+   assert.equal(await table.locator('select').inputValue(),await tabs.nth(1).getAttribute('data-sort'));
+   await tabs.first().click();
+  }else assert.ok(story.includes('Where it could fall short'));
   if(id==='irons')assert.ok(!story.includes('with your current club'));
   if(id==='putter')assert.match(story,mobile?/pull starts right/i:/push starts right/i);
   if(await table.locator('[data-more]').isVisible())await table.locator('[data-more]').click();
@@ -254,6 +262,15 @@ for(const mobile of [true,false]){
   await answer('curve','fade');
   await forward(4);
   await answer('costly','slice');
+  const surface=driver.locator('.formStrikeSurface');
+  await surface.locator('img').evaluate(img=>img.decode());
+  assert.ok(await surface.evaluate((el,left)=>{
+   const bounds=el.getBoundingClientRect();
+   const x=side=>el.querySelector('[data-x="'+side+'"]').getBoundingClientRect().x;
+   const center=el.querySelector('[data-x="center"]').getBoundingClientRect();
+   return Math.abs(center.x+center.width/2-bounds.x-bounds.width/2)<2 &&
+    (x('heel')<x('toe'))===left && (getComputedStyle(el.querySelector('img')).transform==='none')===left;
+  },mobile),'strike face orientation');
   await pick('.driverZones [aria-label="High toe"]');
   await pick('[data-frequency-value="mostly"]');
   await pick('#strikeSourceV150 [data-v="confirmed"]');
