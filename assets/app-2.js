@@ -51,12 +51,30 @@ function renderFitsHub(){
   const changed=watch.enabled&&watch.categories?.includes(id)&&prior&&prior.topMatch!==record.topMatch&&record.savedAt>watch.savedAt;
   return `<div class="fitHistoryRow"><small>${label} · ${new Date(record.savedAt).toLocaleDateString()}</small><div><b>${savedText(record.topMatch||'Fit saved')}</b>
   ${changed?`<p>Previously · ${savedText(prior.topMatch)}</p>`:""}</div>
-  <div>${record.reportVersion===1?`<button class="solidBtn" onclick="startCategoryFit('${id}',formLoad().fits['${id}'].answers)">View fit</button>`:""}
+  <div>${id==='driver'&&record.driverReportV1?'<button class="solidBtn" data-view-driver>View fit</button>':record.reportVersion===1?`<button class="solidBtn" onclick="startCategoryFit('${id}',formLoad().fits['${id}'].answers)">View fit</button>`:""}
   <button class="ghostBtn" onclick="openFit('${id}')">Refit</button></div></div>`;
  }).join('')||'<p class="emptyState">Complete your first fitting to save it here.</p>'}
  <div class="flowNav"><button class="solidBtn" onclick="showPage('fittings')">Explore fittings</button>
  <button class="ghostBtn" onclick="showPage('watchfit')">Track changes</button>
  <button class="ghostBtn" onclick="showPage('login')">My data</button></div>`;
+ const view=page.querySelector('[data-view-driver]');
+ if(view)view.onclick=async()=>{
+  view.disabled=true;
+  try{
+   const {openSavedDriver}=await import('./saved-driver.mjs');
+   if(!page.classList.contains('active')||!view.isConnected)return;
+   openSavedDriver(document.getElementById('page-guide'),entries.driver);
+  }catch{
+   view.textContent='Retry opening fit';
+   if(!page.querySelector('[data-driver-error]')){
+    const error=document.createElement('p');
+    error.dataset.driverError='';
+    error.setAttribute('role','alert');
+    error.textContent='Could not open the saved Driver report. Try again or choose Refit.';
+    view.after(error);
+   }
+  }finally{view.disabled=false}
+ };
 }
 const _showPageV25=showPage;
 showPage=function(name){

@@ -168,9 +168,15 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await rows.first().getAttribute('aria-expanded'),'true');
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'mobile overflow');
+  const firstModel=names[0].replace(/ [−+]$/,'');
   await click('My Fits →');
+  if(mobile){
+   await page.reload({waitUntil:'networkidle'});
+   await page.locator('#page-home [data-page-nav="resultsHub"]').click();
+  }
   await page.getByRole('button',{name:'View fit',exact:true}).click();
   await rows.first().waitFor();
+  assert.equal((await rows.first().innerText()).replace(/ [−+]$/,''),firstModel,'leader changed after restoring '+id);
   if(trial){
    await card.locator('summary').click();
    assert.equal(await card.locator('#right').inputValue(),'8');
