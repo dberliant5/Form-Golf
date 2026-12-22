@@ -106,6 +106,11 @@ for(let mask=0;mask<2**wedgeBrands.length;mask++){
  }
 }
 assert.notEqual(wedgePicks(defaults)[0].model,wedgePicks({...defaults,shots:"Bunkers",bunker:"Soft / fluffy"})[0].model);
+const pingSoles=wedgePicks({...defaults,brands:["PING"],brandMode:modes[3][0]});
+for(const [sole,specs] of [["S",["12°","10°"]],["W",["14°","50°","60°"]],["T",["6°","58°","62°"]]]){
+ const row=pingSoles.find(m=>m.model==="PING s259 "+sole);
+ assert.ok(row.url.endsWith("/s259-wedge")&&specs.every(spec=>row.why.includes(spec)));
+}
 console.log("PASS wedge scope combinations");
 const kirk=guide("wedges",{...defaults,brandMode:modes[3][0],brands:["Kirkland"]});
 assert.equal(kirk.models.length,1);

@@ -11,9 +11,9 @@ const catalog=[
  ["Kirkland","Signature Gen 3 Forged","https://www.costco.com/p/-/kirkland-signature-gen-3-forged-wedge-set/4201019747",[
   ["Wedge Set","standard versatile full mixed","Sold together at 52°, 56° and 60°. Test the 52° against your shortest full-swing iron. You cannot choose a separate sole grind."]]],
  ["PING","s259","https://ping.com/en-us/golf-clubs/wedges/s259-wedge",[
-  ["S","standard versatile full mixed","Try full swings first, then check the heel relief with an open face."],
-  ["W","soft steep dig","The wider sole is worth testing if you take deep divots. Compare how much turf you remove."],
-  ["T","firm open tight","Try opening the face on firm turf. Check carry when the ball sits down."]]],
+  ["S","standard versatile full mixed","PING lists 12° of effective bounce at 46° through 56° and 10° at 58° and 60°. Start with full shots, then check contact with the face open."],
+  ["W","soft steep dig","The wide sole has 14° of effective bounce at lofts from 50° to 60°. If you take deep divots, compare turf depth with your current wedge at the same loft."],
+  ["T","firm open tight","PING lists 6° of effective bounce at 58°, 60° and 62°. Try opening the face on firm turf. Check carry when the ball sits down."]]],
  ["TaylorMade","MG5","https://www.taylormadegolf.com/MG5-Wedge/DW-TC647.html",[
   ["SB","standard full mixed","Use standard bounce as a reference on square swings from different lies."],
   ["HB","steep soft sand","Try high bounce to limit digging in softer conditions. Check contact on firm turf."],

@@ -44,8 +44,8 @@ try{
       const lowMostly=runCase({vertical:'low',consistency:'mostly'});
       const centerHigh=runCase({vertical:'high',consistency:'mostly',strike:'center'});
 
-      const exactNames=['TaylorMade Qi4D','PING G440 K','Cobra OPTM MAX-K'];
-      const neutralNames=['Tour Edge Exotics Max','Callaway Quantum Max','TaylorMade Qi4D Max','PING G440 MAX','Cobra OPTM LS'];
+      const exactNames=['TaylorMade Qi4D','TaylorMade Qi4D Max','TaylorMade Qi4D LS','PING G440 K','Cobra OPTM MAX-K'];
+      const neutralNames=['Tour Edge Exotics Max','Callaway Quantum Max','TaylorMade Qi4D Max Lite','PING G440 MAX','Cobra OPTM LS'];
 
       const deltas=name=>{
         const b=highMostly.base.find(x=>x.name===name),c=highMostly.cand.find(x=>x.name===name);
@@ -58,9 +58,23 @@ try{
       const gCurrent=golferProfile({vertical:'high',consistency:'mostly',brand:'TaylorMade',model:'Qi4D'});
       const currentBase=V.priorCurrent(gCurrent);
       const currentCand=ENG.currentScore(gCurrent);
+      const datedClub=golferProfile({brand:'TaylorMade',model:'Qi4D (2026)'});
+      const datedScore=ENG.currentScore(datedClub);
+      if(datedScore.detail?.verticalStrikeEvidence?.adjustment!==0.5)throw new Error('Current club with a year lost its strike evidence');
       const currentDelta=currentBase?.score!=null&&currentCand?.score!=null?r1(currentCand.score-currentBase.score):null;
 
       return {
+        measuredToe:Object.fromEntries(Object.keys(V.zones).map(key=>{
+          const [brand,model]=key.split('|');
+          return [key,['high','middle','low'].map(vertical=>{
+            const ev=V.verticalEvidence({brand,model},golferProfile({vertical}));
+            const dated=V.verticalEvidence({brand,model:model+' (2026)'},golferProfile({vertical}));
+            if(!dated.eligible||dated.zoneCarry!==ev.zoneCarry||dated.adjustment!==ev.adjustment)
+              throw new Error('Year suffix changed strike evidence for '+key);
+            return [ev.centerCarry,ev.zoneCarry,ev.adjustment];
+          })];
+        })),
+        unmatched:['Qi4D Max Lite','Qi35 Max Lite','Qi4D LS Tour'].map(model=>V.verticalEvidence({brand:'TaylorMade',model},golferProfile()).eligible),
         pingToe:['high','middle','low'].map(vertical=>V.verticalEvidence({brand:'PING',model:'G440 K'},golferProfile({vertical}))),
         productionCandidateVersion:V.version,
         highMostly,
@@ -84,6 +98,27 @@ try{
     if(ev.centerCarry!==226.7||ev.zoneCarry!==carry||ev.deltaYards!==delta||ev.adjustment!==adjustment)
       throw new Error('G440 K robot data mismatch '+JSON.stringify(ev));
   }
+  for(const [key,center,high,mid,low] of [
+    ['TaylorMade|Qi10',220.9,221.8,215.8,208.8],
+    ['TaylorMade|Qi35',226.9,218.3,221,211.3],
+    ['TaylorMade|Qi4D',222.2,223.6,225.8,211.3],
+    ['TaylorMade|Qi10 LS',224,228.3,226.7,208.8],
+    ['TaylorMade|Qi35 LS',228.4,216.1,219.8,214.9],
+    ['TaylorMade|Qi4D LS',222.8,206.6,218.6,207.4],
+    ['TaylorMade|Qi10 Max',221,222.5,214.5,201.2],
+    ['TaylorMade|Qi35 Max',225.9,217.5,221.3,212.4],
+    ['TaylorMade|Qi4D Max',220,214.3,218.2,210.6],
+    ['Callaway|Ai Smoke Max',224.6,217.1,220.3,212.8],
+    ['Callaway|Elyte',228.6,225.7,227.2,214.2]
+  ]){
+    for(const [index,carry] of [high,mid,low].entries()){
+      const [actualCenter,actualCarry]=report.measuredToe[key][index];
+      if(actualCenter!==center||actualCarry!==carry)throw new Error(key+' wrong measured zone '+index);
+    }
+  }
+  if(report.unmatched.some(Boolean))throw new Error('Unmeasured variants inherited a toe adjustment');
+  if(report.measuredToe['TaylorMade|Qi4D Max'][0][2]!==0.2||report.measuredToe['TaylorMade|Qi4D LS'][0][2]!==-0.6)
+    throw new Error('Qi4D variants must use distinct high-toe adjustments');
   const hm=report.highMostly;
   const expected={'TaylorMade Qi4D':0.5,'PING G440 K':0.2,'Cobra OPTM MAX-K':-0.6};
   for(const [name,delta] of Object.entries(expected)){
@@ -92,7 +127,7 @@ try{
     const got=Math.round((c.score-b.score)*10)/10;
     if(got!==delta)throw new Error(name+' high-toe adjustment expected '+delta+' got '+got);
   }
-  for(const name of ['Tour Edge Exotics Max','Callaway Quantum Max','TaylorMade Qi4D Max','PING G440 MAX','Cobra OPTM LS']){
+  for(const name of ['Tour Edge Exotics Max','Callaway Quantum Max','TaylorMade Qi4D Max Lite','PING G440 MAX','Cobra OPTM LS']){
     const b=byName(hm.base,name),c=byName(hm.cand,name);
     if(b&&c&&b.score!==c.score)throw new Error('Missing/non-exact evidence model changed: '+name);
   }
