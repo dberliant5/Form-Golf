@@ -38,12 +38,38 @@ export function choices(id){
 export function clean(id,values={}){
  const result={};
  for(const [k,opts] of Object.entries(choices(id)))if(opts.includes(values?.[k]))result[k]=values[k];
+ if(result.keep===result.change)delete result.keep;
  return result;
 }
 export function feedback(id,values={},hidden=false){
- const labels={shape:"What shape is your current putter?",keep:"What works best?",change:"What would you most like to improve?",impact:"How does your putter feel at impact?"};
- return '<div id="feedback" '+(hidden?"hidden":"")+'>'+'<p>Optional · Think about your usual rounds.</p>'+Object.entries(choices(id)).map(([key,opts])=>
- '<label>'+labels[key]+'<select data-feedback="'+key+'"><option value="">Choose if known</option>'+opts.map(v=>'<option '+(values[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join("")+'</div>';
+ const traits=topics[id][1];
+ const groups=[["keep","What works best?"],["change","What would you like to improve?"]];
+ return `<div id="feedback" ${hidden?"hidden":""}><p>Optional · Pick one per question. Tap again to clear.</p>
+ ${groups.map(([key,label])=>`<fieldset><legend>${label}</legend><div class="feedbackOptions">
+ ${traits.concat(key==="change"?["Nothing — just comparing"]:[]).map(v=>`<button type="button" data-feedback="${key}" value="${v}" aria-pressed="${values?.[key]===v}">${v}</button>`).join("")}
+ </div></fieldset>`).join("")}</div>`;
+}
+export function bindFeedback(root,values){
+ const box=root.querySelector("#feedback");
+ if(!box)return;
+ const buttons=box.querySelectorAll("button[data-feedback]");
+ function update(){
+   for(const b of buttons){
+     const key=b.dataset.feedback;
+     b.disabled=values[key==="keep"?"change":"keep"]===b.value;
+     b.setAttribute("aria-pressed",String(values[key]===b.value));
+   }
+ }
+ box.onclick=e=>{
+   e.stopPropagation();
+   const b=e.target.closest("button[data-feedback]");
+   if(!b||b.disabled)return;
+   const key=b.dataset.feedback;
+   if(values[key]===b.value)delete values[key];
+   else values[key]=b.value;
+   update();
+ };
+ update();
 }
 export function summary(v={}){
  return [v.shape&&"Current shape · "+v.shape,v.keep&&"Works well · "+v.keep,v.change&&"Improve · "+v.change,v.impact&&"Impact · "+v.impact].filter(Boolean).join(" / ");

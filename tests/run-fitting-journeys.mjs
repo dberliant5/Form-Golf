@@ -44,6 +44,17 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'homepage overflow');
   await tile.locator('.formPrimaryBtn').click();
   await root.locator('h1').waitFor();
+  async function exerciseFeedback(){
+   const keep=root.locator('[data-feedback="keep"]'),change=root.locator('[data-feedback="change"]');
+   await keep.first().click();
+   assert.ok(await change.first().isDisabled());
+   await keep.first().click();
+   assert.ok(await change.first().isEnabled());
+   await change.nth(1).click();
+   assert.ok(await keep.nth(1).isDisabled());
+   await keep.first().click();
+   assert.equal(await keep.first().getAttribute("aria-pressed"),"true");
+  }
   let excluded,baseline;
   if(id==='irons'){
    await click(mobile?'Left-handed':'Right-handed',next,/^All brands/,next,'Starts mostly straight',next,'Fade',next,'Misses left','Toe',/Confirmed with spray/,'Usually the same area',next,/Yes — I know/);
@@ -52,7 +63,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(await root.locator('#ironReview').isDisabled());
    await root.locator('#high').fill('161');
    await click(next,'Mishit forgiveness','Distance',next,'About right','Pretty consistent','Medium',next);
+   await root.locator('#currentBrand').selectOption({label:'Not sure'});
+   await exerciseFeedback();
    await root.locator('#currentBrand').selectOption({label:'No current set'});
+   assert.equal(await root.locator('[data-feedback][aria-pressed=true]').count(),0);
    assert.ok(await root.locator('#makeup').isHidden());
    await click(next);
   }else{
@@ -80,8 +94,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      else await menu.selectOption({index:mobile?1:3});
      baseline=await menu.locator('option:checked').innerText();
      if(id!=='putter'&&!mobile){
-      await root.locator('[data-feedback="keep"]').selectOption({index:1});
-      await root.locator('[data-feedback="change"]').selectOption({index:2});
+      await exerciseFeedback();
      }else if(id==='putter'){
        assert.equal(await root.locator('[data-putt="shape"],[data-feedback="change"]').count(),0);
        assert.match(await root.innerText(),mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
@@ -322,6 +335,17 @@ for(const mobile of [true,false]){
   const names=await driver.locator('#results .report100Card h2').allTextContents();
   assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
   assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);
+  const moreDrivers=driver.locator('.formCompare197More');
+  if(await moreDrivers.isVisible()){
+   await moreDrivers.click();
+   const search=driver.locator('.formCompare197Search input');
+   await search.pressSequentially('zzzx');
+   assert.equal(await search.inputValue(),'zzzx');
+   assert.match(await driver.locator('.formCompare197Rows').innerText(),/No matching drivers/);
+   await search.fill('');
+   assert.ok(await driver.locator('.formCompare197Row').count()>5);
+   await moreDrivers.click();
+  }
   const impact=driver.locator('[data-impact-report]');
   await pick('#results [data-impact-report] summary');
   const impactText=await impact.textContent();

@@ -89,3 +89,11 @@
 #ironRoot .referenceTable .changed{background:#d8e9df;color:#143d30;font-weight:600}
 #ironRoot [data-reference] label{margin-top:16px}
 #ironRoot .fitList .owned{display:block;font-size:12px;font-weight:500;color:#466853}
+
+#ironRoot #feedback fieldset{padding:0;border:0;margin:20px 0 0;min-width:0}
+#ironRoot #feedback legend{padding:0;margin:0 0 10px;font:600 17px/1.35 system-ui}
+#ironRoot .feedbackOptions{display:flex;flex-wrap:wrap;gap:8px}
+#ironRoot .feedbackOptions button{cursor:pointer;background:#fff;border:1px solid #a5b7ac;padding:10px 14px;font:550 15px/1.35 system-ui;min-height:45px;border-radius:6px;color:#233f34;text-align:left}
+#ironRoot .feedbackOptions button[aria-pressed=true]{background:#244639;color:white;border-color:#244639}
+#ironRoot .feedbackOptions button:disabled{opacity:.42;cursor:default}
+#ironRoot .feedbackOptions button:focus-visible{outline:3px solid #4b947c;outline-offset:2px}

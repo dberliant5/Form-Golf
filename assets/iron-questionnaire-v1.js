@@ -1,5 +1,5 @@
 import {mountTest} from "./club-test.mjs";
-import {feedback,clean,plan,summary} from "./current-equipment.mjs";
+import {feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
 import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
 
@@ -240,7 +240,7 @@ function render(){
  if(step===8){
    byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";clearFeedback();models()};
    byId("ironCurrentIrons").onchange=e=>{S.currentIrons=e.target.value;clearFeedback();sync()};
-   for(const el of root.querySelectorAll("[data-feedback]"))el.onchange=()=>{(S.feedback??={})[el.dataset.feedback]=el.value};
+   bindFeedback(root,S.feedback??={});
    models();
  }
  if(step===5)for(const id of ["ironCarry","high"])byId(id).oninput=e=>{
@@ -259,7 +259,7 @@ function render(){
 }
 function clearFeedback(){
  S.feedback={};
- for(const el of root.querySelectorAll("[data-feedback]"))el.value="";
+ bindFeedback(root,S.feedback);
 }
 function models(){
  const list=clubs[S.currentBrand];

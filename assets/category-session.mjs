@@ -1,6 +1,6 @@
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
-import {compareCurrent,none,other,equipmentList,prompt,feedback,choices,clean,summary,plan} from "./current-equipment.mjs";
+import {compareCurrent,none,other,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames,putterShape} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
@@ -236,7 +236,7 @@ export function mountCategory(host,id,saved){
       syncShape();
       render("#baseline");
     };
-    for(const el of root.querySelectorAll("[data-feedback]"))el.onchange=()=>{answers.feedback[el.dataset.feedback]=el.value};
+    if(id!=="putter")bindFeedback(root,answers.feedback);
    }
    if(done&&["wedges","putter"].includes(id)){
      const host=document.createElement("div");
