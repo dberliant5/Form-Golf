@@ -195,5 +195,68 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   failures.push(id);
  }finally{await page.close()}
 }
+
+// Use visible controls throughout. The separate engine test shortcuts steps.
+for(const mobile of [true,false]){
+ const page=await browser.newPage({viewport:mobile?{width:375,height:812}:{width:1280,height:850},hasTouch:mobile});
+ page.setDefaultTimeout(6000);
+ const errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ const driver=page.locator('#driverExperience');
+ const pick=async selector=>{
+  const el=page.locator(selector).first();
+  if(mobile)await el.tap();else await el.click();
+ };
+ const answer=(group,value)=>pick('#driverExperience [data-group="'+group+'"] [data-v="'+value+'"]');
+ async function forward(step){
+  await pick('#nextBtn');
+  await driver.locator('#step'+step).waitFor({state:'visible'});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow on step '+step);
+ }
+ try{
+  await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
+  await pick('[data-home-fit="driver"] .formPrimaryBtn');
+  await answer('handed',mobile?'left':'right');
+  await pick('#brandQuestion [data-brand-mode="exclude"]');
+  const chip=driver.locator('#brandPicker .brandChip').first();
+  const excluded=(await chip.innerText()).trim();
+  await pick('#brandPicker .brandChip');
+  await pick('#brandQuestion .brandScopeConfirm');
+  await answer('start','straight');
+  await forward(3);
+  await answer('curve','fade');
+  await forward(4);
+  await answer('costly','slice');
+  await pick('.driverZones [aria-label="High toe"]');
+  await pick('[data-frequency-value="mostly"]');
+  await pick('#strikeSourceV150 [data-v="confirmed"]');
+  assert.match(await driver.locator('[data-strike-label]').innerText(),/high toe/i);
+  await forward(5);
+  await answer('lm','none');
+  await forward(6);
+  await driver.locator('#step6 input[type="range"]').press('ArrowRight');
+  await forward(7);
+  await pick('[data-transition-v150] [data-v="neutral"]');
+  await forward(8);
+  await driver.locator('#currentBrand').selectOption({index:1});
+  const model=driver.locator('#currentModel');
+  await model.selectOption({index:1});
+  const name=await model.inputValue();
+  assert.ok(name.length);
+  await answer('current','good');
+  await forward(9);
+  await pick('#step9 .readyBox button');
+  await driver.locator('#results .report100Card h2').first().waitFor();
+  await driver.locator('#results .formCompare197').first().waitFor();
+  const names=await driver.locator('#results .report100Card h2').allTextContents();
+  assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
+  assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);
+  assert.deepEqual(errors,[]);
+  console.log('PASS journey',mobile?'mobile':'desktop','driver',names.length,names[0]);
+ }catch(e){
+  console.error('FAIL journey',mobile?'mobile':'desktop','driver',e.message.slice(0,340), (await driver.innerText({timeout:500}).catch(()=>'' )).slice(0,480),errors);
+  failures.push('driver');
+ }finally{await page.close()}
+}
 await browser.close();
 assert.deepEqual(failures,[]);
