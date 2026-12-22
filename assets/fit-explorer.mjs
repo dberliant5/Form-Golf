@@ -33,7 +33,7 @@ export function explorer(host,models){
    const worse=trade.find(([k,v])=>v.weight<leader.factors[k].weight);
    const comparison=m.i===0||!better&&!worse?"":`<b>Compared with ${escape(leader.model)}</b><p>${[better,worse].filter(Boolean).map(([k,v])=>escape(k)+" · "+escape(v.value)+" vs "+escape(leader.factors[k].value)).join("<br>")}</p>`;
    const open=opened.has(m.i),profile=keys.includes(key)?m.factors?.[key]?.value??"—":traits.slice(0,2).map(([k,v])=>k+" · "+v.value).join(" / ")||m.profile;
-   return `<tr><td>#${m.rank}</td><td><button type="button" data-row="${m.i}" aria-expanded="${open}">${escape(m.model)} ${open?"−":"+"}</button></td><td>${escape(profile)}</td></tr>
+   return `<tr><td>#${m.rank}</td><td><button type="button" data-row="${m.i}" aria-expanded="${open}">${escape(m.model)} ${open?"−":"+"}</button>${m.current?'<span class="owned">Your model</span>':""}</td><td>${escape(profile)}</td></tr>
    <tr class="fitStory" ${open?"":"hidden"}><td colspan="3">
    ${traits.length?`<div class="fitTraits">${traits.map(([k,v])=>`<span>${escape(k)} · ${escape(v.value)}</span>`).join("")}</div>`:""}
    <b>Why it could fit</b><p>${escape(m.why)}</p>

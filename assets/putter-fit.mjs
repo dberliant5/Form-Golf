@@ -26,7 +26,8 @@ export function putterGuide(a,allowed){
  const prior=catalog.find(row=>row[0]===a.baseline);
  const f=a.feedback||{};
  const followFeel=a.feel==="No preference"&&({"Too soft":"Firm / crisp","Too firm":"Soft","About right":prior?.[4]})[f.impact];
- const followHead=a.head==="No preference"&&f.keep==="Head shape"&&f.change!=="Head shape"&&prior?.[1];
+ const currentShape=f.shape&&f.shape!=="Not sure"?f.shape:prior?.[1];
+ const followHead=a.head==="No preference"&&f.keep==="Head shape"&&f.change!=="Head shape"&&currentShape;
  const followAim=a.aim==="Not sure"&&f.keep==="Alignment marks"&&f.change!=="Alignment marks"&&prior?.[3];
  const lineFirst=f.change==="Start line"||["Start line","Short putts"].includes(a.miss)||["Push","Pull","Both ways"].includes(a.start);
  const aimWeight=lineFirst?(a.evidence==="Gate or measured data"?4:3):2;
@@ -50,8 +51,10 @@ export function putterGuide(a,allowed){
    const why=detail+(matches.length?" It matches your preference for "+matches.join(" and ")+".":" Use it as a contrast to your current putter.");
    const risk=(misses.sort((x,y)=>y[0]-x[0])[0]?.[1]||"")+" "+caution;
    const drill=lineFirst?direction(a)+" Aim with "+aim.toLowerCase()+" and check the first foot of roll.":"Compare the "+feel.toLowerCase()+" response on long putts. "+(a.pace==="Usually short"?"Count short leaves.":a.pace==="Usually long"?"Count putts that run past your target.":"Measure the average leave.");
-   const delta=prior&&model!==a.baseline?[["shape",prior[1],head],["aim",prior[3],aim],["feel",prior[4],feel]].filter(([,old,next])=>old!==next).map(([label,old,next])=>label+" from "+old.toLowerCase()+" to "+next.toLowerCase()):[];
-   return {model,score,why,risk,drill:(delta.length?"Compared with "+a.baseline+", this changes "+delta.join(", ")+". ":"")+drill,url,factors};
+   const delta=prior&&model!==a.baseline?[["shape",currentShape,head],["aim",prior[3],aim],["feel",prior[4],feel]].filter(([,old,next])=>old!==next).map(([label,old,next])=>label+" from "+old.toLowerCase()+" to "+next.toLowerCase()):[];
+   if(!prior&&currentShape&&currentShape!==head)delta.push("shape from "+currentShape.toLowerCase()+" to "+head.toLowerCase());
+   const reference=a.baseline==="Other / not sure"?"your current putter":a.baseline;
+   return {model,score,why:model===a.baseline?detail+" Keep this head as your reference for start line and pace.":why,risk,drill:(delta.length?"Compared with "+reference+", this changes "+delta.join(", ")+". ":"")+drill,url,factors};
  }).sort((x,y)=>y.score-x.score||x.model.localeCompare(y.model));
  return {models,test,reason:direction(a)+(a.aim==="No alignment aid"?" Every option here has a marking. Compare a small mark with a plain head before buying.":"")+" Your main concern is “"+a.miss+"”. "+(lineFirst?"That makes alignment a priority. A push or pull alone cannot diagnose the right toe hang.":"Compare pace and stroke comfort first."),
  extra:(followFeel?"Your impact feedback gives "+followFeel.toLowerCase()+" faces a small preference. ":"")+(followHead||followAim?"We gave a small preference to the features you want to keep. ":"")+"Stroke · "+a.stroke+". Long putts · "+a.pace+". "+(a.evidence==="Gate or measured data"?"Repeat the same start-line test at the same length.":"Confirm your start line on a straight putt before relying on this ranking.")+" Shape and feel are estimates. Keep your putter if another head does not improve starts or pace."};

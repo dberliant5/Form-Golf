@@ -1,6 +1,6 @@
-import {none,other,equipmentList,prompt,feedback,clean,summary,plan} from "./current-equipment.mjs";
+import {compareCurrent,none,other,equipmentList,prompt,feedback,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames} from "./putter-fit.mjs";
-import {modes,eligibleBrands} from "./wedge-fit.mjs";
+import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
 function brandQuestion(q,a,pool){
  const selected=a.brands||[],mode=modes.findIndex(([v])=>v===a.brandMode);
@@ -24,7 +24,7 @@ export function mountCategory(host,id,saved){
    gloves:["FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
    apparel:["FootJoy Pro/SL","FootJoy HyperFlex","adidas Codechaos 25","adidas TOUR360"],
    fairway:["PING G440 MAX Fairway","PING G440 Hybrid","TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue"],
-   wedges:["Kirkland Signature Gen 3 Forged Wedge Set","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
+   wedges:[...wedgeNames,"TaylorMade MG5","Titleist Vokey SM11","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
  };
  const options=equipmentList(id,historicalEquipmentDB,names[id]);
  list.splice(id==="ball"?0:2,id==="ball"?1:0,{id:"baseline",q:prompt(id),opts:options});
@@ -38,7 +38,7 @@ export function mountCategory(host,id,saved){
  if(saved&&!answers.baseline)answers.baseline=options.find(x=>x===saved.currentBall||x.endsWith(" "+saved.currentBall))||other;
  if(!saved){
    const bag=formLoad()?.bag||{};
-   const entry=bag[({ball:"balls",putter:"putters"})[id]||id]||(id==="fairway"&&bag.hybrid);
+   const entry=id==="fairway"&&!bag.fairway?.model?bag.hybrid:bag[({ball:"balls",putter:"putters"})[id]||id];
    const name=entry?.brand+" "+entry?.model;
    if(options.includes(name))answers.baseline=name;
  }
@@ -54,13 +54,29 @@ export function mountCategory(host,id,saved){
   const known=!empty&&answers.baseline!==other;
   if(id==="ball")answers.currentBall=known?answers.baseline:"Other / not sure";
   const balls=id==="ball"?formBallDB.map(b=>({...b,score:formBallScore(b,answers)})).sort((a,b)=>b.score-a.score):[];
-  const {models,reason,test,extra}=guide(id,answers,balls,id==="ball"?{...formBallTarget(answers),weights:formBallWeights(answers)}:null);
+  const target=id==="ball"?{...formBallTarget(answers),weights:formBallWeights(answers)}:null;
+  let {models,reason,test,extra}=guide(id,answers,balls,target);
   const [lead,...others]=models;
+  if(empty)extra=extra.replace("Keep your putter if another head does not improve starts or pace.","Start with the head that gives you the most repeatable starts and pace.").replace("Measure your current wedge distances first.","Measure your shortest iron first.");
   const own=models.find(m=>m.model===answers.baseline);
+  let reference=own;
+  const maker=pool.find(b=>answers.baseline.startsWith(b+" "));
+  if(!own&&known&&maker){
+    const scope={...answers,brands:[maker],brandMode:modes[3][0]};
+    reference=guide(id,scope,balls,target).models.find(m=>m.model===answers.baseline);
+  }
+  if(id==="putter"&&!empty){
+    const shape=answers.feedback.shape;
+    if(shape&&shape!=="Not sure"){
+      reference={model:answers.baseline,factors:{...reference?.factors,Shape:{value:shape}}};
+    }
+  }
+  if(own)own.current=true;
   if(own)own.why="You already use this model. "+own.why.replace("You already play this ball. Keep it as the baseline. ","");
   const heading=empty?"Establish a baseline":known?answers.baseline:"Your current equipment";
   const advice=empty?"Use the first option as a reference and repeat the same test with each alternative.":plan(id,answers.feedback);
-  const verdict=own===lead?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model is in the table. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"";
+  const feedbackLine=empty?"":summary(answers.feedback);
+  const verdict=own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"";
   const trial=empty?test.replace(/, alternating with your current putter/,"").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
   if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
   const tied=lead.score!=null?others.filter(m=>m.score===lead.score):[];
@@ -91,11 +107,11 @@ export function mountCategory(host,id,saved){
     }
   }
   const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
-  return {models,lead:summary,html:`<div id="ironReviewPanel">
+  return {models,reference,lead:summary,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
-    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2><p>${verdict} ${advice}</p><p>${trial}</p></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div><p>${trial}</p></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Modeled ball traits. Sort by closeness to your targets.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
@@ -121,7 +137,7 @@ export function mountCategory(host,id,saved){
    const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">One last look before FORM builds your fit.</h1>
    <p class="lead">Tap Edit on any section if something looks wrong.</p>
    <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="baseline"?
-   `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Select the closest model or choose Other / not sure.</p>
+   `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
    <label>Current model<select id="baseline"><option value="">Select a model</option>${[none,other,...options.slice(0,-2)].map(v=>`<option ${v===answers.baseline?"selected":""}>${v}</option>`).join("")}</select></label>
    ${feedback(id,answers.feedback,!answers.baseline||answers.baseline===none)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
    `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
@@ -140,6 +156,7 @@ export function mountCategory(host,id,saved){
     };
     for(const el of root.querySelectorAll("[data-feedback]"))el.onchange=()=>{answers.feedback[el.dataset.feedback]=el.value};
    }
+   if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models);
    if(done)explorer(root.querySelector("[data-explorer]"),output.models);
    if(done)saveReport(root,id,title,answers,output.lead,!saved);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}

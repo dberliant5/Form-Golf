@@ -24,6 +24,7 @@ const catalog=[
   ["M","open versatile shallow","Compare different face angles around the green, especially if you take little turf."]]]
 ];
 export const wedgeBrands=catalog.map(([brand])=>brand);
+export const wedgeNames=catalog.flatMap(([brand,line,url,soles])=>soles.map(([sole])=>[brand,line,sole].join(" ")));
 export const modes=[
  ["All brands — recommended","Compare every available brand."],
  ["Only selected brands","Compare the brands you choose."],

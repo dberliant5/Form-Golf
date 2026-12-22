@@ -38,7 +38,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      if(id==='putter'||!mobile){
       await root.locator('[data-feedback="keep"]').selectOption({index:1});
       await root.locator('[data-feedback="change"]').selectOption({index:2});
-      if(id==='putter')await root.locator('[data-feedback="impact"]').selectOption({label:'Too firm'});
+      if(id==='putter'){
+       await root.locator('[data-feedback="shape"]').selectOption({label:mobile?'Blade':'Mid-mallet'});
+       await root.locator('[data-feedback="impact"]').selectOption({label:'Too firm'});
+      }
      }else assert.ok(await root.locator('#feedback').isHidden());
     }else if(i===1){
      if(!mobile){await root.locator('[data-mode="0"]').click();await click(next);continue}
@@ -63,7 +66,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   const story=await root.innerText();
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
   if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
-  if(id==='putter')assert.match(story,/softer response/);
+  if(id==='putter'){
+   assert.match(story,/softer response/);
+   const compare=root.locator('[data-reference] select');
+   const options=await compare.locator('option').allTextContents();
+   assert.ok(options.length>1&&!options.includes(baseline));
+   if(excluded)assert.ok(options.every(name=>!name.startsWith(excluded)));
+   await compare.selectOption({index:1});
+   assert.equal(await root.locator('.referenceTable tbody tr').count(),4);
+   assert.ok(story.includes(mobile?'outside this shortlist':'already a top match'));
+  }
   assert.ok(story.includes('Where it could fall short'));
   if(id==='irons')assert.ok(!story.includes('with your current club'));
   if(id==='putter')assert.match(story,mobile?/pull starts right/i:/push starts right/i);

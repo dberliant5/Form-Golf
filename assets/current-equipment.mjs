@@ -33,7 +33,7 @@ export function equipmentList(id,history,models){
 export function choices(id){
  const traits=topics[id][1];
  return {keep:[...traits,"Nothing in particular","Not sure"],change:[...traits,"Nothing — just comparing","Not sure"],
- ...(id==="putter"?{impact:["Too soft","About right","Too firm","Inconsistent","Not sure"]}:{})};
+ ...(id==="putter"?{shape:["Blade","Mid-mallet","Large mallet","Not sure"],impact:["Too soft","About right","Too firm","Inconsistent","Not sure"]}:{})};
 }
 export function clean(id,values={}){
  const result={};
@@ -41,12 +41,12 @@ export function clean(id,values={}){
  return result;
 }
 export function feedback(id,values={},hidden=false){
- const labels={keep:"What works best?",change:"What would you most like to improve?",impact:"How does your putter feel at impact?"};
+ const labels={shape:"What shape is your current putter?",keep:"What works best?",change:"What would you most like to improve?",impact:"How does your putter feel at impact?"};
  return '<div id="feedback" '+(hidden?"hidden":"")+'><p>Optional · Think about your usual rounds.</p>'+Object.entries(choices(id)).map(([key,opts])=>
  '<label>'+labels[key]+'<select data-feedback="'+key+'"><option value="">Choose if known</option>'+opts.map(v=>'<option '+(values[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join("")+'</div>';
 }
 export function summary(v={}){
- return [v.keep&&"Works well · "+v.keep,v.change&&"Improve · "+v.change,v.impact&&"Impact · "+v.impact].filter(Boolean).join(" / ");
+ return [v.shape&&"Current shape · "+v.shape,v.keep&&"Works well · "+v.keep,v.change&&"Improve · "+v.change,v.impact&&"Impact · "+v.impact].filter(Boolean).join(" / ");
 }
 export function plan(id,v={}){
  const index=topics[id][1].indexOf(v.change);
@@ -55,4 +55,44 @@ export function plan(id,v={}){
  const protect=good&&v.keep!==v.change?"Check that you keep what works for you today ("+v.keep.toLowerCase()+").":"";
  const feel=v.impact==="Too soft"?"Try a firmer response with the same ball.":v.impact==="Too firm"?"Try a softer response with the same ball.":v.impact==="About right"?"Keep the impact response you like as a reference.":v.impact==="Inconsistent"?"Check strike location before changing face material.":"";
  return [aim,protect,feel].filter(Boolean).join(" ");
+}
+
+// Compare only traits available on both sides. A reference is never a candidate.
+export function compareCurrent(host,reference,models){
+ if(!host||!reference)return;
+ const common=m=>Object.keys(reference.factors).filter(k=>reference.factors[k]?.value!=null&&m.factors?.[k]?.value!=null);
+ const alternatives=models.filter(m=>m.model!==reference.model&&common(m).length);
+ if(!alternatives.length)return;
+ const add=(parent,tag,label)=>{
+  const el=document.createElement(tag);
+  if(label!=null)el.textContent=label;
+  parent.append(el);
+  return el;
+ };
+ const label=add(host,"label","Compare with");
+ const picker=add(label,"select");
+ for(const m of alternatives)add(picker,"option",m.model);
+ const panel=add(host,"div");
+ panel.setAttribute("aria-live","polite");
+ function render(){
+  const next=alternatives[picker.selectedIndex];
+  panel.replaceChildren();
+  const table=add(panel,"table");
+  table.className="referenceTable";
+  const header=add(add(table,"thead"),"tr");
+  for(const title of ["Trait","Current","Challenger"])add(header,"th",title).scope="col";
+  const body=add(table,"tbody");
+  let differences=0;
+  for(const key of common(next)){
+   const row=add(body,"tr");
+   const from=reference.factors[key].value,to=next.factors[key].value;
+   add(row,"th",key).scope="row";
+   add(row,"td",from);
+   const cell=add(row,"td",to);
+   if(from!==to){cell.className="changed";differences++}
+  }
+  add(panel,"p",differences?"Highlighted traits differ. Test whether those differences help your game.":"These traits match. Use the test below to see whether a change is worthwhile.").className="fine";
+ }
+ picker.onchange=render;
+ render();
 }
