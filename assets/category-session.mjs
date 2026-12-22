@@ -93,7 +93,7 @@ export function mountCategory(host,id,saved){
     gloves:"Confirm fit and grip with the hand you selected.",
     apparel:"These choices cover shoes. Clothing guidance is based on fit and climate."
   })[id];
-  const summary=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
+  const savedTitle=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
   const titleLine=tied.length?tiedModels.length>2?tiedModels.length+" options to compare":tiedModels.join(" and "):lead.model;
   function tieBreak(){
     switch(id){
@@ -107,7 +107,7 @@ export function mountCategory(host,id,saved){
     }
   }
   const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
-  return {models,reference,lead:summary,html:`<div id="ironReviewPanel">
+  return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
