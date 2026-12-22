@@ -148,6 +148,7 @@ function init(){
       impact.rows.unshift(ev?.eligible?{model,zone:ev.zone,carry:ev.zoneCarry,center:ev.centerCarry,url:ev.sourceUrl}:{model});
     }
     results.formImpact=impact;
+    results.formFinalists=finalists;
     const cards=rows.map((row,i)=>{const pc=proCon(rows,i);
       const factors=categoryRows(row).filter(v=>Number.isFinite(v.x?.score)).map(v=>[v.meta.label,Math.round(v.x.score)]);
       const why=rankWhy(rows,i);

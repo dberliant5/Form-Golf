@@ -1,3 +1,4 @@
+import {comparePair} from "./fit-explorer.mjs";
 import {impactReport} from "./driver-impact-report.mjs";
 import {extras} from "./result-extras.mjs";
 import {mountTest} from "./club-test.mjs";
@@ -12,6 +13,10 @@ function sync(){
  host.dataset.clubTest="driver";
  const evidence=impactReport(report.formImpact);
  if(evidence)anchor.before(evidence);
+ if(report.formFinalists)comparePair(anchor,report.formFinalists.map(row=>({
+  model:row.model,factors:{"Fit score":{value:row.score.toFixed(1)+" / 100"},
+   ...Object.fromEntries(row.factors.map(([name,value])=>[name,{value:value+" / 100"}]))}
+ })));
  anchor.before(host);
  mountTest(host,"driver",current,names);
  const hub=document.createElement("button");

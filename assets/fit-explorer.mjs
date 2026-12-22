@@ -15,6 +15,7 @@ export function explorer(host,models,category){
  <p class="fine" role="status"></p>
  <table class="fitList"><thead><tr><th>Fit</th><th>Model</th><th>Profile</th></tr></thead><tbody></tbody></table>
  <button class="btn ghost" type="button" data-more></button>`;
+ comparePair(host,models);
  const select=host.querySelector('select'),search=host.querySelector('input'),body=host.querySelector("tbody"),more=host.querySelector("[data-more]");
  let all=false,opened=new Set([0]);
  function render(reset=false){
@@ -84,4 +85,61 @@ export function explorer(host,models,category){
  select.onchange=()=>{all=false;render(true)};
  render();
  extras.event(category,"results_view");
+}
+
+// Compare the same shortlist shown in the report. Never rank missing measurements.
+export function comparePair(anchor,models){
+ const rows=[...new Map(models.map(m=>[m.model,m])).values()];
+ if(rows.length<2)return;
+ const container=document.createElement("div");
+ container.dataset.pairCompare="";
+ anchor.before(container);
+ const root=container.attachShadow({mode:"open"});
+ root.innerHTML=`<style>
+ :host{display:block;margin:18px 0;font:15px/1.45 system-ui;color:#223f34;min-width:0}
+ *{box-sizing:border-box}details{border:1px solid #cbd8ce;padding:0 15px}
+ summary{font:23px/1.25 Georgia,serif;padding:15px 0;cursor:pointer}
+ .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+ label{font-weight:600;font-size:14px;min-width:0}
+ select{display:block;margin-top:5px;font:16px system-ui;color:inherit;width:100%;height:46px;background:white;border:1px solid #a5b7ac;border-radius:5px;text-overflow:ellipsis}
+ table{width:100%;table-layout:fixed;text-align:left;border-collapse:collapse;font-size:14px;overflow-wrap:anywhere}
+ th,td{padding:10px 5px;border-bottom:1px solid #d6ded9;vertical-align:top}thead{background:#244639;color:white}
+ th:first-child{width:29%}tbody tr.different{background:#eff5ef}
+ p{margin:12px 0}small{display:block;margin:14px 0 18px}input{width:18px;height:18px;vertical-align:middle;accent-color:#244639}
+ </style><details><summary>Compare two models</summary>
+ <div class="pair"><label>First model<select></select></label><label>Second model<select></select></label></div>
+ <p><label><input type="checkbox"> Show differences only</label></p>
+ <div aria-live="polite"></div><small>Shading marks differences, not a winner. A dash means FORM has no comparable value.</small></details>`;
+ const [a,b]=root.querySelectorAll("select"),only=root.querySelector("input"),panel=root.querySelector("[aria-live]");
+ function options(select,skip){
+   const old=select.value;
+   select.replaceChildren(...rows.filter(m=>m.model!==skip).map(m=>new Option(m.model,m.model)));
+   if([...select.options].some(o=>o.value===old))select.value=old;
+ }
+ function render(){
+   const [l,r]=[a,b].map(el=>rows.find(m=>m.model===el.value));
+   const table=document.createElement("table");
+   function cell(row,tag,text,scope){
+     const el=document.createElement(tag);el.textContent=text;
+     if(scope)el.scope=scope;
+     row.append(el);
+   }
+   const head=table.createTHead().insertRow();
+   for(const title of ["Trait",l.model,r.model])cell(head,"th",title,"col");
+   const body=table.createTBody();
+   for(const k of new Set([...Object.keys(l.factors||{}),...Object.keys(r.factors||{})])){
+     const x=l.factors?.[k]?.value,y=r.factors?.[k]?.value;
+     const diff=x!=null&&y!=null&&String(x)!==String(y);
+     if(only.checked&&!diff)continue;
+     const row=body.insertRow();
+     if(diff)row.className="different";
+     cell(row,"th",k,"row");cell(row,"td",x??"—");cell(row,"td",y??"—");
+   }
+   if(body.rows.length)panel.replaceChildren(table);
+   else panel.textContent=only.checked?"No differences in the traits available for both models.":"No traits available for this pair.";
+ }
+ options(a);options(b,a.value);
+ a.onchange=()=>{options(b,a.value);render()};
+ b.onchange=only.onchange=render;
+ render();
 }

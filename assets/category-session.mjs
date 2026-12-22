@@ -238,13 +238,15 @@ export function mountCategory(host,id,saved){
     };
     if(id!=="putter")bindFeedback(root,answers.feedback);
    }
-   if(done&&["wedges","putter"].includes(id)){
+   if(done&&["wedges","putter","fairway","ball"].includes(id)){
      const host=document.createElement("div");
      host.dataset.clubTest=id;
      root.querySelector(".currentIron").after(host);
      const names=output.models.map(m=>m.model);
-     const reference=answers.baseline===none?names[0]:answers.baseline===other?"My current club":answers.baseline;
-     const goal=id==="putter"?(["Speed control","Long putts"].includes(answers.miss)?1:0):answers.shots==="Bunkers"?1:answers.shots==="Full swings"?2:0;
+     const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):answers.baseline;
+     const goal=id==="ball"?({"Driver distance":3,"Iron consistency":1,"Approach stopping power":1,"Greenside control":2})[answers.priority]??0:
+       id==="fairway"?(answers.role==="Hold more greens"?1:answers.lie==="Tee"?2:0):
+       id==="putter"?(["Speed control","Long putts"].includes(answers.miss)?1:answers.miss==="Short putts"?2:0):answers.shots==="Bunkers"?1:answers.shots==="Full swings"?2:0;
      mountTest(host,id,reference,names,goal);
    }
    if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models);

@@ -9,6 +9,21 @@ assert.match(decide(best,{score:84,exact:true}).text,/leads .*4\.0 fit points/);
 assert.match(decide(best,{score:80,exact:true}).text,/tie on modeled fit/);
 assert.match(decide(best,{score:83,exact:false}).text,/estimate/);
 assert.match(decide(best,{score:null}).text,/enough product evidence/);
+async function checkPair(root){
+ const panel=root.locator('[data-pair-compare]');
+ const toggle=panel.locator('summary');
+ await toggle.click();
+ const a=panel.locator('select').first(),b=panel.locator('select').last();
+ assert.notEqual(await a.inputValue(),await b.inputValue());
+ assert.ok(await panel.locator('tbody tr').count());
+ await a.selectOption({index:1});
+ assert.notEqual(await a.inputValue(),await b.inputValue());
+ assert.equal(await panel.locator('thead th').nth(1).textContent(),await a.inputValue());
+ await panel.locator('input').check();
+ assert.equal(await panel.locator('tbody tr:not(.different)').count(),0);
+ assert.ok(await panel.evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.defaultView.innerWidth+2),'pair table overflow');
+ await toggle.click();
+}
 const browser=await chromium.launch();
 const failures=[];
 for(const mobile of [true,false])for(const id of ['irons','putter','wedges','ball','fairway','bags','apparel','gloves']){
@@ -136,7 +151,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   const rows=table.locator('[data-row]');
   await rows.first().waitFor();
   const card=root.locator('[data-club-test]');
-  const trial=['irons','wedges','putter'].includes(id);
+  if(await rows.count()>1)await checkPair(root);
+  else assert.equal(await root.locator('[data-pair-compare]').count(),0);
+  const trial=['irons','wedges','putter','ball','fairway'].includes(id);
   if(trial){
    await card.locator('summary').click();
    await card.locator('#left').fill('11');
@@ -145,7 +162,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await card.locator('#left').fill('7');
    assert.match(await card.locator('output').innerText(),/One shot/);
    await card.locator('button').click();
-   assert.match(await card.locator('small').first().innerText(),/Saved on this browser/);
+   assert.match(await card.locator('small[role=status]').innerText(),/Saved on this browser/);
    const target=card.locator('#target');
    const previous=await target.inputValue();
    await target.selectOption({index:previous===(await target.locator('option').first().textContent())?1:0});
@@ -346,6 +363,7 @@ for(const mobile of [true,false]){
    assert.ok(await driver.locator('.formCompare197Row').count()>5);
    await moreDrivers.click();
   }
+  await checkPair(driver.locator('#results'));
   const impact=driver.locator('[data-impact-report]');
   await pick('#results [data-impact-report] summary');
   const impactText=await impact.textContent();
@@ -381,6 +399,7 @@ for(const mobile of [true,false]){
   assert.equal(rendered[3],null);
   await pick('#results [data-driver-fits]');
   await pick('[data-view-driver]');
+  await checkPair(page.locator('#page-guide #ironRoot'));
   await pick('#page-guide [data-impact-report] summary');
   assert.equal(await page.locator('#page-guide [data-impact-report]').textContent(),impactText);
   await page.locator('#page-guide #ironRoot').getByRole('button',{name:'My Fits →',exact:true}).click();

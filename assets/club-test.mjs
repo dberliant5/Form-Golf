@@ -1,5 +1,7 @@
 // Observations belong to the player. Do not feed a ten-shot sample into model scores.
 const goals={
+ fairway:["Carry into the gap between your neighboring clubs","Finish on the green from your usual approach lie","Keep the tee shot inside a fairway-width target"],
+ ball:["Finish inside a fairway-width target","Finish on the green with the same approach club","Finish a chip inside a chosen circle","Carry past a chosen landmark and stay in play"],
  driver:["Finish inside a fairway-width target","Carry past a chosen landmark and stay in play"],
  irons:["Land inside a target window with a 7-iron","Finish on the green after rollout"],
  wedges:["Finish inside a chosen circle from grass","Escape the bunker onto the green","Carry into a chosen landing zone"],
@@ -41,8 +43,8 @@ export function mountTest(host,id,current,models,preferred=0){
  button{cursor:pointer;background:#284e3e;color:white;font-weight:600}button:disabled{opacity:.55;cursor:default}
  .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
  .scores label{min-width:0}small{display:block;margin-top:10px}output{display:block;font-weight:600;margin:12px 0}
- </style><details><summary>Test two clubs side by side</summary>
- <p>Choose one goal. Alternate clubs for ten shots each using the same ball and conditions. Count every attempt, including misses.</p>
+ </style><details><summary>Test two ${id==="ball"?"balls":"clubs"} side by side</summary>
+ <p>Choose one goal.  ${id==="ball"?"Alternate balls for ten shots each with the same club, lie and target.":"Alternate clubs for ten shots each using the same ball and conditions."} Count every attempt, including misses.</p>
  <label>Reference<select id="reference"></select></label>
  <label>Challenger<select id="challenger"></select></label>
  <label>Count a success when you<select id="target"></select></label>
@@ -56,9 +58,9 @@ export function mountTest(host,id,current,models,preferred=0){
  <output aria-live="polite"></output><button type="button" disabled>Save this test</button><small role="status"></small>
  <small>Saved in this browser only. Your test stays separate from FORM’s rankings.</small></details>`;
  const el=s=>root.querySelector(s);
- const ref=el("#reference"),chall=el("#challenger"),goal=el("#target"),left=el("#left"),right=el("#right"),save=el("button"),status=el("small");
+ const ref=el("#reference"),chall=el("#challenger"),goal=el("#target"),left=el("#left"),right=el("#right"),save=el("button"),status=el("small[role=status]");
  const fill=(select,values)=>select.replaceChildren(...values.map(v=>new Option(v,v)));
- fill(ref,[...new Set([current||"My current club",...choices])]);
+ fill(ref,[...new Set([current||(id==="ball"?"My current ball":"My current club"),...choices])]);
  fill(goal,goals[id]);goal.selectedIndex=goals[id][preferred]?preferred:0;
  const round=el("#round"),history=el("#history"),repeat=el("#repeat");
  let saved=null;
@@ -91,7 +93,7 @@ export function mountTest(host,id,current,models,preferred=0){
  round.onchange=selectRound;
  function pair(){
   fill(chall,choices.filter(x=>x!==ref.value));
-  if(!chall.length)fill(chall,["Another demo club"]);
+  if(!chall.length)fill(chall,[id==="ball"?"Another ball":"Another demo club"]);
   restore();
  }
  ref.onchange=pair;chall.onchange=goal.onchange=restore;
