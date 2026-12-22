@@ -172,7 +172,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await click('My Fits →');
   if(mobile){
    await page.reload({waitUntil:'networkidle'});
-   await page.locator('#page-home [data-page-nav="resultsHub"]').click();
+   assert.ok(await page.locator('#page-resultsHub').isVisible(),'reload should restore My Fits');
+   assert.equal(new URL(page.url()).hash,'#resultsHub');
+   if(id==='irons'){
+    await page.reload({waitUntil:'networkidle'});
+    assert.ok(await page.locator('#page-resultsHub').isVisible(),'second reload lost My Fits');
+   }
   }
   await page.getByRole('button',{name:'View fit',exact:true}).click();
   await rows.first().waitFor();

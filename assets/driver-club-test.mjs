@@ -11,6 +11,13 @@ function sync(){
  host.dataset.clubTest="driver";
  anchor.before(host);
  mountTest(host,"driver",current,names);
+ const hub=document.createElement("button");
+ hub.type="button";
+ hub.className="ghostBtn";
+ hub.dataset.driverFits="";
+ hub.textContent="My Fits →";
+ hub.onclick=()=>showPage("resultsHub");
+ anchor.before(hub);
  if(extras.hasOffers)for(const card of anchor.querySelectorAll(".report100Card")){
   extras.attach(card,"driver",card.querySelector("h2")?.textContent.trim());
  }

@@ -76,8 +76,10 @@ try {
   if(!saved?.driverReportV1?.finalists?.length)throw Error('Missing saved Driver shortlist');
   const actualNames=await page.locator('#results .report100Card h2').allTextContents();
   if(JSON.stringify(saved.driverReportV1.finalists.map(x=>x.model))!==JSON.stringify(actualNames.map(x=>x.trim())))throw Error('Saved driver order differs from results');
+  await page.locator('#results [data-driver-fits]').click({timeout:6000});
+  await page.locator('[data-view-driver]').waitFor({timeout:6000});
   await page.reload({waitUntil:'networkidle'});
-  await page.locator('#page-home [data-page-nav="resultsHub"]').click();
+  if(new URL(page.url()).hash!=='#resultsHub')throw Error('Driver reload lost My Fits');
   await page.locator('[data-view-driver]').click({timeout:6000});
   const savedRoot=page.locator('#page-guide #ironRoot:visible');
   await savedRoot.locator('h1').waitFor({timeout:6000});
