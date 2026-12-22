@@ -204,3 +204,10 @@ assert.equal(sample("apparel",{shoe:"Walking comfort",climate:"Hot / humid",widt
 
 assert.deepEqual(sample("putter",{handedness:"Left-handed",brands:["Cleveland"],brandMode:modes[3][0]}).map(m=>m.model).sort(),["Cleveland HB SOFT 2 #1","Cleveland HB SOFT 2 #11"]);
 assert.equal(sample("putter",{brands:["Scotty Cameron"],brandMode:modes[3][0]}).length,2);
+
+const dualGoal=plan("putter",{keep:"Start line",change:"Pace on long putts"});
+assert.match(dualGoal,/25 feet/);
+assert.match(dualGoal,/gate on ten straight/);
+assert.match(dualGoal,/without giving up start line/);
+assert.match(plan("wedges",{keep:"Bunker play",change:"Bunker play"}),/You also like/);
+assert.equal(plan("ball",{change:"Not sure",keep:"Not sure"}),"");

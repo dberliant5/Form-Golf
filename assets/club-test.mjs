@@ -13,6 +13,20 @@ export function outcome(a,b){
  if(!gap)return score+"Even in this round. There’s no advantage here to justify a switch.";
  return score+(a>b?"Your reference":"The challenger")+" finished ahead by "+gap+". "+(gap===1?"One shot separates them. Repeat before deciding.":"Repeat on another day and check your other priorities before switching.");
 }
+// Retain the existing a/b/date fields for reports saved before repeat tests.
+const valid=r=>!!r&&!!outcome(r.a,r.b);
+export function comparison(record){
+ if(!valid(record)||!valid(record.previous))return "";
+ const {previous:p,a,b}=record;
+ const first=p.b-p.a,last=b-a;
+ const results="Previous round "+p.a+" vs "+p.b+". Latest round "+a+" vs "+b+". ";
+ if(first===0&&last===0)return results+"Two ties. Keep the reference unless another goal gives you a reason to switch.";
+ if(first*last<=0)return results+"No consistent winner. Keep the reference for now and repeat under similar conditions.";
+ const lead=last>0?"The challenger":"The reference";
+ if(Math.min(Math.abs(first),Math.abs(last))===1)
+  return results+lead+" led twice, with just one shot separating them in at least one round. Test again before deciding.";
+ return results+(last>0?"The challenger led both rounds on this goal. Consider switching only if it also preserves what you like about your current setup.":"The reference led both rounds on this goal. Keep it unless a different priority matters more.");
+}
 export function mountTest(host,id,current,models,preferred=0){
  if(!host||host.shadowRoot||!goals[id])return;
  const choices=[...new Set(models.filter(Boolean))];
@@ -32,6 +46,11 @@ export function mountTest(host,id,current,models,preferred=0){
  <label>Reference<select id="reference"></select></label>
  <label>Challenger<select id="challenger"></select></label>
  <label>Count a success when you<select id="target"></select></label>
+ <div id="history" hidden>
+ <p id="repeat" aria-live="polite"></p>
+ <label>Test round<select id="round"><option value="edit">Review or correct latest</option><option value="new">Start another round</option></select></label>
+ <small style="margin-bottom:10px">This browser keeps the last two rounds for these clubs and goal. Use the same setup and target each time.</small>
+ </div>
  <div class="scores"><label>Reference / 10<input id="left" type="number" inputmode="numeric" min="0" max="10" step="1"></label>
  <label>Challenger / 10<input id="right" type="number" inputmode="numeric" min="0" max="10" step="1"></label></div>
  <output aria-live="polite"></output><button type="button" disabled>Save this test</button><small role="status"></small>
@@ -41,6 +60,8 @@ export function mountTest(host,id,current,models,preferred=0){
  const fill=(select,values)=>select.replaceChildren(...values.map(v=>new Option(v,v)));
  fill(ref,[...new Set([current||"My current club",...choices])]);
  fill(goal,goals[id]);goal.selectedIndex=goals[id][preferred]?preferred:0;
+ const round=el("#round"),history=el("#history"),repeat=el("#repeat");
+ let saved=null;
  const key=()=>keyFor(id,ref.value,chall.value,goal.value);
  function calculate(){
   const line=outcome(left.valueAsNumber,right.valueAsNumber);
@@ -48,15 +69,26 @@ export function mountTest(host,id,current,models,preferred=0){
   el("output").textContent=line||([left,right].some(x=>x.validity.badInput||!x.validity.valid)?"Use whole numbers from 0 to 10.":"");
   status.textContent="";
  }
+ function selectRound(){
+  const editing=saved&&round.value==="edit";
+  left.value=editing?saved.a:"";
+  right.value=editing?saved.b:"";
+  save.textContent=editing?"Save correction":saved?"Save new round":"Save this test";
+  calculate();
+  if(editing)status.textContent="Last saved test for this pairing and goal.";
+ }
  function restore(){
-  left.value=right.value="";
+  saved=null;
   try{
    const old=formLoad().clubTests?.[key()];
-   if(old&&outcome(old.a,old.b)){left.value=old.a;right.value=old.b}
+   if(valid(old))saved=old;
   }catch{}
-  calculate();
-  if(!save.disabled)status.textContent="Last saved test for this pairing and goal.";
+  history.hidden=!saved;
+  round.value="edit";
+  repeat.textContent=comparison(saved)||(saved?"Last saved round · "+saved.a+" vs "+saved.b+". Start another round to see if the result holds up.":"");
+  selectRound();
  }
+ round.onchange=selectRound;
  function pair(){
   fill(chall,choices.filter(x=>x!==ref.value));
   if(!chall.length)fill(chall,["Another demo club"]);
@@ -68,8 +100,18 @@ export function mountTest(host,id,current,models,preferred=0){
   if(save.disabled)return;
   try{
    const data=formLoad();data.clubTests??={};
-   data.clubTests[key()]={a:left.valueAsNumber,b:right.valueAsNumber,date:new Date().toISOString()};
-   formSave(data);status.textContent="Saved on this browser. Saving again replaces this pair’s last result for this goal.";
+   const latest=data.clubTests[key()];
+   if((valid(latest)?JSON.stringify(latest):null)!==(saved?JSON.stringify(saved):null)){
+    status.textContent="This result changed in another tab. Reopen the pairing to review it before saving.";
+    return;
+   }
+   const prior=round.value==="new"?saved:saved?.previous;
+   const record={a:left.valueAsNumber,b:right.valueAsNumber,date:new Date().toISOString()};
+   if(valid(prior))record.previous={a:prior.a,b:prior.b,date:prior.date};
+   data.clubTests[key()]=record;
+   formSave(data);
+   restore();
+   status.textContent="Saved on this browser.";
   }catch{status.textContent="Couldn’t save. Keep this page open to retain your counts."}
  };
  pair();

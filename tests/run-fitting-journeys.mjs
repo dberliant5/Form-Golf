@@ -80,6 +80,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await card.locator('#left').inputValue(),'');
    await target.selectOption(previous);
    assert.equal(await card.locator('#left').inputValue(),'7');
+   await card.locator('#round').selectOption('new');
+   assert.equal(await card.locator('#left').inputValue(),'');
+   assert.ok(await card.locator('button').isDisabled());
+   await card.locator('#left').fill('9');
+   await card.locator('#right').fill('8');
+   await card.locator('button').click();
+   assert.match(await card.locator('#repeat').innerText(),/No consistent winner/);
+   await card.locator('#left').fill('6');
+   await card.locator('button').click();
+   assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*challenger led twice/);
   }
   const story=await root.innerText();
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
@@ -117,6 +127,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(trial){
    await card.locator('summary').click();
    assert.equal(await card.locator('#right').inputValue(),'8');
+   assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*Latest round 6 vs 8/);
   }
   if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
   assert.deepEqual(errors,[]);
