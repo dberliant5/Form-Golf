@@ -1,3 +1,4 @@
+import {bags,shoes} from "./gear-catalog.mjs";
 import {compareCurrent,none,other,equipmentList,prompt,feedback,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
@@ -20,9 +21,9 @@ export function mountCategory(host,id,saved){
  const list=questions(id,fitSchemas);
  const names={
    putter:putterNames,ball:formBallDB.map(b=>b.name),
-   bags:["PING Hoofer Lite","PING Pioneer","Titleist Players 4","Titleist Cart 14"],
+   bags:bags.map(row=>row[0]),
    gloves:["FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
-   apparel:["FootJoy Pro/SL","FootJoy HyperFlex","adidas Codechaos 25","adidas TOUR360"],
+   apparel:[...shoes.map(row=>row[0]),"adidas TOUR360"],
    fairway:["PING G440 MAX Fairway","PING G440 Hybrid","TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue"],
    wedges:[...wedgeNames,"TaylorMade MG5","Titleist Vokey SM11","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
  };
@@ -89,16 +90,16 @@ export function mountCategory(host,id,saved){
     ball:answers.priority==="Feel"&&answers.feel==="No preference"?"You ranked feel first but left it open. Choose a firmness to include feel in the ranking.":"Ball traits are estimates. Test with your own swing before switching.",
     wedges:answers.loft==="Not sure"?"Confirm your pitching wedge loft before choosing gaps.":"Check carry gaps and available lofts before choosing your set.",
     fairway:answers.gap==="Not sure"?"Measure the two clubs either side of the gap first.":"Use actual carry distances to choose loft.",
-    bags:answers.divider==="6–8 way"?"No bag here has your preferred divider layout. Compare the alternatives before switching.":"Compare loaded weight and access with your own bag.",
+    bags:"Weights and pocket counts reflect the linked versions. Compare the bags fully loaded.",
     gloves:"Confirm fit and grip with the hand you selected.",
-    apparel:"These choices cover shoes. Clothing guidance is based on fit and climate."
+    apparel:"These are men’s shoe references. Sole type is a starting point. Fit and comfort need an in-person check."
   })[id];
   const savedTitle=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
   const titleLine=tied.length?tiedModels.length>2?tiedModels.length+" options to compare":tiedModels.join(" and "):lead.model;
   function tieBreak(){
     switch(id){
-     case "bags":return lead.factors.Use.value==="Carry"?"Both are carry bags with shared dividers. Load the same clubs in each and compare strap pressure and how easily your grips slide past one another.":"Both are cart bags with individual slots. Strap each to your cart and check pocket access and clearance for your largest grip.";
-     case "apparel":return lead.factors.Focus.value==="Walking"?"Both are spikeless walking options. Try them in the same socks and compare heel lift on a slope and pressure after walking.":"Both are stability options. Compare heel hold and traction through a full turn, then walk on a hard path to check comfort.";
+     case "bags":return "Pack the same clubs and layers in both bags. Compare how easily your grips slide past one another and whether you can reach your gear.";
+     case "apparel":return "Try both in the same socks. Compare heel lift on a slope, traction through a turn and pressure after walking.";
      case "fairway":return lead.profile===tied[0].profile?"Both match the same club shape. Test similar lofts from your usual lie and compare the carry of your less centered strikes.":"Compare the wood and hybrid at similar lofts. Check which fills your gap more often from your usual lie.";
      case "gloves":return "Try both with the same grip. Check fingertip space, palm bunching and wear after practice.";
      case "ball":return "The overall ratings are level. Alternate these balls on the same shots and compare "+answers.priority.toLowerCase()+" first.";

@@ -180,3 +180,19 @@ assert.equal(putt('Too firm',{feel:'Firm / crisp'})[0].factors.Feel.value,'Firm 
 assert.deepEqual(putt('Not sure').map(m=>m.score),putt('Not sure',{baseline:none}).map(m=>m.score));
 assert.deepEqual(clean('putter',{keep:'<invalid>',impact:'Too soft'}),{impact:'Too soft'});
 assert.match(plan('putter',{change:'Pace on long putts'}),/25 feet/);
+
+for(const id of ["bags","apparel"]){
+ const all=sample(id,{});
+ assert.equal(all.length,8);
+ assert.equal(pools[id].length,5);
+ assert.ok(all.every(m=>m.url.startsWith('https://')&&m.risk&&m.why&&m.drill));
+ for(const b of pools[id]){
+  const scoped=sample(id,{brandMode:modes[3][0],brands:[b]});
+  assert.ok(scoped.every(m=>m.model.startsWith(b+" ")));
+ }
+}
+assert.equal(sample("bags",{mode:"Mix of all three",divider:"6–8 way",weight:"Not important",rain:"Rarely"})[0].model,"OGIO Woodē Hybrid");
+assert.equal(sample("bags",{mode:"Riding cart",divider:"14 way",rain:"Often"})[0].model,"Sun Mountain H2NO C-130");
+assert.equal(sample("bags",{mode:"Carry",rain:"Rarely",weight:"Critical"})[0].model,"TaylorMade FlexTech SuperLite");
+assert.equal(sample("apparel",{shoe:"Traction",width:"Forefoot"})[0].model,"Nike Victory Tour 4 Wide");
+assert.equal(sample("apparel",{shoe:"Walking comfort",climate:"Hot / humid",width:"No trouble"})[0].model,"ECCO BIOM C4");
