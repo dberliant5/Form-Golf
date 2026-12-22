@@ -88,11 +88,12 @@ function baseGuide(id,a,balls,allowed,target){
  case 'wedges':{
   models=wedgePicks(a).map(m=>{
     const fixed=m.brand==="Kirkland",tags=m.traits;
-    const turf=tags.includes("soft")?"Soft":tags.includes("firm")?"Firm":"Mixed";
-    const role=tags.includes("sand")?"Bunkers":tags.includes("open")?"Open face":tags.includes("full")?"Full shots":"Around greens";
-    return {...m,factors:{Turf:{value:turf,weight:a.conditions.startsWith(turf)?2:turf==="Mixed"?1:0},Shots:{value:role,weight:tags.includes(({"Full swings":"full","Open-face shots":"open","Bunkers":"sand","Standard pitches":"standard","All-around versatility":"versatile"})[a.shots])?1:0}},
+    const turf=m.factors.Turf.value;
+    const focus=a.shots==="Bunkers"?(a.bunker==="Firm / shallow sand"?"firm sand":a.bunker==="Soft / fluffy"?"soft sand":"a bunker like yours"):a.shots.toLowerCase();
+    return {...m,
+     why:m.why+(m.factors.Shots.weight===0?" This option has no specific match for "+focus+". Test that shot before changing wedges.":""),
      risk:fixed?"The set locks you into four-degree steps after 52°. Check for duplicates in your bag.":turf==="Soft"?"Extra sole support can raise the leading edge on firm ground.":turf==="Firm"?"A firmer-lie sole can dig in soft sand or on steep swings.":"A general-purpose sole may give up help on your most extreme lies.",
-     drill:"Compare the same shot with your current wedge on "+a.conditions.toLowerCase()+" turf. Repeat from your usual bunker conditions."};
+     drill:a.shots==="Bunkers"?"Alternate with your current wedge from "+focus+". Count first attempts that clear the lip and stay on the green.":"Compare "+focus+" with your current wedge from the same lie. Check both carry and rollout."};
   });
   reason=`${a.delivery==="Not sure"?"Since your delivery is uncertain, start with the turf you play.":"Your delivery is "+a.delivery.toLowerCase()+"."} Your usual turf is ${a.conditions.toLowerCase()}. Start with ${a.shots.toLowerCase()} and repeat the shot from a tight lie.`;
   test=`Hit five shots from grass, then five from sand like your usual bunkers (${a.bunker.toLowerCase()}). Compare heavy strikes and thin shots at the same loft where possible.`;

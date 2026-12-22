@@ -200,6 +200,14 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await card.locator('#right').fill('8');
    assert.ok(await card.locator('button').isDisabled());
    await card.locator('#left').fill('7');
+   const goalPicker=card.locator('#target');
+   const initialGoal=await goalPicker.inputValue();
+   await goalPicker.selectOption({index:initialGoal===(await goalPicker.locator('option').first().textContent())?1:0});
+   assert.equal(await card.locator('#right').inputValue(),'');
+   await goalPicker.selectOption(initialGoal);
+   assert.equal(await card.locator('#left').inputValue(),'7');
+   assert.equal(await card.locator('#right').inputValue(),'8');
+   assert.match(await card.locator('small[role=status]').innerText(),/Unsaved/);
    assert.match(await card.locator('output').innerText(),/One shot/);
    await card.locator('button').click();
    assert.match(await card.locator('small[role=status]').innerText(),/Saved on this browser/);
@@ -213,6 +221,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await card.locator('#left').inputValue(),'');
    assert.ok(await card.locator('button').isDisabled());
    await card.locator('#left').fill('9');
+   await card.locator('#round').selectOption('edit');
+   assert.equal(await card.locator('#left').inputValue(),'7');
+   await card.locator('#round').selectOption('new');
+   assert.equal(await card.locator('#left').inputValue(),'9');
+   assert.equal(await card.locator('#right').inputValue(),'');
    await card.locator('#right').fill('8');
    await card.locator('button').click();
    assert.match(await card.locator('#repeat').innerText(),/No consistent winner/);

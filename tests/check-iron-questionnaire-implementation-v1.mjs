@@ -102,7 +102,7 @@ for(let mask=0;mask<2**wedgeBrands.length;mask++){
   if(!expected.length){assert.throws(()=>wedgePicks(a));continue}
   const picks=guide("wedges",a).models;
   assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
-  assert.equal(new Set(picks.map(x=>x.model)).size,expected.length===1&&expected[0]!=="Kirkland"?3:expected.length);
+  assert.equal(new Set(picks.map(x=>x.model)).size,expected.length===1?({Titleist:5,Kirkland:1}[expected[0]]??3):expected.length);
  }
 }
 assert.notEqual(wedgePicks(defaults)[0].model,wedgePicks({...defaults,shots:"Bunkers",bunker:"Soft / fluffy"})[0].model);
@@ -111,7 +111,17 @@ for(const [sole,specs] of [["S",["12°","10°"]],["W",["14°","50°","60°"]],["
  const row=pingSoles.find(m=>m.model==="PING s259 "+sole);
  assert.ok(row.url.endsWith("/s259-wedge")&&specs.every(spec=>row.why.includes(spec)));
 }
-console.log("PASS wedge scope combinations");
+const sandProfile={...defaults,shots:"Bunkers",delivery:"Not sure",conditions:"Mixed",brands:["Titleist"],brandMode:modes[3][0]};
+for(const [bunker,sole] of [["Firm / shallow sand","06 K"],["Soft / fluffy","12 K"]]){
+ const rows=guide("wedges",{...sandProfile,bunker}).models;
+ assert.equal(rows[0].model,"Titleist Vokey SM11 "+sole);
+ assert.deepEqual(rows.filter(m=>m.factors.Shots.weight===2),[rows[0]]);
+ assert.ok(rows.every(m=>m.factors.Delivery.weight===null));
+ assert.match(rows[0].why,/58° and 60°/);
+}
+const firm=guide("wedges",{...sandProfile,brandMode:modes[0][0],bunker:"Firm / shallow sand"}).models;
+for(const row of firm)assert.equal(row.factors.Shots.weight===2,row.traits.includes("tight"));
+console.log("PASS wedge scope combinations and sand-specific comparisons");
 const kirk=guide("wedges",{...defaults,brandMode:modes[3][0],brands:["Kirkland"]});
 assert.equal(kirk.models.length,1);
 assert.match(kirk.models[0].why,/52°.*56°.*60°.*exceeds 8°/);

@@ -63,6 +63,10 @@ export function mountTest(host,id,current,models,preferred=0){
  fill(ref,[...new Set([current||(id==="ball"?"My current ball":"My current club"),...choices])]);
  fill(goal,goals[id]);goal.selectedIndex=goals[id][preferred]?preferred:0;
  const round=el("#round"),history=el("#history"),repeat=el("#repeat");
+ // Drafts live only in this open report. Include the saved revision so
+ // a correction cannot silently apply to a newer round from another tab.
+ const drafts=new Map();
+ const draftKey=()=>JSON.stringify([key(),round.value,saved]);
  let saved=null;
  const key=()=>keyFor(id,ref.value,chall.value,goal.value);
  function calculate(){
@@ -77,7 +81,12 @@ export function mountTest(host,id,current,models,preferred=0){
   right.value=editing?saved.b:"";
   save.textContent=editing?"Save correction":saved?"Save new round":"Save this test";
   calculate();
-  if(editing)status.textContent="Last saved test for this pairing and goal.";
+  const draft=drafts.get(draftKey());
+  if(draft){
+   [left.value,right.value]=draft;
+   calculate();
+   status.textContent="Unsaved counts restored for this round.";
+  }else if(editing)status.textContent="Last saved test for this pairing and goal.";
  }
  function restore(){
   saved=null;
@@ -97,7 +106,16 @@ export function mountTest(host,id,current,models,preferred=0){
   restore();
  }
  ref.onchange=pair;chall.onchange=goal.onchange=restore;
- left.oninput=right.oninput=calculate;
+ left.oninput=right.oninput=()=>{
+  calculate();
+  const edit=saved&&round.value==="edit";
+  if(edit?left.value===String(saved.a)&&right.value===String(saved.b):!left.value&&!right.value){
+   drafts.delete(draftKey());
+  }else{
+   drafts.set(draftKey(),[left.value,right.value]);
+   status.textContent="Unsaved counts stay here while this report is open.";
+  }
+ };
  save.onclick=()=>{
   if(save.disabled)return;
   try{
@@ -112,6 +130,7 @@ export function mountTest(host,id,current,models,preferred=0){
    if(valid(prior))record.previous={a:prior.a,b:prior.b,date:prior.date};
    data.clubTests[key()]=record;
    formSave(data);
+   drafts.delete(draftKey());
    restore();
    status.textContent="Saved on this browser.";
   }catch{status.textContent="Couldn’t save. Keep this page open to retain your counts."}

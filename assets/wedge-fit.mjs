@@ -21,6 +21,8 @@ const catalog=[
  ["Titleist","Vokey SM11","https://www.titleist.com/product/vokey-sm11/MASTER-SM11.html",[
   ["F","full square standard","The full sole gives you a stable reference on square-faced approaches."],
   ["D","steep soft open dig","Test the extra bounce on deep divots, then open the face to check versatility."],
+  ["06 K","firm tight","Titleist offers the 06 K at 58° and 60° with 6° of bounce. Test the wide sole on tight lies and check that it clears your usual bunker lip."],
+  ["12 K","soft sand dig","Titleist offers the 12 K at 58° and 60° with 12° of bounce. Compare how deeply it enters soft sand. Check the carry gap below your next wedge."],
   ["M","open versatile shallow","Compare different face angles around the green, especially if you take little turf."]]]
 ];
 export const wedgeBrands=catalog.map(([brand])=>brand);
@@ -48,7 +50,7 @@ export function wedgePicks(a){
  else add("mixed",2);
  if(a.delivery==="Steep / digger"){add("steep",3);add("dig",1)}
  else if(a.delivery==="Shallow / picker")add("shallow",3);
- else add("standard",1);
+ else if(a.delivery==="Neutral")add("standard",1);
  switch(a.shots){
   case "Full swings":add("full",6);add("square",2);break;
   case "Open-face shots":add("open",6);break;
@@ -66,11 +68,27 @@ export function wedgePicks(a){
    "Not sure":"Confirm your pitching wedge loft before judging the first gap."
  }[a.loft];
  const setAdjustment={"Under 44°":-5,"44–46°":-2,"47° or more":0,"Not sure":-2}[a.loft]??0;
+ // The explorer uses 0/1/2 for different, close and match. Only active
+ // scoring tags may show a match. Unreported delivery stays open.
+ function factors(tags){
+  const has=k=>tags.includes(k);
+  const active=k=>has(k)&&weights[k]>0;
+  const turf=has("soft")?"Soft":has("firm")?"Firm":has("mixed")?"Mixed":"Unspecified";
+  const delivery=has("steep")?"Steep":has("shallow")?"Shallow":has("standard")?"Neutral":has("dig")?"Digging":"Unspecified";
+  const roles={full:"Full swings",open:"Open face",standard:"Standard pitches",versatile:"Versatility",tight:"Firm sand test",sand:"Bunker play"};
+  const shot=Object.keys(roles).find(k=>active(k)&&(k!=="standard"||a.shots==="Standard pitches"));
+  return {
+   Turf:{value:turf,weight:["soft","firm","mixed"].some(active)?2:has("mixed")?1:turf==="Unspecified"?null:0},
+   Shots:{value:roles[shot]||roles[Object.keys(roles).find(has)]||"Unspecified",weight:shot?2:0},
+   Delivery:{value:delivery,weight:!["Neutral","Steep / digger","Shallow / picker"].includes(a.delivery)||delivery==="Unspecified"?null:
+    active("steep")||active("shallow")||a.delivery==="Neutral"&&has("standard")?2:active("dig")?1:0}
+  };
+ }
  const ranked=catalog.filter(([brand])=>allowed.includes(brand)).flatMap(([brand,line,url,soles])=>
   soles.map(([sole,tags,why])=>({
    brand,model:[brand,line,sole].join(" "),url,
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"?(a.handedness==="Left-handed"?" TaylorMade lists a left-handed 60° HB with 12° of bounce. Check left-handed HB availability at other lofts before testing.":a.handedness==="Right-handed"?" TaylorMade lists a 56° HB with 14° of bounce and a 60° HB with 12°. Choose the loft that fills your carry gap.":""):""),
-   traits:tags.split(" "),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
+   traits:tags.split(" "),factors:factors(tags.split(" ")),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
   }))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
  return allowed.length===1?ranked:ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);
 }
