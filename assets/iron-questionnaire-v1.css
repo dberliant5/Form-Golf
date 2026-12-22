@@ -97,3 +97,24 @@
 #ironRoot .feedbackOptions button[aria-pressed=true]{background:#244639;color:white;border-color:#244639}
 #ironRoot .feedbackOptions button:disabled{opacity:.42;cursor:default}
 #ironRoot .feedbackOptions button:focus-visible{outline:3px solid #4b947c;outline-offset:2px}
+
+#ironRoot .modelFinder{margin:18px 0;border:1px solid #cbd7ce;border-radius:10px;background:#f5f8f4;color:#204034}
+#ironRoot .modelFinder summary{display:flex;align-items:center;gap:12px;list-style:none;padding:15px 16px;font:600 15px/1.4 system-ui}
+#ironRoot .modelFinder summary::-webkit-details-marker{display:none}
+#ironRoot .modelFinder summary:before{content:"";width:18px;height:18px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23264035' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15L22 22'/%3E%3C/svg%3E")}
+#ironRoot .modelFinder summary:after{content:"+";margin-left:auto;font:22px/1 system-ui}
+#ironRoot .modelFinder[open] summary:after{content:"−"}
+#ironRoot .modelFinder input{width:calc(100% - 24px);margin:0 12px;box-sizing:border-box}
+#ironRoot .finderStatus{padding:12px 16px;color:#506557;font:14px/1.45 system-ui}
+#ironRoot .finderMatches button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:13px 16px;text-align:left;font:550 16px/1.35 system-ui;color:#1d3a2e;border:0;border-top:1px solid #dae4dc;background:transparent;cursor:pointer}
+#ironRoot .finderMatches button:after{content:"→"}
+#ironRoot .finderMatches button:is(:hover,:focus-visible){background:#e2ece4}
+#ironRoot .modelFinder :focus-visible{outline:2px solid #36755e;outline-offset:1px}
+
+#ironRoot .longRead{margin:24px 0 8px;padding:clamp(18px,4vw,32px);background:#203e33;color:white;border-radius:10px}
+#ironRoot .longRead h2{margin:10px 0;color:white}
+#ironRoot .longRead :is(p,.eyebrow,dt){color:#d9e8de}
+#ironRoot .longRead dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0 0;padding-top:16px;border-top:1px solid #ffffff45}
+#ironRoot .longRead dt{font:13px/1.4 system-ui}
+#ironRoot .longRead dd{font:600 16px/1.35 system-ui;margin:4px 0 0}
+@media(max-width:520px){#ironRoot .longRead dl{grid-template-columns:1fr}#ironRoot .longRead dl>div{display:flex;align-items:baseline;justify-content:space-between}#ironRoot .longRead dd{margin:0}}

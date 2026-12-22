@@ -1,6 +1,6 @@
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
-import {compareCurrent,none,other,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
+import {compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames,putterShape} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
@@ -139,6 +139,17 @@ export function mountCategory(host,id,saved){
     }
   }
   const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
+  const longRead=id==="fairway"?(()=>{
+    const group=[lead,...tied];
+    const same=group.every(m=>m.profile===lead.profile);
+    const first=same?(lead.profile==="Hybrid"?"Start with a hybrid":"Start with a fairway wood"):"Test both shapes";
+    const action=answers.gap==="Under 15 yd"?"Check for overlap first":answers.gap==="Not sure"?"Measure the gap first":first;
+    const note=answers.gap==="Under 15 yd"?"With less than 15 yards between clubs, a new one needs to earn a place through a better lie or landing angle.":
+      answers.gap==="Not sure"?"Record the typical carry of the clubs on either side before choosing a loft.":
+      same?"Compare the top picks from your usual lie and keep the one that fills the gap most consistently.":"Use similar lofts and alternate shots from your usual lie.";
+    return `<div class="longRead"><div class="eyebrow">Your fitting plan</div><h2>${action}</h2><p>${note}</p>
+     <dl>${[["Carry gap",answers.gap],["Usual lie",answers.lie],["Flight",answers.flight]].map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join("")}</dl></div>`;
+  })():"";
   if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
     <style>
     #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
@@ -175,8 +186,9 @@ export function mountCategory(host,id,saved){
   return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
+    ${longRead}
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
-    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div><p>${trial}</p></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div><p>${id==="fairway"&&["Under 15 yd","Not sure"].includes(answers.gap)?"Alternate shots and count how often each club finishes in your target window.":trial}</p></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Modeled ball traits. Sort by closeness to your targets.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
@@ -231,7 +243,14 @@ export function mountCategory(host,id,saved){
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
 
    if(q?.id==="baseline"){
-    root.querySelector("#baseline").onchange=e=>{
+    const menu=root.querySelector("#baseline");
+    modelFinder(menu.closest("label"),options.slice(0,-2),name=>{
+      if(menu.value===name){menu.focus();return}
+      menu.value=name;
+      menu.dispatchEvent(new Event("change"));
+    });
+    menu.onchange=e=>{
+      if(answers.baseline===e.target.value)return;
       answers.baseline=e.target.value;
       answers.feedback={};
       syncShape();

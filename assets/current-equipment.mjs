@@ -133,3 +133,36 @@ export function compareCurrent(host,reference,models){
  picker.onchange=render;
  render();
 }
+
+// Search never stores free text. The original select remains the source of truth.
+export function modelFinder(anchor,names,choose){
+ if(!anchor||names.length<12)return;
+ const box=document.createElement("details");
+ box.className="modelFinder";
+ box.innerHTML=`<summary>Find by brand or model</summary>
+ <input type="search" placeholder="Type a brand or model" aria-label="Search current equipment" autocomplete="off">
+ <div role="status" class="finderStatus"></div><div class="finderMatches"></div>`;
+ const input=box.querySelector("input"),matches=box.querySelector(".finderMatches"),status=box.querySelector("[role=status]");
+ const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g,"");
+ const items=names.map(name=>[name,normalize(name)]);
+ function update(){
+   matches.replaceChildren();
+   const words=input.value.split(/\s+/).map(normalize).filter(Boolean);
+   const found=words.length?items.filter(([,key])=>words.every(w=>key.includes(w))):[];
+   status.textContent=!words.length?"Search "+items.length+" models.":!found.length?"No match. Try fewer letters or use the list below.":found.length>6?"Showing 6 of "+found.length+". Type more to narrow the list.":found.length+" match"+(found.length===1?"":"es");
+   for(const [name] of found.slice(0,6)){
+     const b=document.createElement("button");
+     b.type="button";b.textContent=name;
+     b.onclick=()=>{box.open=false;input.value="";choose(name)};
+     matches.append(b);
+   }
+ }
+ box.onclick=e=>e.stopPropagation();
+ box.ontoggle=()=>{if(box.open){update();input.focus({preventScroll:true})}};
+ input.oninput=update;
+ input.onkeydown=e=>{
+   if(e.key==="Escape"){box.open=false;box.querySelector("summary").focus()}
+   if(e.key==="Enter"){e.preventDefault();if(matches.childElementCount===1)matches.firstChild.click()}
+ };
+ anchor.before(box);
+}

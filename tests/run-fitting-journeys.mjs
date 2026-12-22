@@ -89,6 +89,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await keep.first().click();
    assert.equal(await keep.first().getAttribute("aria-pressed"),"true");
   }
+  async function findModel(query,name){
+   const finder=root.locator('.modelFinder');
+   await finder.locator('summary').click();
+   const search=finder.locator('input');
+   await search.fill('no-match-zz999');
+   assert.equal(await finder.locator('button').count(),0);
+   await search.fill(query);
+   await finder.getByRole('button',{name,exact:true}).click();
+   assert.ok(await search.isHidden());
+  }
   let excluded,baseline;
   if(id==='irons'){
    await click(mobile?'Left-handed':'Right-handed',next,/^All brands/,next,'Starts mostly straight',next,'Fade',next,'Misses left','Toe',/Confirmed with spray/,'Usually the same area',next,/Yes — I know/);
@@ -97,6 +107,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(await root.locator('#ironReview').isDisabled());
    await root.locator('#high').fill('161');
    await click(next,'Mishit forgiveness','Distance',next,'About right','Pretty consistent','Medium',next);
+   await findModel('790 2023','TaylorMade P790 (2023)');
+   assert.equal(await root.locator('#currentBrand').inputValue(),'TaylorMade');
+   assert.equal(await root.locator('#ironCurrentIrons').inputValue(),'P790 (2023)');
    await root.locator('#currentBrand').selectOption({label:'Not sure'});
    await exerciseFeedback();
    await root.locator('#currentBrand').selectOption({label:'No current set'});
@@ -108,6 +121,14 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     if(await root.locator('[data-edit]').count())break;
     if(await root.locator('#baseline').count()){
      const menu=root.locator('#baseline');
+     if(id==='fairway'){
+      await findModel('elyte x hy','Callaway Elyte X Hybrid');
+      assert.equal(await menu.inputValue(),'Callaway Elyte X Hybrid');
+     }
+     if(id==='putter'){
+      await findModel('fastback 15','Scotty Cameron Super Select Fastback 1.5');
+      assert.match(await root.innerText(),/Current shape · Mid-mallet/);
+     }
      if(id==='putter'){
       const shape=root.locator('[data-putt="shape"]');
       await menu.selectOption({label:'Other / not sure'});
@@ -200,6 +221,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*challenger led twice/);
   }
   const story=await root.innerText();
+  if(id==='fairway')assert.equal(await root.locator('.longRead dd').count(),3);
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
   if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
   if(id==='putter'){

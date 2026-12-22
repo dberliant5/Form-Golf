@@ -1,5 +1,5 @@
 import {mountTest} from "./club-test.mjs";
-import {feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
+import {modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
 import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
 
@@ -238,6 +238,18 @@ function render(){
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
  if(step===8){
+   const sets=new Map();
+   for(const [brand,names] of Object.entries(clubs))for(const model of names){
+     if(!/^(Other|Not sure)/i.test(model))sets.set(brand+" "+model,[brand,model]);
+   }
+   modelFinder(byId("currentBrand").closest(".techGrid"),[...sets.keys()],name=>{
+     const [brand,model]=sets.get(name);
+     if(S.currentBrand!==brand||S.currentIrons!==model){
+       S.currentBrand=brand;S.currentIrons=model;
+       byId("currentBrand").value=brand;clearFeedback();models();
+     }
+     byId("ironCurrentIrons").focus({preventScroll:true});
+   });
    byId("currentBrand").onchange=e=>{S.currentBrand=e.target.value;S.currentIrons="";clearFeedback();models()};
    byId("ironCurrentIrons").onchange=e=>{S.currentIrons=e.target.value;clearFeedback();sync()};
    bindFeedback(root,S.feedback??={});
