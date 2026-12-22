@@ -1,7 +1,7 @@
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
 import {compareCurrent,none,other,equipmentList,prompt,feedback,clean,summary,plan} from "./current-equipment.mjs";
-import {putterNames} from "./putter-fit.mjs";
+import {putterNames,putterShape} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
 function brandQuestion(q,a,pool){
@@ -30,8 +30,17 @@ export function mountCategory(host,id,saved){
  };
  const options=equipmentList(id,historicalEquipmentDB,names[id]);
  list.splice(id==="ball"?0:2,id==="ball"?1:0,{id:"baseline",q:prompt(id),opts:options});
+ const preferences=id==="putter"?list.filter(q=>["aim","head","feel"].includes(q.id)):[];
+ if(preferences.length){
+   list.splice(list.indexOf(preferences[0]),preferences.length,{id:"preferences",q:"Any preferences for your next putter?",opts:[]});
+ }
  const review=list.length,results=review+1;
  const answers={},pool=pools[id];
+ function setPreferences(source){
+   for(const {id:key,opts} of preferences)answers[key]=opts.includes(source?.[key])?source[key]:key==="aim"?"Not sure":"No preference";
+   if(preferences.length)answers.preferences=true;
+ }
+ setPreferences(saved);
  for(const {id:key,opts} of list)if(opts.includes(saved?.[key]))answers[key]=saved[key];
  {
    answers.brands=pool.filter(b=>Array.isArray(saved?.brands)&&saved.brands.includes(b));
@@ -45,6 +54,12 @@ export function mountCategory(host,id,saved){
    if(options.includes(name))answers.baseline=name;
  }
  answers.feedback=answers.baseline===none?{}:clean(id,saved?.feedback);
+ function syncShape(){
+   if(id!=="putter")return;
+   const shape=putterShape(answers.baseline);
+   if(shape)answers.feedback.shape=shape;
+ }
+ syncShape();
  let index=saved?list.findIndex(q=>!answers[q.id]):0;
  if(index<0)index=results;
  let editing=false,previous,returnTo;
@@ -121,7 +136,7 @@ export function mountCategory(host,id,saved){
    const q=list[index],done=index===results,check=index===review;
    const output=done?report():null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
-   const optionText=(v,key=q.id)=>key==="baseline"?[v,summary(answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const optionText=(v,key=q.id)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":key==="baseline"?[v,summary(answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
@@ -138,10 +153,12 @@ export function mountCategory(host,id,saved){
    };
    const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">One last look before FORM builds your fit.</h1>
    <p class="lead">Tap Edit on any section if something looks wrong.</p>
-   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="baseline"?
+   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
+   <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
+   ${preferences.map(({id:key,opts})=>`<label>${({aim:"Alignment",head:"Head shape",feel:"Feel at impact"})[key]}<select data-preference="${key}">${opts.map(v=>`<option value="${v}" ${answers[key]===v?"selected":""}>${v==="Not sure"?"No preference":v}</option>`).join("")}</select></label>`).join("")}`:q.id==="baseline"?
    `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
    <label>Current model<select id="baseline"><option value="">Select a model</option>${[none,other,...options.slice(0,-2)].map(v=>`<option ${v===answers.baseline?"selected":""}>${v}</option>`).join("")}</select></label>
-   ${feedback(id,answers.feedback,!answers.baseline||answers.baseline===none)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
+   ${feedback(id,answers.feedback,!answers.baseline||answers.baseline===none,id==="putter"?putterShape(answers.baseline):undefined)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
    `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
    <p class="lead">${hints[q.id]||(index===0?fitSchemas[id]?.intro:"")||"Choose the closest match for a typical round."}</p>
    <div class="options">${q.opts.map((v,i)=>`<button class="opt${answers[q.id]===v?" on":""}" aria-pressed="${answers[q.id]===v}" data-index="${i}">${optionText(v)}</button>`).join("")}</div>`;
@@ -150,10 +167,12 @@ export function mountCategory(host,id,saved){
    <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}</div></section>
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
+   for(const el of root.querySelectorAll("[data-preference]"))el.onchange=()=>{answers[el.dataset.preference]=el.value};
    if(q?.id==="baseline"){
     root.querySelector("#baseline").onchange=e=>{
       answers.baseline=e.target.value;
       answers.feedback={};
+      syncShape();
       render("#baseline");
     };
     for(const el of root.querySelectorAll("[data-feedback]"))el.onchange=()=>{answers.feedback[el.dataset.feedback]=el.value};
@@ -207,7 +226,7 @@ export function mountCategory(host,id,saved){
      else index--;
    }else if(b.id==="forward"){
      if(editing||legacy&&index===1){legacy=false;editing=false;index=review}
-     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};index=0}
+     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};setPreferences();index=0}
      else {index++;if(index===results)saved=null}
    }else return;
    render();

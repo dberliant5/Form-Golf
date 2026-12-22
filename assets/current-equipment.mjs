@@ -40,9 +40,9 @@ export function clean(id,values={}){
  for(const [k,opts] of Object.entries(choices(id)))if(opts.includes(values?.[k]))result[k]=values[k];
  return result;
 }
-export function feedback(id,values={},hidden=false){
+export function feedback(id,values={},hidden=false,knownShape){
  const labels={shape:"What shape is your current putter?",keep:"What works best?",change:"What would you most like to improve?",impact:"How does your putter feel at impact?"};
- return '<div id="feedback" '+(hidden?"hidden":"")+'><p>Optional · Think about your usual rounds.</p>'+Object.entries(choices(id)).map(([key,opts])=>
+ return '<div id="feedback" '+(hidden?"hidden":"")+'>'+(knownShape?'<p class="fine">Current shape · '+knownShape+'</p>':'')+'<p>Optional · Think about your usual rounds.</p>'+Object.entries(choices(id)).filter(([key])=>key!=="shape"||!knownShape).map(([key,opts])=>
  '<label>'+labels[key]+'<select data-feedback="'+key+'"><option value="">Choose if known</option>'+opts.map(v=>'<option '+(values[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>').join("")+'</div>';
 }
 export function summary(v={}){

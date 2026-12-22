@@ -22,6 +22,16 @@ const catalog=[
  ["TaylorMade Spider Tour X Small Slant",mid,slight,contrast,"Soft","The contrasting path and slant neck pair an aiming guide with 30° toe hang.","Check the offset at address before deciding that the white path helps.",tm+"Spider-Tour-X-True-Path/M3609727.html"]
 ];
 export const putterNames=catalog.map(row=>row[0]);
+// Use exact labels only. Family names such as White Hot OG span multiple shapes.
+// https://labgolf.com/pages/mezz-1-putter and https://labgolf.com/products/df3-custom/
+// Keep a generic mallet neutral when the size isn't specified.
+const knownShapes=new Map(catalog.map(([name,shape])=>[name,shape]));
+knownShapes.set("L.A.B. Golf LINK.1",blade);
+knownShapes.set("L.A.B. Golf MEZZ.1",mid);
+for(const name of ["L.A.B. Golf MEZZ.1 MAX","L.A.B. Golf DF3","L.A.B. Golf OZ.1",
+ "L.A.B. Golf Directed Force 2.1","TaylorMade Spider Tour","TaylorMade Spider Tour X"])
+ knownShapes.set(name,"Mallet");
+export const putterShape=name=>knownShapes.get(name);
 export function direction(a){
  const push=a.start==="Push",pull=a.start==="Pull";
  if(!push&&!pull)return a.start==="Both ways"?"Your starts vary both ways. Record the spread through the gate.":a.start==="On line"?"You usually start on line. Check pace before changing the head.":"Your start direction is uncertain. Establish it with a gate first.";
@@ -32,8 +42,8 @@ export function putterGuide(a,allowed){
  const prior=catalog.find(row=>row[0]===a.baseline);
  const f=a.feedback||{};
  const followFeel=a.feel==="No preference"&&({"Too soft":"Firm / crisp","Too firm":"Soft","About right":prior?.[4]})[f.impact];
- const currentShape=f.shape&&f.shape!=="Not sure"?f.shape:prior?.[1];
- const followHead=a.head==="No preference"&&f.keep==="Head shape"&&f.change!=="Head shape"&&currentShape;
+ const currentShape=putterShape(a.baseline)||(f.shape!=="Not sure"&&f.shape);
+ const followHead=a.head==="No preference"&&f.keep==="Head shape"&&f.change!=="Head shape"&&currentShape!=="Mallet"&&currentShape;
  const followAim=a.aim==="Not sure"&&f.keep==="Alignment marks"&&f.change!=="Alignment marks"&&prior?.[3];
  const lineFirst=f.change==="Start line"||["Start line","Short putts"].includes(a.miss)||["Push","Pull","Both ways"].includes(a.start);
  const aimWeight=lineFirst?(a.evidence==="Gate or measured data"?4:3):2;
@@ -58,7 +68,7 @@ export function putterGuide(a,allowed){
    const risk=(misses.sort((x,y)=>y[0]-x[0])[0]?.[1]||"")+" "+caution;
    const drill=lineFirst?direction(a)+" Aim with "+aim.toLowerCase()+" and check the first foot of roll.":"Compare the "+feel.toLowerCase()+" response on long putts. "+(a.pace==="Usually short"?"Count short leaves.":a.pace==="Usually long"?"Count putts that run past your target.":"Measure the average leave.");
    const delta=prior&&model!==a.baseline?[["shape",currentShape,head],["aim",prior[3],aim],["feel",prior[4],feel]].filter(([,old,next])=>old!==next).map(([label,old,next])=>label+" from "+old.toLowerCase()+" to "+next.toLowerCase()):[];
-   if(!prior&&currentShape&&currentShape!==head)delta.push("shape from "+currentShape.toLowerCase()+" to "+head.toLowerCase());
+   if(!prior&&currentShape&&currentShape!==head&&(currentShape!=="Mallet"||head===blade))delta.push("shape from "+currentShape.toLowerCase()+" to "+head.toLowerCase());
    const reference=a.baseline==="Other / not sure"?"your current putter":a.baseline;
    return {model,brand:allowed.find(brand=>model.startsWith(brand+" ")),score,why:model===a.baseline?detail+" Keep this head as your reference for start line and pace.":why,risk,drill:(delta.length?"Compared with "+reference+", this changes "+delta.join(", ")+". ":"")+drill,url,factors};
  }).sort((x,y)=>y.score-x.score||x.model.localeCompare(y.model));

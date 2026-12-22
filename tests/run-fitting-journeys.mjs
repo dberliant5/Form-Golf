@@ -60,17 +60,33 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     if(await root.locator('[data-edit]').count())break;
     if(await root.locator('#baseline').count()){
      const menu=root.locator('#baseline');
-     if(id==='putter')await menu.selectOption({label:mobile?'Odyssey Ai-DUAL #1':'PING Fetch (2024)'});
+     if(id==='putter'){
+      const shape=root.locator('[data-feedback="shape"]');
+      await menu.selectOption({label:'Other / not sure'});
+      await shape.selectOption({label:'Large mallet'});
+      await menu.selectOption({label:'L.A.B. Golf LINK.1'});
+      assert.equal(await shape.count(),0);
+      assert.match(await root.innerText(),/Current shape · Blade/);
+      await menu.selectOption({label:'Odyssey White Hot OG'});
+      assert.equal(await shape.inputValue(),'');
+      await menu.selectOption({label:mobile?'Odyssey Ai-DUAL #1':'PING Fetch (2024)'});
+     }
      else await menu.selectOption({index:mobile?1:3});
      baseline=await menu.locator('option:checked').innerText();
      if(id==='putter'||!mobile){
       await root.locator('[data-feedback="keep"]').selectOption({index:1});
       await root.locator('[data-feedback="change"]').selectOption({index:2});
       if(id==='putter'){
-       await root.locator('[data-feedback="shape"]').selectOption({label:mobile?'Blade':'Mid-mallet'});
+       assert.equal(await root.locator('[data-feedback="shape"]').count(),0);
+       assert.match(await root.innerText(),mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
        await root.locator('[data-feedback="impact"]').selectOption({label:'Too firm'});
       }
      }else assert.ok(await root.locator('#feedback').isHidden());
+    }else if(id==='putter'&&await root.locator('[data-preference]').count()){
+     const prefs=root.locator('[data-preference]');
+     assert.equal(await prefs.count(),3);
+     assert.ok(await root.locator('#forward').isEnabled());
+     for(const el of await prefs.all())await el.selectOption({index:mobile?1:0});
     }else if(i===1){
      if(!mobile){await root.locator('[data-mode="0"]').click();await click(next);continue}
      await root.locator('[data-mode="2"]').click();
@@ -124,6 +140,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
   if(id==='putter'){
    assert.match(story,/softer response/);
+   assert.match(story,mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
    const compare=root.locator('[data-reference] select');
    const options=await compare.locator('option').allTextContents();
    assert.ok(options.length>1&&!options.includes(baseline));
