@@ -1,6 +1,6 @@
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
-import {compareCurrent,none,other,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
+import {compareCurrent,none,other,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames,putterShape} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
@@ -15,7 +15,7 @@ function brandQuestion(q,a,pool){
 }
 import {fittingRoot,saveReport} from "./fit-shell.mjs";
 import {explorer} from "./fit-explorer.mjs";
-import {guide,questions,pools} from "./fit-guides.mjs";
+import {guide,questions,pools,longClubNames} from "./fit-guides.mjs";
 
 export function mountCategory(host,id,saved){
  const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
@@ -25,10 +25,10 @@ export function mountCategory(host,id,saved){
    bags:bags.map(row=>row[0]),
    gloves:["FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
    apparel:[...shoes.map(row=>row[0]),"adidas TOUR360"],
-   fairway:["PING G440 MAX Fairway","PING G440 Hybrid","TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue"],
+   fairway:longClubNames,
    wedges:[...wedgeNames,"TaylorMade MG5","Titleist Vokey SM11","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
  };
- const options=equipmentList(id,historicalEquipmentDB,names[id]);
+ const options=equipmentList(id,historicalEquipmentDB,names[id],saved?.baseline);
  list.splice(id==="ball"?0:2,id==="ball"?1:0,{id:"baseline",q:prompt(id),opts:options});
  const preferences=id==="putter"?list.filter(q=>["aim","head","feel"].includes(q.id)):[];
  if(preferences.length){
@@ -50,7 +50,8 @@ export function mountCategory(host,id,saved){
  if(!saved){
    const bag=formLoad()?.bag||{};
    const entry=id==="fairway"&&!bag.fairway?.model?bag.hybrid:bag[({ball:"balls",putter:"putters"})[id]||id];
-   const name=entry?.brand+" "+entry?.model;
+   const label=entry?.brand+" "+entry?.model;
+   const name=id==="fairway"?longClubLabel(label,entry===bag.hybrid?"hybrid":"fairway"):label;
    if(options.includes(name))answers.baseline=name;
  }
  answers.feedback=answers.baseline===none?{}:clean(id,saved?.feedback);

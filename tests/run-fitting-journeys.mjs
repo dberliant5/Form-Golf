@@ -24,6 +24,25 @@ async function checkPair(root){
  assert.ok(await panel.evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.defaultView.innerWidth+2),'pair table overflow');
  await toggle.click();
 }
+import {guide,longClubNames} from '../assets/fit-guides.mjs';
+import {modes} from '../assets/wedge-fit.mjs';
+import {equipmentList} from '../assets/current-equipment.mjs';
+const longOptions=equipmentList("fairway",{fairway:{Callaway:["Elyte X"]},hybrid:{Callaway:["Elyte X"]}},longClubNames);
+assert.equal(longOptions.filter(x=>x.startsWith("Callaway Elyte X")).length,2);
+const sampleLong={handedness:'Right-handed',role:'Below my driver',lie:'Tee',look:'Fairway wood',flight:'Too low',gap:'Not sure',miss:'Left',brandMode:modes[0][0]};
+const rankLong=overrides=>guide('fairway',{...sampleLong,...overrides}).models;
+const right=rankLong({});
+assert.equal(right.length,8);
+assert.deepEqual(right.map(x=>x.score),rankLong({handedness:'Left-handed',miss:'Right'}).map(x=>x.score));
+assert.ok(right[0].score>right.find(x=>x.model==='Callaway Elyte X Fairway').score);
+assert.ok(rankLong({flight:'Too high'})[0].factors.Flight.value!=='Higher launch test');
+assert.equal(rankLong({role:'Replace a long iron',lie:'Rough',look:'Hybrid'})[0].profile,'Hybrid');
+for(const brand of ['PING','TaylorMade','Titleist','Callaway']){
+ const only=rankLong({brandMode:modes[3][0],brands:[brand]});
+ assert.equal(only.length,2);
+ assert.ok(only.every(x=>x.model.startsWith(brand+" ")));
+ assert.ok(rankLong({brandMode:modes[2][0],brands:[brand]}).every(x=>!x.model.startsWith(brand+" ")));
+}
 const browser=await chromium.launch();
 const failures=[];
 for(const mobile of [true,false])for(const id of ['irons','putter','wedges','ball','fairway','bags','apparel','gloves']){

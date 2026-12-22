@@ -5,7 +5,19 @@ const ping='https://ping.com/en-us/';
 const fj='https://www.footjoy.com/product/';
 import {modes,wedgePicks,wedgeBrands,eligibleBrands} from "./wedge-fit.mjs";
 import {putterGuide} from "./putter-fit.mjs";
-export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade","Cleveland","Scotty Cameron"],fairway:["PING","TaylorMade"],bags:["PING","Titleist","OGIO","TaylorMade","Sun Mountain"],apparel:["adidas","FootJoy","ECCO","Nike","PUMA"],gloves:["FootJoy","Titleist"],ball:["Bridgestone","Callaway","Maxfli","Srixon","TaylorMade","Titleist"]};
+export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade","Cleveland","Scotty Cameron"],fairway:["PING","TaylorMade","Titleist","Callaway"],bags:["PING","Titleist","OGIO","TaylorMade","Sun Mountain"],apparel:["adidas","FootJoy","ECCO","Nike","PUMA"],gloves:["FootJoy","Titleist"],ball:["Bridgestone","Callaway","Maxfli","Srixon","TaylorMade","Titleist"]};
+// Model traits describe test priorities, not predicted launch or distance.
+const longClubs=[
+ ["PING G440 MAX Fairway",false,false,false,"Five lofts give you room to test the gap from a tee or a clean lie.","A tee result alone can hide inconsistent contact from grass.",ping+"golf-clubs/fairways/g440-max-fairway"],
+ ["PING G440 Hybrid",true,false,false,"The 3 and 4 have a neutral flight design. Try them if either loft fits the gap.","The 2 has a fade bias and the 5 through 7 favor a draw. Check the exact head before comparing.",ping+"golf-clubs/hybrids/g440-hybrid"],
+ ["Titleist GT1 Fairway",false,true,false,"The GT1 is designed to launch easily off the turf. Try it from the fairway before teeing it up.","Check whether the higher flight still gives you the distance you need into wind.","https://www.titleist.com/product/gt1-fairway/673C.html"],
+ ["Titleist GT2 Hybrid",true,true,false,"The GT2 pairs a higher launch design with adjustable heel and toe weights. Start with the standard setting.","Changing the weights during a test can mask which club fits your gap. Keep the setting fixed.","https://www.titleist.com/product/gt2-hybrid/675C.html"],
+ ["TaylorMade Qi35 Max Fairway",false,true,true,"This high-launch fairway has a slight draw bias. Check where it lands from the turf.","Extra height may cost rollout on tee shots.","https://www.taylormadegolf.com/on/demandware.static/-/Sites-TMaG-Library/en_US/v1789877478245/docs/productspecs/2025/Qi35-Max-Fairway.pdf"],
+ ["TaylorMade Qi35 Max Rescue",true,true,true,"The Rescue combines a high launch design with a slight draw bias. Compare it with your longest iron.","Check whether the two clubs carry the same distance.","https://www.taylormadegolf.com/on/demandware.static/-/Sites-TMaG-Library/en_US/v1748014947999/docs/productspecs/2025/Qi35-Max-Rescue.pdf"],
+ ["Callaway Elyte X Fairway",false,true,true,"This fairway pairs higher launch with a slight draw bias. Test the 3 or 5 wood from your usual lie.","Check whether extra height costs you distance off the tee.","https://www.callawaygolf.com/golf-clubs/fairway-woods/fwoods-2025-elyte-x.html"],
+ ["Callaway Elyte X Hybrid",true,false,true,"This slightly oversized hybrid has a semi-draw design. Compare its footprint with your longest iron.","Make sure you can still start the ball on line from an uneven lie.","https://www.callawaygolf.com/golf-clubs/hybrids/hybrids-2025-elyte-x.html"]
+];
+export const longClubNames=longClubs.map(row=>row[0]);
 const item=(model,why,url)=>({model,why,url});
 const q=(id,title,...opts)=>({id,q:title,opts});
 const hand=q("handedness","Are you right- or left-handed?","Right-handed","Left-handed");
@@ -48,24 +60,25 @@ function baseGuide(id,a,balls,allowed,target){
  let models,reason,test,extra;
  switch(id){
  case 'fairway':{
-  const wood=item("PING G440 MAX Fairway","Use the fairway wood as the longer option from the tee and a clean lie.",ping+"golf-clubs/fairways/g440-max-fairway");
-  const hybrid=item("PING G440 Hybrid","Use the hybrid as the long-iron replacement and check how the ball lands.",ping+"golf-clubs/hybrids/g440-hybrid");
   const shapeVote=({"Replace a long iron":3,"Hold more greens":1,"Below my driver":-3}[a.role]||0)
     +({Rough:3,Tee:-2}[a.lie]||0)+({Hybrid:1,"Fairway wood":-1}[a.look]||0);
-  const h=shapeVote>0;
-  const qi="https://www.taylormadegolf.com/clubhouse/881147-qi35-fairway-rescue-comparison.html";
-  const high=item("TaylorMade Qi35 Max Fairway","Test a higher flight from the fairway to see if the ball lands more softly.",qi);
-  const rescue=item("TaylorMade Qi35 Max Rescue","Try a compact long-iron replacement from uneven lies and compare landing height.",qi);
-  const lift=a.flight==="Too low";
-  const woods=lift?[high,wood]:[wood,high],hybrids=lift?[rescue,hybrid]:[hybrid,rescue];
-  models=(h?[...hybrids,...woods]:[...woods,...hybrids]).map(m=>{
-    const compact=hybrids.includes(m);
+  const drawSide=a.handedness==="Left-handed"?"Right":"Left";
+  const caution=a.miss===drawSide;
+  const lift=a.flight==="Too low"?1:a.flight==="Too high"?-1:0;
+  models=longClubs.map(([model,compact,high,draw,detail,watch,url])=>{
     const profile=compact?"Hybrid":"Fairway wood";
-    const score=(compact?shapeVote:-shapeVote)*2+Number(lift&&[high,rescue].includes(m));
-    return {...m,profile,score,why:m.why+" "+(!shapeVote?"Compare both shapes at similar lofts.":compact===h?"This shape suits your usual lie and the gap you described.":"Use this as the alternative shape from "+a.lie.toLowerCase()+"."),
-     risk:m===high?"Extra height may cost rollout from the tee.":m===wood?"A longer build may be harder to center out of rough.":m===rescue?"A high flight could overlap your longest iron if carry is similar.":"Check for a carry gap below your fairway wood.",
-     drill:"Hit five from "+a.lie.toLowerCase()+". Record carry and include your usual miss (“"+a.miss+"”).",
-     factors:{Shape:{value:profile,weight:a.look===profile?2:shapeVote&&compact===h?1:0},Flight:{value:[high,rescue].includes(m)?"Height test":"Baseline",weight:lift?Number([high,rescue].includes(m)):null}}};
+    const shape=compact?shapeVote:-shapeVote;
+    // Shape remains primary. A directional miss alone cannot diagnose curvature.
+    const score=shape*2+(high?lift:0)-(draw&&caution?1:0);
+    const why=detail+" "+(!shapeVote?"Compare both shapes at similar lofts.":shape>0?"This is the first shape to try for your mix of lie, role and preference.":"Try this as a contrast to the other shape.");
+    const risk=(draw&&caution?"Your costly miss is already on the "+drawSide.toLowerCase()+". Check that the draw bias doesn’t make it worse. ":"")+
+      (high&&lift<0?"You already hit it high. Compare peak height at similar lofts. ": "")+watch;
+    const drill="Hit five from "+a.lie.toLowerCase()+". Record carry and "+(a.miss==="No pattern"?"the spread of every shot.":"how often you see your usual miss (“"+a.miss+"”).");
+    return {model,why,risk,drill,url,profile,score,factors:{
+      Shape:{value:profile,weight:shape},
+      Flight:{value:high?"Higher launch test":"Check at chosen loft",weight:lift?(high?lift:0):null},
+      Bias:{value:draw?"Draw tendency":model==="PING G440 Hybrid"?"Varies by loft":"Check setup",weight:caution?(draw?-1:0):null}
+    }};
   }).sort((x,y)=>y.score-x.score);
   reason=`${a.role==="Not sure"?"Start with the lie you play most.":"Your main goal is “"+a.role+"”."} ${a.lie==="Tee"?"Tee shots favor testing a fairway wood.":a.lie==="Rough"?"Rough makes a hybrid worth testing first.":"Compare both shapes from "+a.lie.toLowerCase()+"."} ${a.look==="No preference"?"":"You prefer the "+a.look.toLowerCase()+" shape."}`;
   test=a.gap==="Under 15 yd"?"Check for overlap first. You may already have this shot.":a.gap==="Over 25 yd"?"Measure both ends of the gap. Test two lofts before deciding how many clubs belong here.":"Record the median carry of both neighboring clubs and test a club that splits the gap.";

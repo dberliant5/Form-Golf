@@ -36,6 +36,14 @@ for(const name of ["L.A.B. Golf MEZZ.1 MAX","L.A.B. Golf DF3","L.A.B. Golf OZ.1"
 knownShapes.set("PING PLD Milled Anser",blade);
 knownShapes.set("PING PLD Milled DS72",mid);
 knownShapes.set("PING PLD Milled Ally Blue 4","Mallet");
+// Additional current references only. Do not infer neck, alignment or feel from the family.
+for(const [name,shape] of [
+ ["Bettinardi BB1",blade],["Bettinardi INOVAI 6.0 Spud","Mallet"],["Bettinardi INOVAI 6.0 Mini Plumber’s Neck","Mallet"],
+ ["Odyssey Ai-ONE Rossie DB","Mallet"],["Odyssey 2-Ball Eleven Tour Lined S","Mallet"],
+ ["Scotty Cameron Super Select Newport 2 Plus",blade],["Scotty Cameron Super Select Newport 2.5 Plus",blade],
+ ["Scotty Cameron Super Select Fastback 1.5",mid],["Scotty Cameron Super Select Squareback 2",mid],
+ ["Scotty Cameron Super Select Del Mar","Mallet"]
+])knownShapes.set(name,shape);
 export const putterNames=[...knownShapes.keys()];
 export const putterShape=name=>knownShapes.get(name);
 export function direction(a){

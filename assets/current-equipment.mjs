@@ -21,11 +21,19 @@ const drills={
  irons:["Compare the spread of ten carries, including mishits.","Compare median carry at similar lofts.","Check rollout on the same green.","Compare the width of each shot group.","Compare divot depth and heavy strikes from grass.","Use the same ball for center and off-center contact."]
 };
 export const prompt=id=>"Which "+topics[id][0]+" do you use now?";
-export function equipmentList(id,history,models){
+export function longClubLabel(name,type){
+ if(/ (Hybrid|Rescue|Fairway)$/i.test(name))return name;
+ return (name==="PING G440 Max"?"PING G440 MAX":name)+(type==="hybrid"?" Hybrid":" Fairway");
+}
+export function equipmentList(id,history,models,legacy){
  const entries=new Set();
  for(const key of ({fairway:["fairway","hybrid"],putter:["putters"],ball:["balls"]}[id]||[id])){
   for(const [brand,list] of Object.entries(history[key]||{})){
-   if(!brand.startsWith("Other"))for(const name of list)if(!name.startsWith("Other"))entries.add(brand+" "+name);
+   if(!brand.startsWith("Other"))for(const name of list)if(!name.startsWith("Other")){
+     const label=brand+" "+name;
+     entries.add(id==="fairway"?longClubLabel(label,key):label);
+     if(legacy===label)entries.add(label);
+   }
   }
  }
  return [...new Set([...entries,...models])].sort((a,b)=>a.localeCompare(b)).concat(other,none);
