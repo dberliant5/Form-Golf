@@ -170,12 +170,12 @@ document.getElementById('catNext').onclick=()=>{
 };
 
 const fitCatalog=[
- ['driver','Driver','Ball flight, strike, launch data, current gamer, priorities and upgrade value.','Live prototype'],
+ ['driver','Driver','Ball flight, strike, launch data, current gamer, priorities and upgrade value.','Interactive fit'],
  ['irons','Irons','Distance gaps, launch, turf interaction, forgiveness, feel and set composition.','Interactive fit'],
  ['wedges','Wedges','Loft matrix, bounce, grind, turf and sand conditions, technique and gapping.','Interactive fit'],
  ['putter','Putter','Stroke profile, aim system, miss pattern, head shape, alignment and feel.','Interactive fit'],
  ['ball','Golf Ball','Speed, launch, spin, feel, greenside priorities and conditions.','Interactive fit'],
- ['apparel','Apparel + Shoes','Fit, climate, walking habits, style, brand personality and budget.','Interactive fit'],
+ ['apparel','Golf Shoes','Walking comfort, fit, traction and weather.','Interactive fit'],
  ['gloves','Gloves','Hand size, fit preference, weather, durability and feel.','Interactive fit'],
  ['bags','Bags','Walk vs ride, storage, weight, organization, style and course habits.','Interactive fit']
 ];

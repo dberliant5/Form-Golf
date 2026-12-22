@@ -12,8 +12,27 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto('http://127.0.0.1:8080/static-test-v995.html',{waitUntil:'networkidle'});
+  if(id==='irons'){
+   const home=page.locator('#page-home');
+   assert.equal(await home.locator('.homeFitHeader').count(),9);
+   assert.doesNotMatch(await home.innerText(),/prototype|roadmap|coming soon|purchase routing/i);
+   if(mobile){
+    const menu=page.locator('.formMenuBtn');
+    await menu.click();
+    assert.equal(await menu.getAttribute('aria-expanded'),'true');
+    assert.ok(await page.locator('#mainNav').isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    assert.ok(await menu.evaluate(el=>document.activeElement===el));
+   }
+   await home.locator('#chooseHomeFit').click();
+   assert.ok(await page.locator('#homeChoices').evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().top>=68));
+  }
   const tile=page.locator('[data-home-fit="'+id+'"]');
   await tile.locator('.homeFitHeader').click();
+  assert.equal(await tile.locator('.homeFitHeader').getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('.homeFitHeader[aria-expanded=true]').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'homepage overflow');
   await tile.locator('.formPrimaryBtn').click();
   await root.locator('h1').waitFor();
   let excluded,baseline;

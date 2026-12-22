@@ -12,7 +12,7 @@
 <body>
 <header class="formHeader">
   <button class="formBrand" data-page-nav="home" aria-label="FORM home">FORM</button>
-  <nav class="formNav">
+  <nav class="formNav" id="mainNav" aria-label="Main">
     <button data-page-nav="fittings">Fittings</button>
     <button data-page-nav="profile">My Golf</button>
     <button data-page-nav="resultsHub">My Fits</button>
@@ -21,7 +21,7 @@
   <div class="formHeaderActions">
     <button class="formTextBtn" data-page-nav="login">My data</button>
     <button class="formPrimaryBtn" data-page-nav="fitstart">Start a fitting</button>
-    <button class="formMenuBtn" aria-label="Open menu">☰</button>
+    <button class="formMenuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">☰</button>
   </div>
 </header>
 
@@ -30,158 +30,144 @@
   <section id="page-home" class="page active">
     <div class="formHero">
       <div class="formHeroCopy">
-        <div class="formEyebrow">Golf intelligence, built around you</div>
-        <h1>Fit the whole golfer.</h1>
-        <p class="formHeroLead">FORM connects your swing, equipment, preferences and playing habits to recommend what actually fits—from driver through shoes, ball, bag and beyond.</p>
+        <div class="formEyebrow">Golf equipment fittings</div>
+        <h1>What’s worth changing?</h1>
+        <p class="formHeroLead">Start with what you play. Compare specific models, see the tradeoffs and find out what to test before you switch.</p>
         <div class="formHeroActions">
-          <button class="formPrimaryBtn" data-page-nav="fitstart">Start your fitting</button>
-          <button class="formSecondaryBtn" data-page-nav="profile">Build My Golf profile</button>
+          <button type="button" class="formPrimaryBtn" id="chooseHomeFit">Choose a fitting ↓</button>
+          <button class="formSecondaryBtn" data-page-nav="resultsHub">View saved fits</button>
         </div>
-        <div class="formTrustLine">Free to use · No launch monitor required · Add detail only when it helps</div>
+        <div class="formTrustLine">Free · No launch monitor required</div>
       </div>
-      <div class="formHeroAside">
-        <div class="formAsideEyebrow">One golfer. Every recommendation.</div>
-        <h2>A connected profile—not a disconnected quiz.</h2>
-        <p>Start with one fitting. Save your results in this browser and revisit them when your game changes.</p>
-        <div class="formAsideList">
-          <div><b>Equipment</b><span>Driver, ball, irons, wedges, putter and bag.</span></div>
-          <div><b>Preferences</b><span>Brands, looks, feel, budget and priorities.</span></div>
-          <div><b>Playing profile</b><span>Misses, tendencies, conditions and habits.</span></div>
-          <div><b>Ongoing fit</b><span>Re-evaluate only when something meaningful changes.</span></div>
-        </div>
-      </div>
+      <aside class="formHeroAside">
+        <div class="formAsideEyebrow">On the practice green</div>
+        <h2>Would a new putter help?</h2>
+        <p>Try ten straight six-foot putts with each putter. Count how many start through a gate, then repeat the test to see if the same putter leads twice.</p>
+        <button class="formSecondaryBtn" onclick="openFit('putter')">Try the putter fitting →</button>
+      </aside>
     </div>
-
-    <div class="formPrinciples">
-      <div><b>Personalized</b><span>Your profile, tendencies and priorities.</span></div>
-      <div><b>Independent</b><span>Fit first. Brand second.</span></div>
-      <div><b>Explainable</b><span>Understand why each recommendation wins.</span></div>
-      <div><b>Continuously Improving</b><span>Your fit evolves as your game and products change.</span></div>
-    </div>
-
-
     <div class="formSectionHead">
-      <div><span>Fittings</span><h2>Choose what you want FORM to fit.</h2></div>
-      <p>Open one category for details. Everything else stays out of the way.</p>
+      <div><h2 id="homeChoices" tabindex="-1">Choose a fitting</h2></div>
+      <p>Open a category to see what you’ll compare.</p>
     </div>
 
     <div class="homeFitAccordion">
       <article class="homeFitItem open" data-home-fit="driver">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('driver')">
+        <button type="button" class="homeFitHeader" aria-expanded="true" aria-controls="homePanel-driver" onclick="toggleHomeFit('driver')">
           <span class="homeFitName">Driver</span>
-          <span class="homeFitMeta"><em>18–24 questions</em><em>8–12 min</em></span>
-          <b>−</b>
+          <span class="homeFitMeta"><em>Strike and ball flight</em></span>
+          <b aria-hidden="true">−</b>
         </button>
-        <div class="homeFitBody">
-          <p>Diagnose your miss, evaluate your current driver, and determine whether an adjustment or upgrade is actually worthwhile.</p>
+        <div class="homeFitBody" id="homePanel-driver">
+          <p>Compare your current driver with other heads. See how your usual miss, strike location and priorities affect the shortlist.</p>
           <button class="formPrimaryBtn" onclick="openFit('driver')">Start Driver Fitting</button>
         </div>
       </article>
 
       <article class="homeFitItem" data-home-fit="ball">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('ball')">
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-ball" onclick="toggleHomeFit('ball')">
           <span class="homeFitName">Golf Ball</span>
-          <span class="homeFitMeta"><em>10 questions</em><em>Review included</em></span>
-          <b>+</b>
+          <span class="homeFitMeta"><em>Flight and feel</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Balance driver flight, iron control, greenside performance, feel, conditions, and value.</p>
+        <div class="homeFitBody" id="homePanel-ball">
+          <p>Compare ball flight, greenside control and feel against the ball you play.</p>
           <button class="formPrimaryBtn" onclick="openFit('ball')">Start Golf Ball Fitting</button>
         </div>
       </article>
       <article class="homeFitItem" data-home-fit="fairway">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('fairway')">
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-fairway" onclick="toggleHomeFit('fairway')">
           <span class="homeFitName">Fairways + Hybrids</span>
-          <span class="homeFitMeta"><em>9 steps</em><em>Review included</em></span>
-          <b>+</b>
+          <span class="homeFitMeta"><em>Carry gaps</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Find the carry gap between driver and your longest reliable iron. Compare fairway woods with hybrids.</p>
+        <div class="homeFitBody" id="homePanel-fairway">
+          <p>Compare fairway woods and hybrids for the gap between your driver and longest reliable iron.</p>
           <button class="formPrimaryBtn" onclick="openFit('fairway')">Start Long Game Fitting</button>
         </div>
       </article>
 
       <article class="homeFitItem" data-home-fit="irons">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('irons')">
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-irons" onclick="toggleHomeFit('irons')">
           <span class="homeFitName">Irons</span>
-          <span class="homeFitMeta"><em>9 steps</em><em>Iron fitting</em></span>
-          <b>+</b>
+          <span class="homeFitMeta"><em>Carry and control</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Compare iron models for your strike pattern and priorities.</p>
+        <div class="homeFitBody" id="homePanel-irons">
+          <p>Use your strike pattern and priorities to compare iron models where test data is available.</p>
           <button class="formPrimaryBtn" onclick="openFit('irons')">Start Iron Fitting</button>
         </div>
       </article>
 
       <article class="homeFitItem" data-home-fit="wedges">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('wedges')">
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-wedges" onclick="toggleHomeFit('wedges')">
           <span class="homeFitName">Wedges</span>
-          <span class="homeFitMeta"><em>9 steps</em><em>Review included</em></span>
-          <b>+</b>
+          <span class="homeFitMeta"><em>Bounce and grind</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Build loft, bounce, grind, and gapping recommendations around your technique and conditions.</p>
+        <div class="homeFitBody" id="homePanel-wedges">
+          <p>Match sole designs to your turf, bunker conditions and delivery. Check carry gaps before choosing lofts.</p>
           <button class="formPrimaryBtn" onclick="openFit('wedges')">Start Wedge Fitting</button>
         </div>
       </article>
 
       <article class="homeFitItem" data-home-fit="putter">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('putter')">
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-putter" onclick="toggleHomeFit('putter')">
           <span class="homeFitName">Putter</span>
-          <span class="homeFitMeta"><em>11 steps</em><em>Review included</em></span>
-          <b>+</b>
+          <span class="homeFitMeta"><em>Start line and pace</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Fit alignment, head shape, stability, feel, and stroke characteristics.</p>
+        <div class="homeFitBody" id="homePanel-putter">
+          <p>Compare head shape, alignment and feel. Test your usual miss against your current putter.</p>
           <button class="formPrimaryBtn" onclick="openFit('putter')">Start Putter Fitting</button>
         </div>
       </article>
 
       <article class="homeFitItem" data-home-fit="bags">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('bags')">
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-bags" onclick="toggleHomeFit('bags')">
           <span class="homeFitName">Golf Bag</span>
-          <span class="homeFitMeta"><em>8 steps</em><em>Review included</em></span>
-          <b>+</b>
+          <span class="homeFitMeta"><em>Carry and storage</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Fit carrying style, organization, storage, weight, and transportation needs.</p>
+        <div class="homeFitBody" id="homePanel-bags">
+          <p>Compare walking comfort, divider layout and storage for the way you get around the course.</p>
           <button class="formPrimaryBtn" onclick="openFit('bags')">Start Golf Bag Fitting</button>
         </div>
       </article>
 
       <article class="homeFitItem" data-home-fit="apparel">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('apparel')">
-          <span class="homeFitName">Shoes + Apparel</span>
-          <span class="homeFitMeta"><em>8 steps</em><em>Review included</em></span>
-          <b>+</b>
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-apparel" onclick="toggleHomeFit('apparel')">
+          <span class="homeFitName">Golf Shoes</span>
+          <span class="homeFitMeta"><em>Comfort and traction</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Match fit, climate, walking habits, comfort, stability, and style.</p>
-          <button class="formPrimaryBtn" onclick="openFit('apparel')">Start Shoes + Apparel Fitting</button>
+        <div class="homeFitBody" id="homePanel-apparel">
+          <p>Compare men’s golf shoes for walking, fit and typical course conditions.</p>
+          <button class="formPrimaryBtn" onclick="openFit('apparel')">Start Golf Shoes Fitting</button>
         </div>
       </article>
 
       <article class="homeFitItem" data-home-fit="gloves">
-        <button type="button" class="homeFitHeader" onclick="toggleHomeFit('gloves')">
+        <button type="button" class="homeFitHeader" aria-expanded="false" aria-controls="homePanel-gloves" onclick="toggleHomeFit('gloves')">
           <span class="homeFitName">Gloves</span>
-          <span class="homeFitMeta"><em>8 steps</em><em>Review included</em></span>
-          <b>+</b>
+          <span class="homeFitMeta"><em>Fit and grip</em></span>
+          <b aria-hidden="true">+</b>
         </button>
-        <div class="homeFitBody">
-          <p>Dial in size, material, feel, durability, and weather performance.</p>
+        <div class="homeFitBody" id="homePanel-gloves">
+          <p>Compare grip, feel and weather protection. Try your usual size first.</p>
           <button class="formPrimaryBtn" onclick="openFit('gloves')">Start Glove Fitting</button>
         </div>
       </article>
     </div>
 
     <div class="formSectionHead">
-      <div><span>More than a recommendation</span><h2>Know what to buy—and what to keep.</h2></div>
+      <div><span>More than a recommendation</span><h2>Before you switch</h2></div>
     </div>
 
     <div class="formValueGrid">
       <div class="formValueCard"><span>01</span><h3>Know your baseline</h3><p>Start with your current equipment and check what a change could improve.</p></div>
-      <div class="formValueCard"><span>02</span><h3>Explain the tradeoffs</h3><p>See why #1 won, what #2 does differently, and where uncertainty remains.</p></div>
-      <div class="formValueCard"><span>03</span><h3>Keep FORM working</h3><p>Save your fits and return when your game changes or a genuinely better-fitting product appears.</p></div>
+      <div class="formValueCard"><span>02</span><h3>Compare the tradeoffs</h3><p>Check what fits your priorities and where each option could fall short.</p></div>
+      <div class="formValueCard"><span>03</span><h3>Save your results</h3><p>Reopen My Fits in this browser. Clearing site data removes your saved results.</p></div>
     </div>
   </section>
 
@@ -266,19 +252,15 @@
 
     <div class="fitAccordion" id="fitAccordion">
       <article class="fitAccordionItem open" data-fit-accordion="driver">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('driver')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-driver" aria-expanded="true" type="button" onclick="toggleFitAccordion('driver')">
           <div>
             <span class="fitAccordionEyebrow">Flagship</span>
             <h2>Driver</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>8–12 min</span>
-            <span>18–24 questions</span>
-            <span>Current-driver grade</span>
-            <b class="fitAccordionIcon">−</b>
+          <div class="fitAccordionMeta"><span>Strike and ball flight</span><b class="fitAccordionIcon" aria-hidden="true">−</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-driver">
           <p>Diagnose your miss, evaluate your current gamer, identify whether an adjustment may help, and determine whether upgrading is actually worthwhile.</p>
           <div class="fitDeliverables">
             <div><b>Head + model</b><span>Ranked recommendations across the eligible brand universe.</span></div>
@@ -290,31 +272,29 @@
       </article>
 
       <article class="fitAccordionItem" data-fit-accordion="ball">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('ball')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-ball" aria-expanded="false" type="button" onclick="toggleFitAccordion('ball')">
           <div>
             <span class="fitAccordionEyebrow">Performance</span>
             <h2>Golf Ball</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>10 questions</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Flight and feel</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-ball">
           <p>Balance driver flight, iron control, greenside performance, feel, conditions and value to find the ball that best matches your full game.</p>
           <button class="formPrimaryBtn" onclick="openFit('ball')">Start Golf Ball Fitting</button>
         </div>
       </article>
       <article class="fitAccordionItem" data-fit-accordion="fairway">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('fairway')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-fairway" aria-expanded="false" type="button" onclick="toggleFitAccordion('fairway')">
           <div>
             <span class="fitAccordionEyebrow">Performance</span>
             <h2>Fairways + Hybrids</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>9 steps</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Carry gaps</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-fairway">
           <p>Find the carry gap between driver and your longest reliable iron. Compare fairway woods with hybrids.</p>
           
           <button class="formPrimaryBtn" onclick="openFit('fairway')">Start Long Game Fitting</button>
@@ -322,19 +302,15 @@
       </article>
 
       <article class="fitAccordionItem" data-fit-accordion="irons">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('irons')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-irons" aria-expanded="false" type="button" onclick="toggleFitAccordion('irons')">
           <div>
             <span class="fitAccordionEyebrow">Equipment</span>
             <h2>Irons</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>Iron fitting</span>
-            <span>9 steps</span>
-            <span>Model comparisons</span>
-            <b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Carry and control</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-irons">
           <p>Use your ball flight, contact and priorities to plan an iron test.</p>
           <div class="fitDeliverables">
             <div><b>Your profile</b><span>Ball flight, contact and current equipment.</span></div>
@@ -346,80 +322,75 @@
       </article>
 
       <article class="fitAccordionItem" data-fit-accordion="wedges">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('wedges')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-wedges" aria-expanded="false" type="button" onclick="toggleFitAccordion('wedges')">
           <div>
             <span class="fitAccordionEyebrow">Scoring</span>
             <h2>Wedges</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>9 steps</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Bounce and grind</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-wedges">
           <p>Build a wedge setup around your delivery, turf, sand, shot selection, distance gaps and confidence around the green.</p>
           <button class="formPrimaryBtn" onclick="openFit('wedges')">Start Wedge Fitting</button>
         </div>
       </article>
 
       <article class="fitAccordionItem" data-fit-accordion="putter">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('putter')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-putter" aria-expanded="false" type="button" onclick="toggleFitAccordion('putter')">
           <div>
             <span class="fitAccordionEyebrow">Putting</span>
             <h2>Putter</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>11 steps</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Start line and pace</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-putter">
           <p>Compare your current putter with alternatives for start line, pace, shape and impact feel.</p>
           <button class="formPrimaryBtn" onclick="openFit('putter')">Start Putter Fitting</button>
         </div>
       </article>
 
       <article class="fitAccordionItem" data-fit-accordion="bags">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('bags')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-bags" aria-expanded="false" type="button" onclick="toggleFitAccordion('bags')">
           <div>
             <span class="fitAccordionEyebrow">Every round</span>
             <h2>Golf Bag</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>8 steps</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Carry and storage</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-bags">
           <p>Fit carrying style, organization, storage, weight, walking habits and transportation needs.</p>
           <button class="formPrimaryBtn" onclick="openFit('bags')">Start Golf Bag Fitting</button>
         </div>
       </article>
 
       <article class="fitAccordionItem" data-fit-accordion="apparel">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('apparel')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-apparel" aria-expanded="false" type="button" onclick="toggleFitAccordion('apparel')">
           <div>
             <span class="fitAccordionEyebrow">Head to toe</span>
-            <h2>Shoes + Apparel</h2>
+            <h2>Golf Shoes</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>8 steps</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Comfort and traction</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-apparel">
           <p>Match fit, climate, walking habits, stability, waterproofing, comfort and personal style.</p>
-          <button class="formPrimaryBtn" onclick="openFit('apparel')">Start Shoes + Apparel Fitting</button>
+          <button class="formPrimaryBtn" onclick="openFit('apparel')">Start Golf Shoes Fitting</button>
         </div>
       </article>
 
       <article class="fitAccordionItem" data-fit-accordion="gloves">
-        <button class="fitAccordionHeader" type="button" onclick="toggleFitAccordion('gloves')">
+        <button class="fitAccordionHeader" aria-controls="fitPanel-gloves" aria-expanded="false" type="button" onclick="toggleFitAccordion('gloves')">
           <div>
             <span class="fitAccordionEyebrow">Feel</span>
             <h2>Gloves</h2>
           </div>
-          <div class="fitAccordionMeta">
-            <span>8 steps</span><span>Model shortlist</span><b class="fitAccordionIcon">+</b>
+          <div class="fitAccordionMeta"><span>Fit and grip</span><b class="fitAccordionIcon" aria-hidden="true">+</b>
           </div>
         </button>
-        <div class="fitAccordionBody">
+        <div class="fitAccordionBody" id="fitPanel-gloves">
           <p>Dial in fit, feel, durability, material and weather performance.</p>
           <button class="formPrimaryBtn" onclick="openFit('gloves')">Start Glove Fitting</button>
         </div>
@@ -442,32 +413,11 @@
  <div class="methodCard"><div class="methodNum">02</div><h3>Irons</h3><p>Follow links to individual robot measurements. We sort by the first priority with comparable evidence, then cross-check your top two priorities where both were measured.</p></div>
  <div class="methodCard"><div class="methodNum">03</div><h3>Other fittings</h3><p>Each guide uses a small set of manufacturer examples. The order tells you what to try first. These examples cover only a slice of the market.</p></div>
  </div>
- <div class="sectionHead">
-      <div><div class="eyebrow">Data provenance</div><h2>Not all evidence is the same.</h2></div>
-      <p>Every important product trait should carry a provenance label so the user can see whether it is a published specification, a FORM inference, or independently validated evidence.</p>
-    </div>
-    <div class="sourceLegend">
-      <div class="sourceType"><b><span class="provBadge prov-official">Official spec</span></b><span>Objective manufacturer-published facts such as loft, head size, length, adjustability, construction and model availability.</span></div>
-      <div class="sourceType"><b><span class="provBadge prov-modeled">FORM modeled</span></b><span>Our own normalized interpretation of likely launch, spin, bias, forgiveness, feel or player profile when verified measurements are not yet available.</span></div>
-      <div class="sourceType"><b><span class="provBadge prov-independent">Independent / licensed</span></b><span>Performance evidence from a source we are permitted to use, a commercial data partnership, published testing with appropriate rights, or FORM’s own testing.</span></div>
-    </div>
-
-    <div class="sectionHead">
-      <div><div class="eyebrow">Rules of the model</div><h2>What FORM will—and won’t—do.</h2></div>
-    </div>
-    <div class="methodRule"><b>Manufacturer claims</b><p>Useful as intended-design context, but marketing language should not automatically become a measured performance fact.</p></div>
-    <div class="methodRule"><b>Independent testing</b><p>We will not copy or republish proprietary databases. Data will be used only when public use is permitted, licensed, partnered, or generated by FORM.</p></div>
-    <div class="methodRule"><b>Historical products</b><p>Older clubs can remain in the identification database even when they are no longer eligible for purchase recommendations.</p></div>
-    <div class="methodRule"><b>Current recommendations</b><p>FORM should recommend current-generation products by default, with previous-generation exceptions only when fit or value makes the case compelling.</p></div>
-    <div class="methodRule"><b>Precision</b><p>A 92/100 score is not a laboratory measurement. It is an interpretable model output. The interface should always pair scores with a confidence level and evidence quality.</p></div>
-    <div class="methodRule"><b>Question burden</b><p>FORM should ask a question only when the answer can realistically change the recommendation or confidence. A golfer fitting one category should never be forced to complete an unrelated profile.</p></div>
-    <div class="methodRule"><b>Progressive depth</b><p>The default experience should provide the shortest credible path to a recommendation. Technical golfers can voluntarily add launch-monitor data and open deeper analysis.</p></div>
-
-<div class="methodRule"><h2>Affiliate revenue follows the fit. It does not determine the fit.</h2>
-      <p>FORM may earn a commission when a user purchases through an eligible link. The recommendation score should be calculated before affiliate availability or commission rate is considered. If the best-fit product has no affiliate program, it should still be allowed to rank first. A retailer fallback can be used for purchase routing without changing the fitting result.</p>
-    </div>
-
-    <div class="prototypeNote"><b>Current prototype status:</b> the equipment attribute layer contains a mix of official product identification data and FORM-modeled performance traits. Independent performance evidence has not yet been fully licensed or calibrated into the prototype. The production interface should expose this distinction exactly as shown above.</div>
+ <div class="sectionHead"><div><div class="eyebrow">Evidence</div><h2>How to read a result</h2></div></div>
+    <div class="methodRule"><b>Published specifications</b><p>Manufacturer specifications describe the build, including loft, bounce and available options. Confirm the exact model and handedness before you buy.</p></div>
+    <div class="methodRule"><b>Robot tests</b><p>Measurements describe the conditions of that test. For some drivers we can compare toe strikes with center strikes at 95 mph. We leave that adjustment out when matching data is missing.</p></div>
+    <div class="methodRule"><b>Fit scores</b><p>FORM estimates how well a model matches your answers. A higher score gives you a starting point for testing. It cannot predict your yardage or guarantee a better result.</p></div>
+    <div class="methodRule"><b>Coverage and links</b><p>Some older equipment is available only as a reference. Product coverage is limited and independent testing is incomplete. Links and commissions do not affect rankings.</p></div>
   </section>
 
 
@@ -482,7 +432,7 @@
  <button class="solidBtn" onclick="exportFits()">Download my data</button>
  <button class="ghostBtn" onclick="showPage('profile')">Edit profile</button>
  <button class="ghostBtn" onclick="showPage('watchfit')">Tracking preferences</button>
- <p class="prototypeNote">Cloud accounts and cross-device sync are unavailable in this preview.</p></div></section>
+ <p class="prototypeNote">Cloud accounts and cross-device sync are unavailable.</p></div></section>
  <section id="page-categoryFit" class="page">
     <div class="categoryFit">
       <div class="catTop">
@@ -498,7 +448,7 @@
     </div>
   </section>
   <section id="page-coming" class="page">
-    <div class="heroSite"><div class="eyebrow" id="comingEyebrow">Coming soon</div><h1 id="comingTitle">This fitting is being built.</h1><p class="heroSub" id="comingBody"></p><button class="ghostBtn" data-page-nav="fittings">← Back to fittings</button></div>
+    <div class="heroSite"><div class="eyebrow" id="comingEyebrow">Fittings</div><h1 id="comingTitle">This fitting is unavailable.</h1><p class="heroSub" id="comingBody"></p><button class="ghostBtn" data-page-nav="fittings">← Back to fittings</button></div>
   </section>
 </div>
 
