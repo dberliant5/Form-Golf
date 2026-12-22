@@ -152,7 +152,7 @@ export function modelFinder(anchor,names,choose){
    status.textContent=!words.length?"Search "+items.length+" models.":!found.length?"No match. Try fewer letters or use the list below.":found.length>6?"Showing 6 of "+found.length+". Type more to narrow the list.":found.length+" match"+(found.length===1?"":"es");
    for(const [name] of found.slice(0,6)){
      const b=document.createElement("button");
-     b.type="button";b.textContent=name;
+     b.type="button";b.textContent=name;b.setAttribute("aria-label",name);
      b.onclick=()=>{box.open=false;input.value="";choose(name)};
      matches.append(b);
    }
