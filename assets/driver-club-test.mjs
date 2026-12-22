@@ -1,3 +1,4 @@
+import {impactReport} from "./driver-impact-report.mjs";
 import {extras} from "./result-extras.mjs";
 import {mountTest} from "./club-test.mjs";
 const report=document.querySelector("#driverExperience #results");
@@ -9,6 +10,8 @@ function sync(){
  const current=report.querySelector(".report100CurrentScore")?.closest("section")?.querySelector("h3")?.textContent.trim();
  const host=document.createElement("div");
  host.dataset.clubTest="driver";
+ const evidence=impactReport(report.formImpact);
+ if(evidence)anchor.before(evidence);
  anchor.before(host);
  mountTest(host,"driver",current,names);
  const hub=document.createElement("button");

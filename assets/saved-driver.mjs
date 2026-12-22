@@ -1,3 +1,4 @@
+import {impactReport} from "./driver-impact-report.mjs";
 import {fittingRoot} from "./fit-shell.mjs";
 import {explorer} from "./fit-explorer.mjs";
 import {mountTest} from "./club-test.mjs";
@@ -39,6 +40,8 @@ export function openSavedDriver(host,record){
   const setup=add(section,"div",null,"reportBlock");
   add(setup,"h2","Starting setup");
   for(const item of report.setup)add(setup,"p",item);
+  const evidence=impactReport(report.impact);
+  if(evidence)section.append(evidence);
   const test=add(section,"div");
   test.dataset.clubTest="driver";
   mountTest(test,"driver",record.currentClub,rows.map(r=>r.model));

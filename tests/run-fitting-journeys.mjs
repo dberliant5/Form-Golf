@@ -202,7 +202,7 @@ for(const mobile of [true,false]){
  page.setDefaultTimeout(6000);
  const errors=[];
  page.on("pageerror",e=>errors.push(e.message));
- const driver=page.locator('#driverExperience');
+ const driver=page.locator('#driverExperience:visible');
  const pick=async selector=>{
   const el=page.locator(selector).first();
   if(mobile)await el.tap();else await el.click();
@@ -262,8 +262,32 @@ for(const mobile of [true,false]){
   const names=await driver.locator('#results .report100Card h2').allTextContents();
   assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
   assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);
-  // Refit in this same tab, without reloading the document or seeding answers.
+  const impact=driver.locator('[data-impact-report]');
+  await pick('#results [data-impact-report] summary');
+  const impactText=await impact.textContent();
+  assert.match(impactText,/high toe/i);
+  for(const modelName of names)assert.ok(impactText.includes(modelName.trim()),modelName);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'strike evidence overflow');
+  const rendered=await page.evaluate(async()=>{
+   const {impactReport}=await import('/assets/driver-impact-report.mjs');
+   const data=window.FORM_DRIVER_VERTICAL_STRIKE_V235.zones['PING|G440 K'];
+   const sample={side:'toe',height:'high',source:'confirmed',frequency:'mostly',
+    rows:[{model:'PING G440 K',zone:'high toe',carry:data.toe.high,center:data.center,url:data.sourceUrl},{model:'Unmeasured head'}]};
+   const measured=impactReport(sample);
+   const unknown=impactReport({...sample,frequency:'unknown'});
+   return [measured.textContent,measured.querySelector('a')?.href,unknown.textContent,impactReport(undefined)];
+  });
+  assert.match(rendered[0],/3.1 yd shorter than center/);
+  assert.match(rendered[0],/Unmeasured head/);
+  assert.match(rendered[1],/golfdigest.com\/story\/ping-g400/);
+  assert.doesNotMatch(rendered[2],/223.6|95 mph/);
+  assert.equal(rendered[3],null);
   await pick('#results [data-driver-fits]');
+  await pick('[data-view-driver]');
+  await pick('#page-guide [data-impact-report] summary');
+  assert.equal(await page.locator('#page-guide [data-impact-report]').textContent(),impactText);
+  await page.locator('#page-guide #ironRoot').getByRole('button',{name:'My Fits →',exact:true}).click();
+  // Refit in this same tab, without reloading the document or seeding answers.
   await pick('#page-resultsHub .fitHistoryRow .ghostBtn');
   await driver.locator('#handedQuestion').waitFor();
   assert.ok(await driver.locator('.driverHandedContinueV136 button').isDisabled(),'stale handedness');
