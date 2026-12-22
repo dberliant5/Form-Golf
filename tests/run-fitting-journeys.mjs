@@ -1,5 +1,14 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const controller=readFileSync(new URL('../assets/driver-results-controller-v96.js',import.meta.url),'utf8');
+const decide=runInNewContext('('+controller.slice(controller.indexOf('function recommendation('),controller.indexOf('function currentContext(')).trim()+')',{r1:x=>Math.round(x*10)/10});
+const best={s:{overall:80}};
+assert.match(decide(best,{score:84,exact:true}).text,/leads .*4\.0 fit points/);
+assert.match(decide(best,{score:80,exact:true}).text,/tie on modeled fit/);
+assert.match(decide(best,{score:83,exact:false}).text,/estimate/);
+assert.match(decide(best,{score:null}).text,/enough product evidence/);
 const browser=await chromium.launch();
 const failures=[];
 for(const mobile of [true,false])for(const id of ['irons','putter','wedges','ball','fairway','bags','apparel','gloves']){
@@ -266,6 +275,19 @@ for(const mobile of [true,false]){
   await pick('#results [data-impact-report] summary');
   const impactText=await impact.textContent();
   assert.match(impactText,/high toe/i);
+  assert.ok(impactText.includes('Current driver · ')&&impactText.includes(name));
+  const zones=await page.evaluate(()=>['G400','G400 Max','G440 MAX (2025)','G440 SFT'].map(model=>
+    ['high','middle','low'].map(strikeVertical=>{
+     const ev=window.FORM_DRIVER_VERTICAL_STRIKE_V235.verticalEvidence({brand:'PING',model},
+       {strike:'toe',strikeSource:'confirmed',strikeConsistency:'mostly',strikeVertical});
+     return ev.eligible?[ev.centerCarry,ev.zoneCarry]:null;
+    })));
+  assert.deepEqual(zones,[
+    [[221.1,218.5],[221.1,217.2],[221.1,206.3]],
+    [[224.1,220.2],[224.1,221.2],[224.1,210.9]],
+    [[227.9,224.7],[227.9,225.9],[227.9,216.1]],
+    [null,null,null]
+  ]);
   for(const modelName of names)assert.ok(impactText.includes(modelName.trim()),modelName);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'strike evidence overflow');
   const rendered=await page.evaluate(async()=>{

@@ -101,6 +101,12 @@ function init(){
     if(!best)return {level:'No recommendation',text:'No eligible current-generation driver remained after the fitting constraints.'};
     if(current.score==null)return {level:'Test before replacing',text:'FORM can rank new drivers, but the current driver does not have enough product evidence for a defensible upgrade claim.'};
     const gap=r1(best.s.overall-current.score);
+    if(gap<=0){
+      const lead=gap===0?'Your current driver and the top alternative tie on modeled fit.':
+        `Your current driver leads the top alternative by ${Math.abs(gap).toFixed(1)} fit points.`;
+      if(!current.exact)return {level:'Test before replacing',text:lead+' Your current score is an estimate. Compare both drivers on the same target before deciding.'};
+      return {level:'Keep your current driver',text:lead+' Keep it unless another head repeatedly improves your usual miss without costing you carry or control.'};
+    }
     if(current.exact===false)return {level:'Test before replacing',text:`FORM models the best new fit ${gap.toFixed(1)} points ahead, but your current-driver benchmark is inferred rather than directly evidenced. Use the gap to prioritize a side-by-side test; do not treat it as a purchase claim without measured validation.`};
     const diff=current.detail?ENG.compare(best.s,current.detail):[],wins=diff.filter(x=>x.delta>=4);
     if(gap<2.5||!wins.length)return {level:'No clear equipment upgrade',text:`The best new fit is ${gap.toFixed(1)} points ahead, but FORM does not see enough meaningful category improvement to justify replacement.`};
@@ -136,6 +142,11 @@ function init(){
         const model=p.brand+' '+p.model;
         return ev?.eligible?{model,zone:ev.zone,carry:ev.zoneCarry,center:ev.centerCarry,url:ev.sourceUrl}:{model};
       })};
+    if(g.currentClub?.brand&&g.currentClub?.model){
+      const ev=window.FORM_DRIVER_VERTICAL_STRIKE_V235?.verticalEvidence?.(g.currentClub,g);
+      const model='Current driver · '+currentName;
+      impact.rows.unshift(ev?.eligible?{model,zone:ev.zone,carry:ev.zoneCarry,center:ev.centerCarry,url:ev.sourceUrl}:{model});
+    }
     results.formImpact=impact;
     const cards=rows.map((row,i)=>{const pc=proCon(rows,i);
       const factors=categoryRows(row).filter(v=>Number.isFinite(v.x?.score)).map(v=>[v.meta.label,Math.round(v.x.score)]);

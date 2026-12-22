@@ -6,7 +6,11 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r1=v=>Math.round((Number(v)||0)*10)/10;
 const modelName=value=>String(value||'').trim().replace(/\s*\(20\d{2}\)$/,'').trim();
-const key=p=>`${p?.brand||''}|${modelName(p?.model)}`;
+function key(p){
+  const model=modelName(p?.model);
+  if(p?.brand==='PING'&&/^G(400|440) max$/i.test(model))return 'PING|'+model.toUpperCase();
+  return `${p?.brand||''}|${model}`;
+}
 
 // Directly comparable 95-mph Golf Laboratories toe-zone carry data.
 // Values are test inputs, not FORM scores. No inferred/imputed cells.
@@ -15,7 +19,11 @@ const callaway="https://www.golfdigest.com/story/callaway-driver-robotic-testing
 function measured(sourceUrl,center,high,middle,low){
   return {sourceUrl,center,toe:{high,middle,low},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'};
 }
+const ping="https://www.golfdigest.com/story/ping-g400-driver-cult-classics-robotic-testing";
 const ZONES={
+  'PING|G400':measured(ping,221.1,218.5,217.2,206.3),
+  'PING|G400 MAX':measured(ping,224.1,220.2,221.2,210.9),
+  'PING|G440 MAX':measured(ping,227.9,224.7,225.9,216.1),
   'TaylorMade|Qi10':measured(tm,220.9,221.8,215.8,208.8),
   'TaylorMade|Qi35':measured(tm,226.9,218.3,221,211.3),
   'TaylorMade|Qi4D':measured(tm,222.2,223.6,225.8,211.3),
