@@ -92,7 +92,7 @@
   // reuse the prior fitting's confirmation state.
   if(typeof openFit==='function'){
     const priorOpen=openFit;
-    openFit=function(id){if(id==='driver'){step=1;state.handed=null;formBrandScopeConfirmed=false;localStorage.setItem('formBrandScopeConfirmed','false');const out=priorOpen(id);setTimeout(()=>{showOpeningHandedness();renderStep()},0);return out}return priorOpen(id)};
+    openFit=function(id){if(id==='driver'){step=1;state.handed=null;formBrandScopeConfirmed=false;localStorage.setItem('formBrandScopeConfirmed','false');const out=priorOpen(id);if(step===1&&!state.handed){showOpeningHandedness();renderStep()}return out}return priorOpen(id)};
   }
 
   showResults=function(){

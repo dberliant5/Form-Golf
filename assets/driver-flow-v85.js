@@ -58,7 +58,8 @@ function init(){
 
   document.querySelectorAll('#handedQuestion [data-group="handed"] .opt').forEach(btn=>{const clone=btn.cloneNode(true);btn.replaceWith(clone);clone.onclick=()=>{clone.parentElement?.querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));clone.classList.add('on');state.handed=clone.dataset.v;if(typeof updateDerived==='function')updateDerived();setTimeout(showBrand,40);};});
 
-  const priorOpen=window.openFit;if(typeof priorOpen==='function')window.openFit=function(id){const out=priorOpen.apply(this,arguments);if(id==='driver'){step=1;state.handed=null;formBrandScopeConfirmed=false;brandChoiceMade=false;try{if(typeof formBrandScope!=='undefined'){formBrandScope.mode='all';formBrandScope.brands=[];}localStorage.removeItem('formBrandScope');localStorage.setItem('formBrandScopeConfirmed','false');}catch(e){}setTimeout(showHand,80);}return out;};
+  const priorOpen=window.openFit;if(typeof priorOpen==='function')window.openFit=function(id){const out=priorOpen.apply(this,arguments);if(id==='driver'){step=1;state.handed=null;formBrandScopeConfirmed=false;brandChoiceMade=false;try{if(typeof formBrandScope!=='undefined'){formBrandScope.mode='all';formBrandScope.brands=[];}localStorage.removeItem('formBrandScope');localStorage.setItem('formBrandScopeConfirmed','false');}catch(e){}// Reset the opening screen immediately. A delayed reset can undo a fast Continue.
+      showHand();}return out;};
 
   const priorNext=window.next;if(typeof priorNext==='function')window.next=function(){if(step===1){if(!state.handed){showHand();return;}if(!formBrandScopeConfirmed){showBrand();return;}}const out=priorNext.apply(this,arguments);setTimeout(()=>centerCurrentQuestion('smooth'),35);return out;};
   const priorBack=window.back;if(typeof priorBack==='function')window.back=function(){const out=priorBack.apply(this,arguments);setTimeout(()=>centerCurrentQuestion('smooth'),35);return out;};
