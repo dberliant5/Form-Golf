@@ -160,7 +160,11 @@ for(const id of Object.keys(pools)){
 const defaultsFor=id=>Object.fromEntries(questions(id,schemas).map(q=>[q.id,q.opts[0]]));
 const sample=(id,opts)=>guide(id,{...defaultsFor(id),...opts}).models;
 const ambiguous=sample('fairway',{role:'Not sure',look:'No preference',lie:'Fairway',flight:'Too low'});
-assert.deepEqual(ambiguous.map(x=>x.score),[1,1,0,0]);
+assert.deepEqual(ambiguous.map(x=>x.score),[1,1,1,1,1,0,0,0]);
+assert.deepEqual(new Set(ambiguous.filter(x=>x.score===1).map(x=>x.model)),new Set([
+ "TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue","Callaway Elyte X Fairway","Titleist GT1 Fairway","Titleist GT2 Hybrid"
+]));
+assert.ok(sample("fairway",{role:"Not sure",look:"No preference",lie:"Fairway",flight:"About right"}).every(x=>x.score===0));
 assert.match(sample('fairway',{role:'Replace a long iron',lie:'Rough'})[0].profile,/Hybrid/);
 assert.equal(sample('gloves',{material:'Wet-weather grip'})[0].profile,'Rain');
 assert.equal(sample('gloves',{material:'Durability'})[0].profile,'Practice');
