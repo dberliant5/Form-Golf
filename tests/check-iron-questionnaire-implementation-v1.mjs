@@ -64,6 +64,16 @@ assert.ok(ironReport({...only,priorities:["distance","dispersion"]}).shortlist.e
 assert.equal(ironReport({...only,priorities:["stopping"]}).first,undefined);
 assert.ok(src.includes("Head-to-head")&&src.includes("How FORM reads your fit"));
 
+const restricted=ironReport({...only,priorities:["distance","dispersion"]});
+const outsider=ironReport({brandMode:"all",priorities:["distance"]}).primary.rows.find(x=>!x.model.startsWith("Ping "));
+const [currentBrand,...modelParts]=outsider.model.split(" ");
+const withControl=ironReport({...only,priorities:["distance","dispersion"],currentBrand,currentIrons:modelParts.join(" ")});
+assert.deepEqual(withControl.primary.rows,restricted.primary.rows);
+assert.deepEqual(withControl.shortlist,restricted.shortlist);
+assert.equal(withControl.current,undefined);
+assert.deepEqual(withControl.comparisons[0].club,outsider);
+assert.equal(withControl.comparisons[0].advantage,Math.sign(outsider.value-restricted.first.value));
+assert.equal(restricted.comparisons.length,0);
 const {pairedTest}=await import("../assets/iron-comparison-v1.mjs");
 const paired=pairedTest(report.metrics);
 assert.ok(paired.count>=3 && paired.ranks.every(n=>n>=1&&n<=paired.count));

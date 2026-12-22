@@ -133,7 +133,7 @@ function review(){
  </div>`;
 }
 function results(){
- const {metrics,primary,names,current,shortlist,first,alternative}=ironReport(S);
+ const {metrics,primary,names,current,shortlist,first,alternative,comparisons}=ironReport(S);
  const pair=pairedTest(metrics);
  const location=strikeZones.find(([k])=>k===S.strike)?.[1].toLowerCase();
  const gamer=[S.currentBrand,S.currentIrons].filter(Boolean).join(" ");
@@ -163,6 +163,9 @@ function results(){
  const tied=leaders.length>1;
  const leaderNames=leaders.map(r=>r.model);
  const keep=current&&leaderNames.includes(current);
+ const control=comparisons.find(x=>x.metric===primary);
+ const hold=keep||control?.advantage>=0;
+ const trade=comparisons.some(x=>x.advantage>0)&&comparisons.some(x=>x.advantage<0);
  const noSet=S.currentBrand==="No current set";
  const faceNote=S.priorities.includes("forgiveness")&&metrics.find(m=>m.goal==="forgiveness").key!=="zoneCarry"?
    (S.strikeSource==="confirmed"&&S.strikeConsistency==="consistent"&&location?"There aren’t enough comparable off-center measurements for that spot.":"Confirm a repeatable off-center miss with face tape or spray.")+" Overall shot area stands in for forgiveness here.":"";
@@ -182,8 +185,10 @@ function results(){
  <p class="fine">These are 82 mph robot measurements. ${metrics.some(m=>m.key==="zoneCarry")?"Strike comparisons use the absolute change from mid-center carry. Some source values are rounded to whole yards. Small differences can reflect rounding. ":""} The order reflects one measured priority at a time. Your distances and model order may differ.</p></section>
  <section class="reportBlock currentIron"><div class="eyebrow">${noSet?"Your baseline":"Your current irons"}</div>
  <h2>${noSet?"Establish a baseline":gamer}</h2><p>${noSet?"":baseline}</p>
- <b>${noSet?"Compare before choosing":keep?"Your set already leads or ties on this measure. Keep it unless you see a repeatable improvement.":"Upgrade advice · Test before switching"}</b>
- <p>${noSet?"Use the same ball and shaft setup across your test clubs.":current?"Your model is in the test field. Compare it below, then check whether the difference holds up in your hands.":"We don’t have a matched comparison for your set in this selection. Bring your 7-iron and alternate shots with each candidate."}
+ <b>${noSet?"Compare before choosing":hold?"Keep your set unless another iron shows a repeatable gain.":trade?"Weigh the trade-off before switching":control?"Test the advantage on grass":"Test before switching"}</b>
+ ${comparisons.length?`<p class="fine">82 mph robot test · ${current?"Same test for both heads.":"Your set is a reference only. Your brand filters still apply."} Your own distances may differ.</p>
+ ${comparisons.map(({metric,club,candidate,advantage})=>`<p><b>${metric.label}</b> · ${advantage===0?"Tied":advantage>0?"Your set leads":candidate.model+" leads"}<br>Your set ${source(club,metric)} · ${candidate.model} ${source(candidate,metric)}</p>`).join("")}`:""}
+ <p>${noSet?"Use the same ball and shaft setup across your test clubs.":first&&!primary.benchmark?"Your set has no published value in our data for "+primary.label.toLowerCase()+". Compare that first with your 7-iron.":control?trade?"Each set leads on one measure. Alternate clubs and check what you give up on your second goal.":"Alternate clubs using the same ball and target. Compare typical shots, including misses.":current?"Your model is in the test field. Compare it below, then check whether the difference holds up in your hands.":"We don’t have a matched comparison for your set in this selection. Bring your 7-iron and alternate shots with each candidate."}
  ${noSet?"":plan("irons",S.feedback)}
  ${S.carryConsistency==="variable"?"Include short shots in your carry range.":""}
  ${S.trajectory==="too_low"?"Check landing angle and rollout.":S.trajectory==="too_high"?"Check peak height into the wind.":""}

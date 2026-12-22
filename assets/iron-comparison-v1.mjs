@@ -37,7 +37,13 @@ export function compare(s, goal) {
   const rows = pool.filter(x => Number.isFinite(value(x)))
     .map(x => ({model:x.model, value:+value(x).toFixed(2), url:x.provenance.metricSource[key]}))
     .sort((a,b) => order*(a.value-b.value) || a.model.localeCompare(b.model));
-  return {key,label,unit,rows,total:pool.length};
+  // Read the same metric, including the selected strike zone, without
+  // admitting the player's excluded club into any ranking or coverage count.
+  const name=[s.currentBrand,s.currentIrons].join(" ").toLowerCase();
+  const owned=data.find(x=>x.model.toLowerCase()===name);
+  const benchmark=owned&&Number.isFinite(value(owned))?
+   {model:owned.model,value:+value(owned).toFixed(2),url:owned.provenance.metricSource[key]}:null;
+  return {key,label,unit,rows,total:pool.length,benchmark,order};
 }
 
 // Order the test session by the golfer's first measurable priority.
@@ -62,7 +68,14 @@ export function ironReport(s){
  const first=shortlist[0];
  const alternative=metrics.filter(m=>m!==primary).map(m=>m.rows[0]?.model)
    .find(n=>n && n!==first?.model) || shortlist[1]?.model;
- return {metrics,primary,names,current,shortlist,first,alternative};
+ const comparisons=first?[primary,...metrics.filter(m=>m!==primary)].slice(0,2).flatMap(metric=>{
+   const club=metric.benchmark;
+   const candidate=metric.rows.find(row=>row.model===first.model);
+   if(!club||!candidate||candidate.model===club.model)return [];
+   const advantage=Math.sign((candidate.value-club.value)*metric.order);
+   return [{metric,club,candidate,advantage}];
+ }):[];
+ return {metrics,primary,names,current,shortlist,first,alternative,comparisons};
 }
 
 // A second lens on the first two priorities. Compare only heads with both
