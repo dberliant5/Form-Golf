@@ -71,7 +71,10 @@ try {
   await card.locator('#right').fill('6');
   if(!(await card.locator('output').innerText()).includes('Even in this round'))throw Error("Driver tie advice failed");
   await card.locator('button').click();
-  if(!(await card.locator('small').first().innerText()).includes('Saved on this browser'))throw Error("Driver test save failed");
+  if(!(await card.locator('small[role=status]').innerText()).includes('Saved on this browser'))throw Error("Driver test save failed");
+  const pairKey=JSON.stringify(["driver",await card.locator("#reference").inputValue(),await card.locator("#challenger").inputValue(),await card.locator("#target").inputValue()]);
+  const recorded=await page.evaluate(key=>formLoad().clubTests?.[key],pairKey);
+  if(recorded?.a!==6||recorded?.b!==6)throw Error("Driver counts missing from saved pairing");
   const saved=await page.evaluate(()=>formLoad().fits.driver);
   if(!saved?.driverReportV1?.finalists?.length)throw Error('Missing saved Driver shortlist');
   const actualNames=await page.locator('#results .report100Card h2').allTextContents();
