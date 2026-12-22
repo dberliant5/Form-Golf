@@ -32,6 +32,15 @@ function warn(message,anchor){
 function removePreset(group){document.querySelectorAll(`[data-group="${group}"] .opt`).forEach(x=>x.classList.remove('on'));}
 function resetCriticalAnswers(){
   state.start=null;state.curve=null;state.costly=null;state.strike=null;window.formDriverImpact?.reset();state.lm=null;state.style=null;state.current=null;
+  // Only openFit starts a new interview. Back and Edit must retain the active answers.
+  window.FORM_DRIVER_INTERVIEW_FIXES_V136?.resetOpening?.();
+  state.transition=null;
+  document.querySelectorAll('#step7 [data-transition-v150] .opt').forEach(el=>el.classList.remove('on'));
+  state.priorityWeights={distance:50,accuracy:50,touched:false};
+  state.driverPrioritySplit={...state.priorityWeights};
+  window.FORM_DRIVER_PRIORITY_WEIGHTS_V189?.normalize();
+  state.currentClub={brand:'',model:'',loft:'',flex:'',problems:[]};
+  for(const id of [...coreMetricIds,'ballSpeed','carry'])state.metrics[id]={mode:'unknown',value:null};
   criticalGroups.forEach(removePreset);clearValidation();lastLmRoute73=null;
 }
 if(typeof openFit==='function'){
