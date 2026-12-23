@@ -202,8 +202,12 @@ assert.equal(ball.formBallScore(control,dispersion),ball.formBallScore({...contr
 assert.ok(ball.formBallWeights({...dispersion,conditions:'Wind stability'}).wind>0);
 assert.ok(ball.formBallWeights({...dispersion,driverSpin:'Feels high'}).ds<ball.formBallWeights({...dispersion,driverSpin:'3,200+ rpm'}).ds);
 assert.ok(ball.formBallTarget(dispersion).launch<ball.formBallTarget({...dispersion,priority:'Iron consistency'}).launch);
-assert.ok(sample("ball",dispersion).every(m=>!m.factors.Wind&&!m.factors.Speed&&!m.factors['Driver spin']));
-assert.ok(sample("ball",{priority:"Feel",feel:"Soft"}).every(m=>Object.keys(m.factors)[0]==="Feel"));
+const ballRows=opts=>{
+ const a={...standard,...opts};
+ return guide("ball",a,ball.formBallDB.map(b=>({...b,score:ball.formBallScore(b,a)})),{...ball.formBallTarget(a),weights:ball.formBallWeights(a)}).models;
+};
+assert.ok(ballRows(dispersion).every(m=>!m.factors.Wind&&!m.factors.Speed&&!m.factors['Driver spin']));
+assert.ok(ballRows({priority:"Feel",feel:"Soft"}).every(m=>Object.keys(m.factors)[0]==="Feel"));
 console.log('PASS contrasting equipment priorities and tied fairway ranks');
 
 const {equipmentList,clean,plan,none}=await import('../assets/current-equipment.mjs');
