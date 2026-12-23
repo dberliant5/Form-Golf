@@ -1,7 +1,7 @@
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
 import {compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
-import {putterNames,putterShape,putterTask} from "./putter-fit.mjs";
+import {putterNames,putterShape,putterTask,putterContrast} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
 function brandQuestion(q,a,pool){
@@ -106,7 +106,7 @@ export function mountCategory(host,id,saved){
   if(own)own.current=true;
   if(own)own.why="You already use this model. "+own.why.replace("You already play this ball. Keep it as the baseline. ","");
   const heading=empty?"Establish a baseline":known?answers.baseline:"Your current equipment";
-  const advice=empty?"Use the first option as a reference and repeat the same test with each alternative.":plan(id,answers.feedback);
+  const advice=empty?"Use the first option as a reference and repeat the same test with each alternative.":plan(id,answers.feedback,id!=="putter");
   const feedbackLine=empty?"":summary(answers.feedback);
   const hiddenTie=id==="wedges"&&!own&&reference&&eligibleBrands(answers,pool).includes(maker)&&reference.score===lead.score;
   const signals=id==="putter"?Object.keys(lead.factors).filter(k=>lead.factors[k].weight!=null):[];
@@ -137,7 +137,6 @@ export function mountCategory(host,id,saved){
      case "fairway":return lead.profile===tied[0].profile?"Both match the same club shape. Test similar lofts from your usual lie and compare the carry of your less centered strikes.":"Compare the wood and hybrid at similar lofts. Check which fills your gap more often from your usual lie.";
      case "gloves":return "Try both with the same grip. Check fingertip space, palm bunching and wear after practice.";
      case "ball":return "The overall ratings are level. Alternate these balls on the same shots and compare "+answers.priority.toLowerCase()+" first.";
-     case "putter":return "Alternate five putts with each head on the same straight line. Then compare how far each finishes from the hole on longer putts.";
      case "wedges":return "Test the same loft from your usual lie. Compare your typical miss and how the sole moves through the turf.";
     }
   }
@@ -188,7 +187,7 @@ export function mountCategory(host,id,saved){
       <p>${caveat}</p></section>
       <section><div class="eyebrow">Your first test</div><h2>${putterTask(answers).title}</h2><p>${trial}</p></section>
     </div>
-    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>What FORM sees</h2><p>${tied.length?leadText:extra}</p>${tied.length?`<p>${extra}</p>`:""}</section>
+    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>What FORM sees</h2>${models.length>1?`<p>${putterContrast(models)}</p>`:""}<p>${extra}</p></section>
     <section class="reportBlock"><div data-explorer></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div></section>
     </div>`};

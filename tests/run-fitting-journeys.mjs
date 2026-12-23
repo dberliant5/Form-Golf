@@ -240,6 +240,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(id==='putter'){
    const plan=root.locator('[data-putter-plan]');
    assert.equal(await plan.locator('section').count(),2);
+   assert.match(await plan.locator('h2').last().innerText(),mobile?/Pace from 25 feet/:/Start line from six feet/);
+   assert.doesNotMatch(story,/Alternate five putts/);
    assert.match(await plan.innerText(),/ten putts|ten straight/i);
    assert.match(story,/softer response/);
    assert.match(story,/Works well · Short putts/);

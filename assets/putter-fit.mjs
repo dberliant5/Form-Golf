@@ -70,6 +70,31 @@ export function putterTask(a){
  if(a.miss==="Short putts")return {goal:2,title:"Makes from six feet",action:"Count makes on ten straight six-foot putts.",check:"For every miss, note whether the ball started off line or came up short."};
  return {goal:0,title:"Start line from six feet",action:"On a straight six-footer, set a gate a foot ahead and count how many of ten putts roll through it.",check:"Keep the gate width and starting spot the same for each head."};
 }
+// Compare only the two heads named in the note. Open traits can
+// distinguish otherwise equal designs, but never count as a win.
+export function putterContrast(models){
+ const [first,next]=models;
+ if(!next)return "";
+ const tied=first.score===next.score;
+ const traits=Object.keys(first.factors).map(key=>({
+   key:key.toLowerCase(),a:first.factors[key],b:next.factors[key]
+ }));
+ const difference=traits.find(x=>x.a.weight!=null&&x.b.weight!=null&&x.a.weight>x.b.weight);
+ const trade=traits.find(x=>x.a.weight!=null&&x.b.weight!=null&&x.b.weight>x.a.weight);
+ const describe=(head,x,trait)=>head.model+" is closer on "+x.key+" ("+trait.value.toLowerCase()+").";
+ if(difference||trade){
+   const notes=[];
+   if(difference)notes.push(describe(first,difference,difference.a));
+   if(trade)notes.push(describe(next,trade,trade.b));
+   if(!trade)notes.push("Compare it with "+next.model+" using the same ball.");
+   if(!difference)notes.unshift("Compare "+first.model+" with "+next.model+".");
+   return notes.join(" ");
+ }
+ if(!tied)return "";
+ const contrast=traits.find(x=>x.a.value!==x.b.value);
+ if(!contrast)return first.model+" and "+next.model+" share the same four trait ratings. Check which is easier to set square at address.";
+ return "Compare "+first.model+" ("+contrast.a.value.toLowerCase()+") with "+next.model+" ("+contrast.b.value.toLowerCase()+"). The difference in "+contrast.key+" doesn’t separate them in this fit.";
+}
 export function putterGuide(a,allowed){
  const prior=catalog.find(row=>row[0]===a.baseline);
  const f=a.feedback||{};

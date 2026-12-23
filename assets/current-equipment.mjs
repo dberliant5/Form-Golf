@@ -82,7 +82,7 @@ export function bindFeedback(root,values){
 export function summary(v={}){
  return [v.shape&&"Current shape · "+v.shape,v.keep&&"Works well · "+v.keep,v.change&&"Improve · "+v.change,v.impact&&"Impact · "+v.impact].filter(Boolean).join(" / ");
 }
-export function plan(id,v={}){
+export function plan(id,v={},showDrill=true){
  const index=topics[id][1].indexOf(v.change);
  const good=topics[id][1].includes(v.keep);
  const aim=index>=0?drills[id][index]:v.change==="Nothing — just comparing"?"Keep what you have unless a challenger shows a repeatable advantage.":"";
@@ -91,7 +91,7 @@ export function plan(id,v={}){
    ?"You also like this part of your current setup. Keep it unless the improvement holds up on a repeat test."
    :"Switch only if repeat tests show an improvement in "+v.change.toLowerCase()+(good?" without giving up "+v.keep.toLowerCase():"")+".";
  const feel=v.impact==="Too soft"?"Try a firmer response with the same ball.":v.impact==="Too firm"?"Try a softer response with the same ball.":v.impact==="About right"?"Keep the impact response you like as a reference.":v.impact==="Inconsistent"?"Check strike location before changing face material.":"";
- return [aim,protect,feel,decision].filter(Boolean).join(" ");
+ return [showDrill?aim:'',protect,feel,decision].filter(Boolean).join(" ");
 }
 
 // Compare only traits available on both sides. A reference is never a candidate.

@@ -198,7 +198,7 @@ assert.ok(ball.formBallScore({...control,value:4.5},{...standard,priority:'Value
 console.log('PASS contrasting equipment priorities and tied fairway ranks');
 
 const {equipmentList,clean,plan,none}=await import('../assets/current-equipment.mjs');
-const {putterNames,putterTask,putterShape}=await import('../assets/putter-fit.mjs');
+const {putterNames,putterTask,putterShape,putterContrast}=await import('../assets/putter-fit.mjs');
 const putters=equipmentList('putter',{putters:{Custom:['Custom 1']}},putterNames);
 assert.ok(putters.includes('Custom Custom 1')&&putters.includes(none));
 const neutralPutter={baseline:'PING Fetch (2024)',head:'No preference',aim:'Not sure',stroke:'Not sure',feel:'No preference'};
@@ -243,6 +243,14 @@ for(const [miss,goal,pattern] of [["Long putts",1,/25 feet/],["Speed control",1,
  }
 }
 assert.equal(putterTask({miss:"Everything varies",start:"On line",pace:"Usually long"}).goal,1);
+const openHeads=putt("Not sure");
+const contrastNote=putterContrast(openHeads);
+assert.ok(openHeads.slice(0,2).every(m=>contrastNote.includes(m.model)));
+assert.doesNotMatch(contrastNote,/is closer/);
+assert.equal(putterContrast(openHeads.slice(0,1)),"");
+const focusedPlan=plan("putter",{change:"Short putts",keep:"Start line"},false);
+assert.match(focusedPlan,/Protect start line/);
+assert.doesNotMatch(focusedPlan,/three feet/);
 const dualGoal=plan("putter",{keep:"Start line",change:"Pace on long putts"});
 assert.match(dualGoal,/25 feet/);
 assert.match(dualGoal,/gate on ten straight/);
