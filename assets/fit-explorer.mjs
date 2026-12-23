@@ -125,7 +125,7 @@ export function comparePair(anchor,models,category,task){
  <details><summary>Compare two models</summary>
  <div class="pair"><label>First model<select></select></label><label>Second model<select></select></label></div>
  <p><label><input type="checkbox"> Show differences only</label></p>
- <div aria-live="polite"></div><small>Shading marks differences, not a winner. A dash means FORM has no comparable value.</small></details>`;
+ <div data-pair-table aria-live="polite"></div><small>Shading marks differences, not a winner. A dash means FORM has no comparable value.</small></details>`;
  if(category==="putter")root.querySelector("details").insertBefore(root.querySelector(".read"),root.querySelector(".pair"));
  if(task?.[1]){
    const label=document.createElement("span"),note=document.createElement("p");
@@ -133,7 +133,7 @@ export function comparePair(anchor,models,category,task){
    note.append(label,document.createElement("br"),task[1]);
    root.querySelector(".read").append(note);
  }
- const [a,b]=root.querySelectorAll("select"),only=root.querySelector("input"),panel=root.querySelector("details [aria-live]");
+ const [a,b]=root.querySelectorAll("select"),only=root.querySelector("input"),panel=root.querySelector("[data-pair-table]");
  function options(select,skip){
    const old=select.value;
    select.replaceChildren(...rows.filter(m=>m.model!==skip).map(m=>new Option(m.model,m.model)));
