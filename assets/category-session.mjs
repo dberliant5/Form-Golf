@@ -113,7 +113,11 @@ export function mountCategory(host,id,saved){
   const hiddenTie=id==="wedges"&&!own&&reference&&eligibleBrands(answers,pool).includes(maker)&&reference.score===lead.score;
   const signals=id==="putter"?Object.keys(lead.factors).filter(k=>lead.factors[k].weight!=null):[];
   const openFit=id==="putter"&&!signals.length;
-  const verdict=openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. The table shows one grind per brand and breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"";
+  const ballControl=id==="ball"&&known&&!own?
+    !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
+    reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
+    "Your current ball is outside your filters. Test it against the leading option before switching.":"";
+  const verdict=ballControl||(openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. The table shows one grind per brand and breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
   const trial=empty?test.replace("Alternate with your current putter","Alternate two demo putters").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
   if(!task[1])task[1]=trial;
   if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
@@ -228,8 +232,8 @@ export function mountCategory(host,id,saved){
     gap:"Compare typical carry distances, excluding rollout.",
     delivery:"Think about the depth of the divot you usually take.",
     loft:"Use the loft stamped on the club or listed in its specifications.",
-    driverSpin:"Choose a measured range if you have one, or describe how the flight looks.",
-    speed:"Use a normal swing, excluding your fastest attempts.",
+    driverSpin:"Use a monitor reading if available. Choose No idea if you’re unsure. A guess carries less weight.",
+    speed:id==="ball"?"Use a normal swing. This guides your test, not the ball ranking.":"Use a normal swing, excluding your fastest attempts.",
     rain:"Think about rounds you finish in wet conditions.",
     side:"Pick the hand you wear the glove on.",
     width:"Think about pressure points after walking several holes."

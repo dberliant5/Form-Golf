@@ -20,7 +20,7 @@ assert.doesNotMatch(contrast("irons",wide,{model:"Missing"},[]),/favors|undefine
 assert.doesNotMatch(contrast("wedges",narrow,sampleHead("Unknown","Unknown",null),[]),/closer/);
 async function checkPair(root){
  const panel=root.locator('[data-pair-compare]');
- const toggle=panel.locator('summary');
+ const toggle=panel.locator('summary').first();
  await toggle.click();
  const a=panel.locator('select').first(),b=panel.locator('select').last();
  assert.notEqual(await a.inputValue(),await b.inputValue());
@@ -36,7 +36,25 @@ async function checkPair(root){
  await checkNote();
  assert.notEqual(await a.inputValue(),await b.inputValue());
  assert.equal(await panel.locator('thead th').nth(1).textContent(),await a.inputValue());
- await panel.locator('input').check();
+ const price=panel.locator('[data-prices]');
+ if(await price.count()){
+   const current=await a.inputValue();
+   await price.locator('summary').click();
+   const inputs=price.locator('input');
+   await inputs.nth(0).fill('42');
+   await inputs.nth(2).fill('72');
+   await inputs.nth(3).fill('24');
+   assert.equal(await price.locator('[role=status]').textContent(),(await b.inputValue())+' costs $6.00 less per dozen at these prices.');
+   await inputs.nth(3).fill('0');
+   assert.equal(await price.locator('[role=status]').textContent(),'');
+   await inputs.nth(3).fill('24');
+   await a.selectOption({index:0});
+   assert.equal(await inputs.first().inputValue(),'');
+   await a.selectOption(current);
+   assert.equal(await inputs.first().inputValue(),'42');
+   await checkNote();
+ }
+ await panel.locator('input[type=checkbox]').check();
  assert.equal(await panel.locator('tbody tr:not(.different)').count(),0);
  assert.ok(await panel.evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.defaultView.innerWidth+2),'pair table overflow');
  await toggle.click();

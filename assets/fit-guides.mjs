@@ -1,3 +1,4 @@
+import {firstTest} from "./fit-decisions.mjs";
 import {bagGuide,shoeGuide} from "./gear-catalog.mjs";
 // Reference products illustrate a fitting decision. Product order is a
 // transparent test sequence, never a field-wide performance grade.
@@ -123,22 +124,51 @@ function baseGuide(id,a,balls,allowed,target){
  }
  case 'apparel':return shoeGuide(a);
  case 'ball':{
+  const task=firstTest("ball",a);
+  const focus=task.slice(2);
+  const spinGuess=a.driverSpin?.startsWith("Feels ");
+  const conflict=a.driverFlight==="Low / falls out of air"&&a.ironFlight==="Lower / more penetrating"||
+    a.driverFlight==="Too high / balloons"&&a.ironFlight==="More height";
+  const driverFirst=["Driver distance","Driver dispersion"].includes(a.priority);
+  const labels={Launch:"launch",Feel:"feel","Iron spin":"is","Short game":"green","Driver spin":"ds",Wind:"wind",Speed:"speed",Value:"value"};
+  const keys=Object.keys(labels).filter(k=>target?.weights?.[labels[k]]!==0);
+  const importance=k=>target?.weights?.[labels[k]]??1;
+  const rank=k=>focus.includes(k)?focus.indexOf(k):focus.length;
+  keys.sort((a,b)=>rank(a)-rank(b)||importance(b)-importance(a));
+  const band=(label,v)=>label==="Feel"?(v<2.6?"Soft":v>3.5?"Firm":"Medium"):(v<2.6?"Low":v>3.5?"High":"Mid");
   models=balls.map(b=>{
    const factors={};
-   for(const [label,k] of Object.entries({Launch:"launch",Feel:"feel","Iron spin":"is","Short game":"green","Driver spin":"ds",Wind:"wind",Speed:"speed",Value:"value"})){
-    if(target?.weights?.[k]===0)continue;
-    const value=b[k]<2.6?"Low":b[k]>3.5?"High":"Mid";
-    factors[label]={value:k==="feel"?({Low:"Soft",Mid:"Medium",High:"Firm"})[value]:value,weight:-Math.abs(b[k]-(target?.[k]??3))};
+   for(const label of keys){
+    const k=labels[label],wanted=target?.[k]??3;
+    factors[label]={value:band(label,b[k]),target:band(label,wanted),weight:-Math.abs(b[k]-wanted)};
    }
-   const order=Object.keys(factors).sort((x,y)=>factors[y].weight-factors[x].weight);
+   const main=keys[0],trait=factors[main];
+   const loss=k=>-factors[k].weight*importance(k);
+   const watch=keys.slice().sort((a,b)=>loss(b)-loss(a))[0];
    const current=b.name===a.currentBall||b.name.endsWith(" "+a.currentBall);
-   return {model:b.name,score:b.score,factors,why:(current?"You already play this ball. Keep it as the baseline. ":"")+order[0]+" is the closest modeled match for this ball. Your first priority is "+a.priority.toLowerCase()+".",
-   risk:order.at(-1)+" is furthest from your target among the modeled traits. Check whether that difference matters on the course.",
-   drill:current?"Use this ball as your control. Alternate shots with another option and compare "+a.priority.toLowerCase()+".":"Compare "+b.name+" with your usual ball on the same shot. Track "+a.priority.toLowerCase()+" before changing."};
-  }); 
-  reason=`Your priority is ${a.priority.toLowerCase()}. FORM’s ball model compares your trajectory, spin, feel and greenside preferences against estimated ball characteristics.`;
-  test=`Use ${a.currentBall==="Other / not sure"?"your current ball":a.currentBall} as the control. Start with chips, then compare approach shots and driver dispersion in the same conditions.`;
-  extra=`Driver flight · ${a.driverFlight}. Iron goal · ${a.ironFlight}. ${a.speed==="Not sure"?"Use your usual swing speed for the comparison.":"Test at your normal driver speed ("+a.speed+")."} ${a.driverFlight==="Low / falls out of air"&&a.ironFlight==="Lower / more penetrating"||a.driverFlight==="Too high / balloons"&&a.ironFlight==="More height"?"Your flight goals conflict. The ranking uses your iron goal for launch, so check the driver separately.":"Compare both clubs in your usual conditions."}`;break;
+   const why=(current?"You already play this ball. Keep it as the baseline. ":"")+
+    (trait.value===trait.target?b.name+" falls in your modeled "+main.toLowerCase()+" range ("+trait.value.toLowerCase()+").":
+    b.name+" has a "+trait.value.toLowerCase()+" "+main.toLowerCase()+" estimate. Your modeled target is "+trait.target.toLowerCase()+".");
+   const checks={Launch:"Compare peak height and landing angle with the same iron.",Feel:"Alternate chips without looking at the logo.","Iron spin":"Check rollout on a green with the same approach club.","Short game":"Compare first bounce and rollout from the same lie.","Driver spin":"Compare driver spin on similar strikes if you have a monitor.",Wind:"Compare sideways drift in the same crosswind.",Speed:"Check typical carry at your normal swing speed.",Value:"Compare the price per ball in the packs you would actually buy."};
+   const risk=loss(watch)>0?"The largest weighted difference is "+watch.toLowerCase()+". "+checks[watch]:"Test your usual miss before changing balls.";
+   return {model:b.name,score:b.score,factors,why,risk,drill:task[1]};
+  });
+  const priorityNote={
+   "Driver dispersion":"The catalog has no measured shot widths. Verify dispersion on the range. Wind stability counts only if you selected it.",
+   "Driver distance":"Speed is a model estimate. Verify carry at your usual swing speed.",
+   "Iron consistency":"Launch and iron spin help narrow the choices. Compare carry variation yourself.",
+   "Approach stopping power":"Compare landing angle and rollout as well as the estimated iron spin.",
+   "Greenside control":"Check whether your preferred amount of release holds up from rough as well as grass cut short.",
+   "Feel":a.feel==="No preference"?"Try two balls without looking at the logos.":"You prefer a "+a.feel.toLowerCase()+" response. Compare it with a putter as well as a wedge.",
+   "Value":"Value ratings are estimates. Compare prices per ball across different pack sizes."
+  };
+  reason="You put "+a.priority.toLowerCase()+" first. "+priorityNote[a.priority];
+  test=task[1];
+  extra=[target?.weights?.ds===0?"Driver spin was left out.":spinGuess?"Your spin estimate carries half the weight of a reported rpm range.":"Your reported driver spin range informs the fit.",
+   conflict?"Your flight goals conflict. The launch estimate follows your "+(driverFirst?"driver":"iron")+" goal. Check both clubs.":"",
+   a.speed==="Not sure"?"":"Your "+a.speed+" swing speed is test context. The catalog has no speed-specific results.",
+   ["Hot weather","Cold weather","Soft greens"].includes(a.conditions)?"Repeat the test in your usual conditions ("+a.conditions.toLowerCase()+"). These conditions don’t change the scores.":""
+  ].filter(Boolean).join(" ");break;
  }
  default:throw Error("Unknown fitting");
  }

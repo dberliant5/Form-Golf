@@ -104,13 +104,20 @@ const formBallDB=[
 ].map(x=>({name:x[0],launch:x[1],ds:x[2],is:x[3],green:x[4],feel:x[5],wind:x[6],speed:x[7],value:x[8]}));
 function formBallTarget(a){let x={launch:3,ds:2.7,is:3.7,green:3.8,feel:3,wind:3,speed:3.8,value:2.5};if(a.driverSpin==='2,800–3,199 rpm')x.ds=2.3;if(a.driverSpin==='2,000–2,399 rpm')x.ds=3.1;if(a.ironFlight==='More distance')x.speed=4.5;if(a.driverSpin==='Feels high'||a.driverSpin==='3,200+ rpm')x.ds=1.8;if(a.driverSpin==='Feels low'||a.driverSpin==='Under 2,000 rpm')x.ds=3.6;if(a.driverFlight==='Low / falls out of air')x.launch=4.2;if(a.driverFlight==='Too high / balloons')x.launch=2.1;if(a.ironFlight==='More height')x.launch=4.2;if(a.ironFlight==='Lower / more penetrating')x.launch=2.2;if(a.ironFlight==='More stopping power')x.is=4.6;x.green={'Maximum possible':4.9,'High':4.5,'Balanced':3.8,'I prefer release':2.7}[a.greenside]||3.8;x.feel={'Very soft':1.4,'Soft':2.1,'Medium':3,'Firm / fast':4.3}[a.feel]||3;if(a.conditions==='Wind stability')x.wind=4.8;if(a.conditions==='Firm greens'){x.green=Math.max(x.green,4.5);x.is=Math.max(x.is,4.4)}if(a.priority==='Driver distance')x.speed=4.9;if(a.priority==='Value')x.value=4.8;
  if(a.priority==='Approach stopping power')x.is=Math.max(x.is,4.5);
- if(a.priority==='Driver dispersion'&&a.conditions!=='Wind stability')x.wind=4.8;
+ // A single launch estimate cannot represent opposing driver and iron goals.
+ if(a.priority==='Driver distance'||a.priority==='Driver dispersion'){
+  if(a.driverFlight==='Low / falls out of air')x.launch=4.2;
+  if(a.driverFlight==='Too high / balloons')x.launch=2.1;
+ }
  return x}
-function formBallWeights(a){let w={launch:1.4,ds:1.7,is:1.4,green:1.5,feel:.8,wind:.7,speed:1.2,value:.35};if(a.priority==='Driver distance'){w.speed=2.8;w.ds=2.1}if(a.priority==='Driver dispersion'){w.wind=2;w.ds=2}if(a.priority==='Iron consistency'){w.is=2.5;w.launch=2}if(a.priority==='Approach stopping power'){w.is=2.8;w.green=2}if(a.priority==='Greenside control')w.green=3.2;if(a.priority==='Feel')w.feel=3;if(a.priority==='Value')w.value=3;if(a.feel==='No preference')w.feel=0;
+function formBallWeights(a){let w={launch:1.4,ds:1.7,is:1.4,green:1.5,feel:.8,wind:.7,speed:1.2,value:.35};if(a.priority==='Driver distance'){w.speed=2.8;w.ds=2.1}if(a.priority==='Driver dispersion')w.ds=2;if(a.priority==='Iron consistency'){w.is=2.5;w.launch=2}if(a.priority==='Approach stopping power'){w.is=2.8;w.green=2}if(a.priority==='Greenside control')w.green=3.2;if(a.priority==='Feel')w.feel=3;if(a.priority==='Value')w.value=3;if(a.feel==='No preference')w.feel=0;
  if(a.priority!=='Value')w.value=0;
- if(a.conditions!=='Wind stability'&&a.priority!=='Driver dispersion')w.wind=0;
+ if(a.conditions!=='Wind stability')w.wind=0;
+ // No measured dispersion or speed-band performance is in this catalog.
+ if(a.priority!=='Driver distance'&&a.ironFlight!=='More distance')w.speed=0;
  if(a.greenside==='Not sure'&&a.conditions!=='Firm greens'&&a.priority!=='Greenside control'&&a.priority!=='Approach stopping power')w.green=0;
  if(['No idea','Not sure'].includes(a.driverSpin))w.ds=0;
+ else if(a.driverSpin?.startsWith('Feels '))w.ds*=.5;
  if(['Not sure','Varies'].includes(a.driverFlight)&&!['More height','Lower / more penetrating'].includes(a.ironFlight))w.launch=0;
  return w;
 }

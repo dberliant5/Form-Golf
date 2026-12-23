@@ -90,6 +90,48 @@ export function explorer(host,models,category,task){
 }
 
 // Compare the same shortlist shown in the report. Never rank missing measurements.
+// A quote belongs to the exact selected model and lives only in this report.
+function ballPrices(root){
+ const box=document.createElement("details");
+ box.dataset.prices="";
+ box.innerHTML=`<summary>Compare pack prices</summary>
+ <small>Optional · Prices stay in this open report and never change your fit ranking.</small>
+ <div class="pair">${[0,1].map(()=>`<div class="quote"><b></b>
+ <label>Pack price ($)<input inputmode="decimal" type="number" min="0.01" step="0.01" placeholder="Enter price"></label>
+ <label>Balls per pack<input type="number" inputmode="numeric" min="1" step="1" value="12"></label>
+ <output></output></div>`).join("")}</div><p role="status"></p>`;
+ root.querySelector("[data-pair-table]").after(box);
+ const quotes=new Map(),cards=[...box.querySelectorAll(".quote")];
+ const money=n=>"$"+n.toFixed(2);
+ function update(){
+  const costs=cards.map(card=>{
+   const [price,qty]=card.querySelectorAll("input");
+   quotes.set(card.querySelector("b").textContent,[price.value,qty.value]);
+   const valid=price.validity.valid&&qty.validity.valid&&price.value&&qty.value;
+   const unit=valid?price.valueAsNumber/qty.valueAsNumber:null;
+   card.querySelector("output").textContent=valid?money(unit)+" per ball":(!price.validity.valid||!qty.validity.valid?"Use a positive price and a whole ball count.":"");
+   return unit;
+  });
+  const status=box.querySelector("[role=status]");
+  status.textContent="";
+  if(costs.every(Number.isFinite)){
+   const gap=Math.abs(costs[0]-costs[1])*12;
+   const cheaper=cards[Number(costs[1]<costs[0])].querySelector("b").textContent;
+   status.textContent=gap<.005?"Same cost per dozen to the nearest cent.":cheaper+" costs "+money(gap)+" less per dozen at these prices.";
+  }
+ }
+ box.oninput=update;
+ return models=>{
+  cards.forEach((card,i)=>{
+   const name=models[i].model;
+   card.querySelector("b").textContent=name;
+   const values=quotes.get(name)||["","12"];
+   card.querySelectorAll("input").forEach((el,j)=>el.value=values[j]);
+  });
+  update();
+ };
+}
+
 export function comparePair(anchor,models,category,task){
  const rows=[...new Map(models.map(m=>[m.model,m])).values()];
  if(!rows.length)return;
@@ -121,6 +163,11 @@ export function comparePair(anchor,models,category,task){
  .read b{display:block;font:22px/1.25 Georgia,serif}
  .read span{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:700}
  .read p{margin:8px 0 0}
+ .quote{min-width:0;overflow-wrap:anywhere}
+ .quote label,.quote output{display:block;margin-top:10px}
+ .quote input{display:block;font:16px system-ui;width:100%;height:44px;border:1px solid #a5b7ac;padding:8px;color:inherit;margin:4px 0 0}
+ [data-prices]{margin:12px 0;overflow-wrap:anywhere}
+ [data-prices] summary{font-size:18px}
  </style><section class="read" hidden data-decision aria-live="polite"><span>Head to head</span><b></b><p></p></section>
  <details><summary>Compare two models</summary>
  <div class="pair"><label>First model<select></select></label><label>Second model<select></select></label></div>
@@ -134,6 +181,7 @@ export function comparePair(anchor,models,category,task){
    root.querySelector(".read").append(note);
  }
  const [a,b]=root.querySelectorAll("select"),only=root.querySelector("input"),panel=root.querySelector("[data-pair-table]");
+ const pricePanel=category==="ball"?ballPrices(root):null;
  function options(select,skip){
    const old=select.value;
    select.replaceChildren(...rows.filter(m=>m.model!==skip).map(m=>new Option(m.model,m.model)));
@@ -141,6 +189,7 @@ export function comparePair(anchor,models,category,task){
  }
  function render(){
    const [l,r]=[a,b].map(el=>rows.find(m=>m.model===el.value));
+   pricePanel?.([l,r]);
    if(task||category==="putter"){
      const read=root.querySelector(".read");
      read.hidden=false;

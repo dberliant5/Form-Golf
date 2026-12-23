@@ -28,7 +28,7 @@ export function firstTest(id,a={}){
    "Greenside control":[2,"Chip from the same lie. Count finishes inside a marked circle and compare rollout.","Short game"],
    "Feel":[2,"Alternate chips with the logos turned away. Pick the response you prefer, then compare finishes inside a circle.","Feel","Short game"],
    "Value":[0,"Count drives in play, then compare local prices and typical rounds per ball before buying.","Value"]
-  })[a.priority]||[0,"Use one fairway-width target. Count drives in play and record misses on both sides.","Driver spin","Wind"];
+  })[a.priority]||[0,"Use one fairway-width target. Count drives in play and record misses on both sides.","Driver spin","Launch","Wind"];
  case "bags":return [0,"", "Use","Dividers","Weight","Pockets","Rain"];
  case "gloves":return [0,"","Use","Weather"];
  case "apparel":return [0,(a.width==="No trouble"?"Walk in both pairs with the same socks.":"Check pressure at the "+a.width.toLowerCase()+" after walking in both pairs.")+" "+(a.shoe==="Traction"?"Make three controlled turns on grass and check for slipping.":a.shoe==="Waterproofing"?"Confirm waterproof coverage on the exact version.":"Compare heel lift and toe room on a slope."),a.shoe==="Waterproofing"?"Rain":a.width==="No trouble"?"Sole":"Fit","Sole","Rain"];
