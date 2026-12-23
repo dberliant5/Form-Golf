@@ -48,7 +48,10 @@ async function checkPair(root){
    await inputs.nth(3).fill('0');
    assert.equal(await price.locator('[role=status]').textContent(),'');
    await inputs.nth(3).fill('24');
-   await a.selectOption({index:0});
+   await a.selectOption(await b.inputValue());
+   assert.equal(await inputs.first().inputValue(),'72');
+   assert.equal(await inputs.nth(1).inputValue(),'24');
+   await a.selectOption({index:2});
    assert.equal(await inputs.first().inputValue(),'');
    await a.selectOption(current);
    assert.equal(await inputs.first().inputValue(),'42');
