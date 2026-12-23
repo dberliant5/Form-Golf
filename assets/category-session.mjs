@@ -1,7 +1,7 @@
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
 import {compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
-import {putterNames,putterShape} from "./putter-fit.mjs";
+import {putterNames,putterShape,putterTask} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
 function brandQuestion(q,a,pool){
@@ -109,14 +109,16 @@ export function mountCategory(host,id,saved){
   const advice=empty?"Use the first option as a reference and repeat the same test with each alternative.":plan(id,answers.feedback);
   const feedbackLine=empty?"":summary(answers.feedback);
   const hiddenTie=id==="wedges"&&!own&&reference&&eligibleBrands(answers,pool).includes(maker)&&reference.score===lead.score;
-  const verdict=hiddenTie?"Your wedge ties the top match. The table shows one grind per brand and breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"";
-  const trial=empty?test.replace(/, alternating with your current putter/,"").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
+  const signals=id==="putter"?Object.keys(lead.factors).filter(k=>lead.factors[k].weight!=null):[];
+  const openFit=id==="putter"&&!signals.length;
+  const verdict=openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. The table shows one grind per brand and breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"";
+  const trial=empty?test.replace("Alternate with your current putter","Alternate two demo putters").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
   if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
   const tied=lead.score!=null?others.filter(m=>m.score===lead.score):[];
   const wedgeNote=id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
   const field=eligibleBrands(answers,pool);
   const tiedModels=[lead,...tied].map(m=>m.model);
-  const limit=models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the test below to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
+  const limit=models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
   const caveat=({
     putter:answers.evidence==="Gate or measured data"?"You checked the start line. Verify the suggested neck at your playing length.":"A measured start line would make this comparison more reliable.",
     ball:answers.priority==="Feel"&&answers.feel==="No preference"?"You ranked feel first but left it open. Choose a firmness to include feel in the ranking.":"Ball traits are estimates. Test with your own swing before switching.",
@@ -180,9 +182,15 @@ export function mountCategory(host,id,saved){
     <div class="report100Hero"><div><div class="eyebrow">Personalized putter fit</div><h1 tabindex="-1">Your FORM report.</h1><p>${reason}</p></div>
     <div class="report100Lead"><div class="eyebrow">${tied.length?"Equal matches":"First to test"}</div><strong>${titleLine}</strong><p>${limit}</p></div></div>
     <div class="report100Signal"><div><span class="eyebrow">Eligible putters</span><b>${models.length}</b></div><div><span class="eyebrow">Start line</span><b>${answers.start}</b></div><div><span class="eyebrow">Long putts</span><b>${answers.pace}</b></div></div>
-    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>What FORM sees</h2><p>${tied.length?leadText:extra}</p>${tied.length?`<p>${extra}</p>`:""}<p>${caveat}</p></section>
+    <div class="report100Read" data-putter-plan>
+      <section><div class="eyebrow">What shaped the order</div><h2>${openFit?"Open comparison":signals.join(" · ")}</h2>
+      <p>${openFit?"No stroke, shape, aim or feel preference separates these heads. The list is alphabetical.":signals.length===1?"Only one trait went into this comparison. Use the test to check the rest.":"Only the listed traits affect the order. Your main concern sets the test below."}</p>
+      <p>${caveat}</p></section>
+      <section><div class="eyebrow">Your first test</div><h2>${putterTask(answers).title}</h2><p>${trial}</p></section>
+    </div>
+    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>What FORM sees</h2><p>${tied.length?leadText:extra}</p>${tied.length?`<p>${extra}</p>`:""}</section>
     <section class="reportBlock"><div data-explorer></div></section>
-    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div><p>${trial}</p></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div></section>
     </div>`};
   return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
@@ -267,7 +275,7 @@ export function mountCategory(host,id,saved){
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):answers.baseline;
      const goal=id==="ball"?({"Driver distance":3,"Iron consistency":1,"Approach stopping power":1,"Greenside control":2})[answers.priority]??0:
        id==="fairway"?(answers.role==="Hold more greens"?1:answers.lie==="Tee"?2:0):
-       id==="putter"?(["Speed control","Long putts"].includes(answers.miss)?1:answers.miss==="Short putts"?2:0):answers.shots==="Bunkers"?1:answers.shots==="Full swings"?2:0;
+       id==="putter"?putterTask(answers).goal:answers.shots==="Bunkers"?1:answers.shots==="Full swings"?2:0;
      mountTest(host,id,reference,names,goal);
    }
    if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models);

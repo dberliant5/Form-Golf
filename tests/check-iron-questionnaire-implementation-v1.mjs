@@ -155,7 +155,7 @@ for(const [id,pool] of Object.entries(pools)){
    const {models}=guide(id,a);
    const right=(handedness==="Right-handed")===(start==="Push");
    assert.ok(direction(a).includes(right?"starts right":"starts left"));
-   assert.equal(models.length,handedness==="Right-handed"?14:12);
+   assert.equal(models.length,handedness==="Right-handed"?17:12);
    assert.ok(models.every(m=>m.drill.includes(direction(a))));
    assert.equal(new Set(models.map(m=>m.risk)).size,models.length);
   }
@@ -198,7 +198,7 @@ assert.ok(ball.formBallScore({...control,value:4.5},{...standard,priority:'Value
 console.log('PASS contrasting equipment priorities and tied fairway ranks');
 
 const {equipmentList,clean,plan,none}=await import('../assets/current-equipment.mjs');
-const {putterNames}=await import('../assets/putter-fit.mjs');
+const {putterNames,putterTask,putterShape}=await import('../assets/putter-fit.mjs');
 const putters=equipmentList('putter',{putters:{Custom:['Custom 1']}},putterNames);
 assert.ok(putters.includes('Custom Custom 1')&&putters.includes(none));
 const neutralPutter={baseline:'PING Fetch (2024)',head:'No preference',aim:'Not sure',stroke:'Not sure',feel:'No preference'};
@@ -229,6 +229,20 @@ assert.equal(sample("apparel",{shoe:"Walking comfort",climate:"Hot / humid",widt
 assert.deepEqual(sample("putter",{handedness:"Left-handed",brands:["Cleveland"],brandMode:modes[3][0]}).map(m=>m.model).sort(),["Cleveland HB SOFT 2 #1","Cleveland HB SOFT 2 #11"]);
 assert.equal(sample("putter",{brands:["Scotty Cameron"],brandMode:modes[3][0]}).length,2);
 
+for(const [model,shape] of [["Cleveland HB SOFT 2 #8C","Blade"],["Cleveland HB SOFT 2 #8S","Blade"],["Cleveland HB SOFT 2 #11S","Large mallet"],["PING Scottsdale Anser","Blade"],["PING Scottsdale Prime Tyne C","Mallet"],["PING Scottsdale Craz-E","Mallet"]]){
+ assert.equal(putterShape(model),shape);
+ assert.ok(putters.includes(model));
+}
+for(const [miss,goal,pattern] of [["Long putts",1,/25 feet/],["Speed control",1,/25 feet/],["Short putts",2,/six-foot/],["Start line",0,/gate/]]){
+ for(const start of ["Push","Pull","On line","Not sure"]){
+  const a={...defaultsFor("putter"),miss,start};
+  assert.equal(putterTask(a).goal,goal);
+  const result=guide("putter",a);
+  assert.match(result.test,pattern);
+  if(goal===1)assert.ok(result.models.every(m=>m.drill.includes("25 feet")));
+ }
+}
+assert.equal(putterTask({miss:"Everything varies",start:"On line",pace:"Usually long"}).goal,1);
 const dualGoal=plan("putter",{keep:"Start line",change:"Pace on long putts"});
 assert.match(dualGoal,/25 feet/);
 assert.match(dualGoal,/gate on ten straight/);

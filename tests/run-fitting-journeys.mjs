@@ -238,6 +238,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
   if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
   if(id==='putter'){
+   const plan=root.locator('[data-putter-plan]');
+   assert.equal(await plan.locator('section').count(),2);
+   assert.match(await plan.innerText(),/ten putts|ten straight/i);
    assert.match(story,/softer response/);
    assert.match(story,/Works well · Short putts/);
    assert.match(story,/Count makes on ten putts/);
