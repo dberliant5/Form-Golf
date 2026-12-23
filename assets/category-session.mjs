@@ -1,3 +1,4 @@
+import {ballNames} from "./ball-fit.mjs";
 import {firstTest} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
@@ -22,7 +23,7 @@ export function mountCategory(host,id,saved){
  const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
  const list=questions(id,fitSchemas);
  const names={
-   putter:putterNames,ball:formBallDB.map(b=>b.name),
+   putter:putterNames,ball:ballNames,
    bags:bags.map(row=>row[0]),
    gloves:["FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
    apparel:[...shoes.map(row=>row[0]),"adidas TOUR360"],
@@ -86,9 +87,7 @@ export function mountCategory(host,id,saved){
   const empty=answers.baseline===none;
   const known=!empty&&answers.baseline!==other;
   if(id==="ball")answers.currentBall=known?answers.baseline:"Other / not sure";
-  const balls=id==="ball"?formBallDB.map(b=>({...b,score:formBallScore(b,answers)})).sort((a,b)=>b.score-a.score):[];
-  const target=id==="ball"?{...formBallTarget(answers),weights:formBallWeights(answers)}:null;
-  let {models,reason,test,extra}=guide(id,answers,balls,target);
+  let {models,reason,test,extra}=guide(id,answers);
   const [lead,...others]=models;
   const task=firstTest(id,answers);
   if(empty)extra=extra.replace("Keep your putter if another head does not improve starts or pace.","Start with the head that gives you the most repeatable starts and pace.").replace("Measure your current wedge distances first.","Measure your shortest iron first.");
@@ -97,7 +96,7 @@ export function mountCategory(host,id,saved){
   const maker=pool.find(b=>answers.baseline.startsWith(b+" "));
   if(!own&&known&&maker){
     const scope={...answers,brands:[maker],brandMode:modes[3][0]};
-    reference=guide(id,scope,balls,target).models.find(m=>m.model===answers.baseline);
+    reference=guide(id,scope).models.find(m=>m.model===answers.baseline);
   }
   if(id==="putter"&&!empty){
     const shape=answers.feedback.shape;
@@ -125,10 +124,10 @@ export function mountCategory(host,id,saved){
   const wedgeNote=id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
   const field=eligibleBrands(answers,pool);
   const tiedModels=[lead,...tied].map(m=>m.model);
-  const limit=models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
+  const limit=id==="ball"&&models.length===1?"Only one tested ball matches your filters. Widen your brand selection to compare.":models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
   const caveat=({
     putter:answers.evidence==="Gate or measured data"?"You checked the start line. Verify the suggested neck at your playing length.":"A measured start line would make this comparison more reliable.",
-    ball:answers.priority==="Feel"&&answers.feel==="No preference"?"You ranked feel first but left it open. Choose a firmness to include feel in the ranking.":"Ball traits are estimates. Test with your own swing before switching.",
+    ball:answers.priority==="Feel"&&answers.feel==="No preference"?"You ranked feel first but left it open. Choose a firmness to include feel in the ranking.":"Test the same edition if possible. A shared name can span several generations.",
     wedges:answers.loft==="Not sure"?"Confirm your pitching wedge loft before choosing gaps.":"Check carry gaps and available lofts before choosing your set.",
     fairway:answers.gap==="Not sure"?"Measure the two clubs either side of the gap first.":"Use actual carry distances to choose loft.",
     bags:"Weights and pocket counts reflect the linked versions. Compare the bags fully loaded.",
@@ -205,7 +204,7 @@ export function mountCategory(host,id,saved){
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div></section>
     <section class="reportBlock"><div data-explorer></div>
-    <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Modeled ball traits. Sort by closeness to your targets.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
+    <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Robot test bands are relative to all 62 balls. Brand filters only change the shortlist.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
  function buttons(key,label,opts,selected,disabled){
    return `<div role="group" aria-label="${label}" style="margin-top:20px"><h2>${label}</h2>
@@ -233,7 +232,7 @@ export function mountCategory(host,id,saved){
     delivery:"Think about the depth of the divot you usually take.",
     loft:"Use the loft stamped on the club or listed in its specifications.",
     driverSpin:"Use a monitor reading if available. Choose No idea if you’re unsure. A guess carries less weight.",
-    speed:id==="ball"?"Use a normal swing. This guides your test, not the ball ranking.":"Use a normal swing, excluding your fastest attempts.",
+    speed:id==="ball"?"Choose your usual swing speed. FORM uses the nearest test group for your range.":"Use a normal swing, excluding your fastest attempts.",
     rain:"Think about rounds you finish in wet conditions.",
     side:"Pick the hand you wear the glove on.",
     width:"Think about pressure points after walking several holes."

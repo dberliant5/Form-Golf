@@ -228,6 +228,17 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   const table=root.locator('[data-explorer]');
   const rows=table.locator('[data-row]');
   await rows.first().waitFor();
+  if(id==="ball"){
+   const finder=table.locator('input[type=search]');
+   assert.match(await root.innerText(),/62 models in 2025/);
+   await finder.fill('v3 kirkland');
+   assert.equal(await rows.count(),1);
+   assert.match(await rows.first().innerText(),/Kirkland Signature V3.0/);
+   assert.match(await table.locator('.fitStory:visible a[data-source]').first().getAttribute('href'),/robot-test-results-data-2025/);
+   await finder.fill('vice pro');
+   assert.equal(await rows.count(),3);
+   await finder.fill('');
+  }
   const card=root.locator('[data-club-test]');
   if(await rows.count()>1)await checkPair(root);
   else assert.equal(await root.locator('[data-pair-compare]').count(),0);

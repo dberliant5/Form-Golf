@@ -22,13 +22,13 @@ export function firstTest(id,a={}){
   return [0,"Measure your neighboring clubs first. From "+a.lie.toLowerCase()+", count shots that carry into the gap.","Shape","Flight"];
  case "ball":
   return ({
-   "Driver distance":[3,"Choose a carry landmark. Count drives that clear it and stay in play.","Speed","Driver spin"],
-   "Iron consistency":[1,"Use one iron into the same green. Count greens hit and compare the range of carries.","Iron spin","Launch"],
-   "Approach stopping power":[1,"Aim at the same landing spot. Compare rollout and count shots that stay on the green.","Iron spin","Launch"],
-   "Greenside control":[2,"Chip from the same lie. Count finishes inside a marked circle and compare rollout.","Short game"],
-   "Feel":[2,"Alternate chips with the logos turned away. Pick the response you prefer, then compare finishes inside a circle.","Feel","Short game"],
+   "Driver distance":[3,"Choose a carry landmark. Count drives that clear it and stay in play.","Driver carry","Driver spin"],
+   "Iron consistency":[1,"Use one iron into the same green. Count greens hit and compare the range of carries.","Iron spin","Iron launch"],
+   "Approach stopping power":[1,"Aim at the same landing spot. Compare rollout and count shots that stay on the green.","Iron spin","Iron launch"],
+   "Greenside control":[2,"Chip from the same lie. Count finishes inside a marked circle and compare rollout.","Pitch spin"],
+   "Feel":[2,"Alternate chips with the logos turned away. Pick the response you prefer, then compare finishes inside a circle.","Feel","Pitch spin"],
    "Value":[0,"Count drives in play, then compare local prices and typical rounds per ball before buying.","Value"]
-  })[a.priority]||[0,"Use one fairway-width target. Count drives in play and record misses on both sides.","Driver spin","Launch","Wind"];
+  })[a.priority]||[0,"Use one fairway-width target. Count drives in play and record misses on both sides.","Driver spin","Driver launch"];
  case "bags":return [0,"", "Use","Dividers","Weight","Pockets","Rain"];
  case "gloves":return [0,"","Use","Weather"];
  case "apparel":return [0,(a.width==="No trouble"?"Walk in both pairs with the same socks.":"Check pressure at the "+a.width.toLowerCase()+" after walking in both pairs.")+" "+(a.shoe==="Traction"?"Make three controlled turns on grass and check for slipping.":a.shoe==="Waterproofing"?"Confirm waterproof coverage on the exact version.":"Compare heel lift and toe room on a slope."),a.shoe==="Waterproofing"?"Rain":a.width==="No trouble"?"Sole":"Fit","Sole","Rain"];
@@ -59,5 +59,5 @@ export function contrast(id,left,right,task){
   return prefix+"Compare "+k.toLowerCase()+" in person ("+x.value+" vs "+y.value+"). This difference alone doesn’t establish an advantage.";
  }
  if(!shared.length)return prefix+"These models lack a shared measurement. Compare them under the same conditions.";
- return prefix+"The shared traits shown here are alike. "+(id==="ball"?"Rounded ball profiles can hide small differences in the model. ":"")+"Use the same test to separate them.";
+ return prefix+"The shared traits shown here are alike. "+(id==="ball"?"Test bands can hide small differences. ":"")+"Use the same test to separate them.";
 }

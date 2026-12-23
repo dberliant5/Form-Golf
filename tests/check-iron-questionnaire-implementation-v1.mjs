@@ -208,6 +208,22 @@ const ballRows=opts=>{
 };
 assert.ok(ballRows(dispersion).every(m=>!m.factors.Wind&&!m.factors.Speed&&!m.factors['Driver spin']));
 assert.ok(ballRows({priority:"Feel",feel:"Soft"}).every(m=>Object.keys(m.factors)[0]==="Feel"));
+const {ballNames,ballBrands,ballSource:robotURL}=await import("../assets/ball-fit.mjs");
+assert.equal(new Set(ballNames).size,62);
+assert.equal(new Set(ballBrands).size,13);
+for(const name of ball.formBallDB.map(b=>b.name))assert.ok(ballNames.includes(name));
+for(const name of ["Kirkland Signature V3.0","Vice Pro Plus","Callaway Supersoft","Wilson Duo Soft","Bridgestone Tour B RX"])assert.ok(ballNames.includes(name));
+const measured=sample("ball",standard);
+assert.equal(measured.length,62);
+assert.ok(measured.every(x=>x.url===robotURL&&x.factors["Pitch spin"]));
+const singleBrand=sample("ball",{brandMode:modes[3][0],brands:["Kirkland"]});
+assert.equal(singleBrand.length,1);
+assert.deepEqual(singleBrand[0],measured.find(x=>x.model==="Kirkland Signature V3.0"));
+assert.equal(singleBrand[0].factors["Pitch spin"].value,"Highest");
+const distanceRows=speed=>sample("ball",{priority:"Driver distance",speed});
+assert.notDeepEqual(distanceRows("Under 85 mph").map(x=>x.model),distanceRows("115+ mph").map(x=>x.model));
+assert.equal(distanceRows("95–104 mph").find(x=>x.model==="Callaway Chrome Tour").factors["Driver carry"].value,"Highest");
+assert.equal(guide("ball",{...standard,driverSpin:"No idea",priority:"Value",driverFlight:"Not sure",ironFlight:"Current window is good",greenside:"Not sure",feel:"No preference",conditions:"Mixed conditions"}).models.filter(x=>x.score!==0).length,0);
 console.log('PASS contrasting equipment priorities and tied fairway ranks');
 
 const {equipmentList,clean,plan,none}=await import('../assets/current-equipment.mjs');

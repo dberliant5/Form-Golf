@@ -1,4 +1,4 @@
-import {firstTest} from "./fit-decisions.mjs";
+import {ballGuide,ballBrands} from "./ball-fit.mjs";
 import {bagGuide,shoeGuide} from "./gear-catalog.mjs";
 // Reference products illustrate a fitting decision. Product order is a
 // transparent test sequence, never a field-wide performance grade.
@@ -6,7 +6,7 @@ const ping='https://ping.com/en-us/';
 const fj='https://www.footjoy.com/product/';
 import {modes,wedgePicks,wedgeBrands,eligibleBrands} from "./wedge-fit.mjs";
 import {putterGuide} from "./putter-fit.mjs";
-export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade","Cleveland","Scotty Cameron"],fairway:["PING","TaylorMade","Titleist","Callaway"],bags:["PING","Titleist","OGIO","TaylorMade","Sun Mountain"],apparel:["adidas","FootJoy","ECCO","Nike","PUMA"],gloves:["FootJoy","Titleist"],ball:["Bridgestone","Callaway","Maxfli","Srixon","TaylorMade","Titleist"]};
+export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade","Cleveland","Scotty Cameron"],fairway:["PING","TaylorMade","Titleist","Callaway"],bags:["PING","Titleist","OGIO","TaylorMade","Sun Mountain"],apparel:["adidas","FootJoy","ECCO","Nike","PUMA"],gloves:["FootJoy","Titleist"],ball:ballBrands};
 // Model traits describe test priorities, not predicted launch or distance.
 const longClubs=[
  ["PING G440 MAX Fairway",false,false,false,"Five lofts give you room to test the gap from a tee or a clean lie.","A tee result alone can hide inconsistent contact from grass.",ping+"golf-clubs/fairways/g440-max-fairway"],
@@ -123,53 +123,7 @@ function baseGuide(id,a,balls,allowed,target){
   extra=`Preferred fit · ${a.fit}. ${wet&&!availableRain?"No dedicated rain option remains. Try expanding your brands before buying.":a.material==="Value"?"Compare price per round using your normal wear rate. Prices aren’t included in the ranking.":"Check wear after a range session before buying multiples."}`;break;
  }
  case 'apparel':return shoeGuide(a);
- case 'ball':{
-  const task=firstTest("ball",a);
-  const focus=task.slice(2);
-  const spinGuess=a.driverSpin?.startsWith("Feels ");
-  const conflict=a.driverFlight==="Low / falls out of air"&&a.ironFlight==="Lower / more penetrating"||
-    a.driverFlight==="Too high / balloons"&&a.ironFlight==="More height";
-  const driverFirst=["Driver distance","Driver dispersion"].includes(a.priority);
-  const labels={Launch:"launch",Feel:"feel","Iron spin":"is","Short game":"green","Driver spin":"ds",Wind:"wind",Speed:"speed",Value:"value"};
-  const keys=Object.keys(labels).filter(k=>target?.weights?.[labels[k]]!==0);
-  const importance=k=>target?.weights?.[labels[k]]??1;
-  const rank=k=>focus.includes(k)?focus.indexOf(k):focus.length;
-  keys.sort((a,b)=>rank(a)-rank(b)||importance(b)-importance(a));
-  const band=(label,v)=>label==="Feel"?(v<2.6?"Soft":v>3.5?"Firm":"Medium"):(v<2.6?"Low":v>3.5?"High":"Mid");
-  models=balls.map(b=>{
-   const factors={};
-   for(const label of keys){
-    const k=labels[label],wanted=target?.[k]??3;
-    factors[label]={value:band(label,b[k]),target:band(label,wanted),weight:-Math.abs(b[k]-wanted)};
-   }
-   const main=keys[0],trait=factors[main];
-   const loss=k=>-factors[k].weight*importance(k);
-   const watch=keys.slice().sort((a,b)=>loss(b)-loss(a))[0];
-   const current=b.name===a.currentBall||b.name.endsWith(" "+a.currentBall);
-   const why=(current?"You already play this ball. Keep it as the baseline. ":"")+
-    (trait.value===trait.target?b.name+" falls in your modeled "+main.toLowerCase()+" range ("+trait.value.toLowerCase()+").":
-    b.name+" has a "+trait.value.toLowerCase()+" "+main.toLowerCase()+" estimate. Your modeled target is "+trait.target.toLowerCase()+".");
-   const checks={Launch:"Compare peak height and landing angle with the same iron.",Feel:"Alternate chips without looking at the logo.","Iron spin":"Check rollout on a green with the same approach club.","Short game":"Compare first bounce and rollout from the same lie.","Driver spin":"Compare driver spin on similar strikes if you have a monitor.",Wind:"Compare sideways drift in the same crosswind.",Speed:"Check typical carry at your normal swing speed.",Value:"Compare the price per ball in the packs you would actually buy."};
-   const risk=loss(watch)>0?"The largest weighted difference is "+watch.toLowerCase()+". "+checks[watch]:"Test your usual miss before changing balls.";
-   return {model:b.name,score:b.score,factors,why,risk,drill:task[1]};
-  });
-  const priorityNote={
-   "Driver dispersion":"The catalog has no measured shot widths. Verify dispersion on the range. Wind stability counts only if you selected it.",
-   "Driver distance":"Speed is a model estimate. Verify carry at your usual swing speed.",
-   "Iron consistency":"Launch and iron spin help narrow the choices. Compare carry variation yourself.",
-   "Approach stopping power":"Compare landing angle and rollout as well as the estimated iron spin.",
-   "Greenside control":"Check whether your preferred amount of release holds up from rough as well as grass cut short.",
-   "Feel":a.feel==="No preference"?"Try two balls without looking at the logos.":"You prefer a "+a.feel.toLowerCase()+" response. Compare it with a putter as well as a wedge.",
-   "Value":"Value ratings are estimates. Compare prices per ball across different pack sizes."
-  };
-  reason="You put "+a.priority.toLowerCase()+" first. "+priorityNote[a.priority];
-  test=task[1];
-  extra=[target?.weights?.ds===0?"Driver spin was left out.":spinGuess?"Your spin estimate carries half the weight of a reported rpm range.":"Your reported driver spin range informs the fit.",
-   conflict?"Your flight goals conflict. The launch estimate follows your "+(driverFirst?"driver":"iron")+" goal. Check both clubs.":"",
-   a.speed==="Not sure"?"":"Your "+a.speed+" swing speed is test context. The catalog has no speed-specific results.",
-   ["Hot weather","Cold weather","Soft greens"].includes(a.conditions)?"Repeat the test in your usual conditions ("+a.conditions.toLowerCase()+"). These conditions don’t change the scores.":""
-  ].filter(Boolean).join(" ");break;
- }
+ case 'ball':return ballGuide(a);
  default:throw Error("Unknown fitting");
  }
  return {models,reason,test,extra};

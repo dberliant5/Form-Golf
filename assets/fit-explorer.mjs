@@ -23,10 +23,11 @@ export function explorer(host,models,category,task){
  function render(reset=false){
   const key=select.value,term=search.value.trim().toLowerCase();
   for(const b of host.querySelectorAll("[data-sort]"))b.setAttribute("aria-pressed",String(b.dataset.sort===key));
-  const filtered=rows.filter(x=>x.model.toLowerCase().includes(term));
+  const compact=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const filtered=rows.filter(x=>category==="ball"?term.split(/\s+/).every(word=>compact(x.model).includes(compact(word))):x.model.toLowerCase().includes(term));
   const weight=m=>m.factors?.[key]?.weight??-Infinity;
   if(key)filtered.sort((a,b)=>key==="Model name"?a.model.localeCompare(b.model):weight(b)-weight(a)||a.i-b.i);
-  const limit=key||term?5:Math.max(5,filtered.filter(m=>m.rank===1).length);
+  const limit=category==="ball"||key||term?5:Math.max(5,filtered.filter(m=>m.rank===1).length);
   const visible=all?filtered:filtered.slice(0,limit);
   if(reset)opened=new Set(visible.length?[visible[0].i]:[]);
   host.querySelector('[role=status]').textContent=models.length===1?"Only one model matches your filters.":filtered.length?`Showing ${visible.length} of ${filtered.length}. ${key?"Ranks show overall fit. ":""}Tap a model to see its tradeoffs.`:"No matches. Try another name.";
@@ -52,7 +53,7 @@ export function explorer(host,models,category,task){
    <b>Where it could fall short</b><p>${escape(m.risk)}</p>
    `}
    ${comparison}<b>What to test</b><p>${escape(m.drill)}</p>
-   ${m.url?`<a data-source href="${escape(m.url)}" target="_blank" rel="noopener noreferrer">View source ↗</a>`:""}
+   ${m.url?`<a data-source href="${escape(m.url)}" target="_blank" rel="noopener noreferrer">${category==="ball"?"2025 robot test ↗":"View source ↗"}</a>`:""}
    </td></tr>`;
   }).join("");
   if(extras.hasOffers){
