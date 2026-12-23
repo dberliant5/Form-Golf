@@ -33,7 +33,7 @@ export function bagGuide(a){
   const rain=wet&&dry?5:0;
   const score=route+weight*(8-lbs)+space+rain+(div?5:0);
   return {model,brand:model.startsWith("Sun Mountain")?"Sun Mountain":model.split(" ")[0],score:Math.round(score*100)/100,url,
-    factors:{Use:factor(use,route),Dividers:factor(slots+"-way",Number(!!div)),Weight:factor(lbs+" lb",-lbs),Pockets:factor(pockets,pockets),Rain:factor(dry?"Waterproof":"Check version",rain)},
+    factors:{Use:factor(use,route),Dividers:factor(slots+"-way",Number(!!div)),Weight:factor(lbs+" lb",weight?weight*(8-lbs):null),Pockets:factor(pockets,space),Rain:factor(dry?"Waterproof":"Check version",rain)},
     why:detail+(div?" The top matches your divider preference.":"")+(rain?" That suits your frequent wet rounds.":""),
     risk:(div===false?"You chose "+a.divider+". This top has "+slots+" sections. ":"")+risk,drill:test};
  }).sort(byScore);
@@ -50,7 +50,7 @@ export function shoeGuide(a){
    const water=a.shoe==="Waterproofing"&&rain==="Waterproof"?6:0;
    const style=a.shoe==="Style"&&({"Relaxed / lifestyle":"Removable insole","Athletic / technical":"Athletic"})[a.style]===feature?2:0;
    const score=focus+water+fit+(hot&&air?2:0)+style+(wide&&!room?-2:0);
-   return {model,score,url,factors:{Focus:factor(cleats?"Stability":"Walking",focus),Sole:factor(sole,focus),Fit:factor(feature,fit),Rain:factor(rain,water)},
+   return {model,score,url,factors:{Focus:factor(cleats?"Stability":"Walking",focus),Sole:factor(sole,focus),Fit:factor(feature,fit+style+(hot&&air?2:0)+(wide&&!room?-2:0)),Rain:factor(rain,water)},
     why:detail+(fit>0?" Compare pressure at the "+a.width.toLowerCase()+" with your current size.":"")+(hot&&air?" Ventilation is relevant in your usual heat.":""),
     risk:(wide&&!room?"This is a wide version. Verify sizing first. ":"")+risk,
     drill:"Walk up and down a slope in your usual socks, then make three full turns. Check heel lift and toe pressure."};

@@ -9,6 +9,15 @@ assert.match(decide(best,{score:84,exact:true}).text,/leads .*4\.0 fit points/);
 assert.match(decide(best,{score:80,exact:true}).text,/tie on modeled fit/);
 assert.match(decide(best,{score:83,exact:false}).text,/estimate/);
 assert.match(decide(best,{score:null}).text,/enough product evidence/);
+import {contrast,firstTest} from '../assets/fit-decisions.mjs';
+assert.equal(firstTest("driver",{priority:"distance"})[0],1);
+assert.equal(firstTest("ball",{priority:"Feel"})[0],2);
+assert.equal(firstTest("wedges",{shots:"Bunkers"})[0],1);
+const sampleHead=(model,value,weight)=>({model,score:10,factors:{Spread:{value,weight}}});
+const narrow=sampleHead("Narrow","4 yd",0),wide=sampleHead("Wide","6 yd",-1);
+assert.match(contrast("irons",wide,narrow,[]),/tie.*Spread favors Narrow/);
+assert.doesNotMatch(contrast("irons",wide,{model:"Missing"},[]),/favors|undefined/);
+assert.doesNotMatch(contrast("wedges",narrow,sampleHead("Unknown","Unknown",null),[]),/closer/);
 async function checkPair(root){
  const panel=root.locator('[data-pair-compare]');
  const toggle=panel.locator('summary');
@@ -16,7 +25,15 @@ async function checkPair(root){
  const a=panel.locator('select').first(),b=panel.locator('select').last();
  assert.notEqual(await a.inputValue(),await b.inputValue());
  assert.ok(await panel.locator('tbody tr').count());
+ const decision=panel.locator('[data-decision]');
+ const checkNote=async()=>{
+   assert.ok(await decision.isVisible());
+   assert.equal(await decision.locator('b').textContent(),(await a.inputValue())+' vs '+(await b.inputValue()));
+   assert.doesNotMatch(await decision.innerText(),/undefined|NaN|\[object Object\]/);
+ };
+ await checkNote();
  await a.selectOption({index:1});
+ await checkNote();
  assert.notEqual(await a.inputValue(),await b.inputValue());
  assert.equal(await panel.locator('thead th').nth(1).textContent(),await a.inputValue());
  await panel.locator('input').check();
@@ -385,7 +402,7 @@ for(const mobile of [true,false]){
   await answer('lm','none');
   await forward(6);
   const priority=driver.locator('#step6 input[type="range"]');
-  await priority.press('ArrowRight');
+  await priority.press(mobile?'ArrowLeft':'ArrowRight');
   const allocation=await priority.inputValue();
   assert.notEqual(allocation,'50','first fitting must set a non-default priority');
   await forward(7);
@@ -423,6 +440,10 @@ for(const mobile of [true,false]){
    await moreDrivers.click();
   }
   await checkPair(driver.locator('#results'));
+  const driverGoal=async root=>{
+    assert.equal(await root.locator('[data-club-test] #target').evaluate(el=>el.selectedIndex),Number(+allocation<50));
+  };
+  await driverGoal(driver);
   const impact=driver.locator('[data-impact-report]');
   await pick('#results [data-impact-report] summary');
   const impactText=await impact.textContent();
@@ -459,6 +480,7 @@ for(const mobile of [true,false]){
   await pick('#results [data-driver-fits]');
   await pick('[data-view-driver]');
   await checkPair(page.locator('#page-guide #ironRoot'));
+  await driverGoal(page.locator('#page-guide #ironRoot'));
   await pick('#page-guide [data-impact-report] summary');
   assert.equal(await page.locator('#page-guide [data-impact-report]').textContent(),impactText);
   await page.locator('#page-guide #ironRoot').getByRole('button',{name:'My Fits →',exact:true}).click();

@@ -1,0 +1,63 @@
+// Keep the first exercise and the scorecard on the same goal. Scores and
+// per-trait weights stay in their original fitting's units.
+export function firstTest(id,a={}){
+ switch(id){
+ case "driver":
+  return a.priority==="distance"?
+   [1,"Carry past the same landmark and stay in play. Compare typical carry, including mishits.","Distance","Dispersion","Forgiveness"]:
+   [0,"Pick a fairway-width target. Count drives inside it and check how much carry you keep on misses.","Dispersion","Forgiveness","Distance"];
+ case "irons":{
+  const goal=a.priorities?.[0];
+  if(goal==="stopping")return [1,"Use the same approach and count shots that stay on the green after rollout.","Descent angle"];
+  const check={distance:"Compare typical carry and check the gap to your next iron.",dispersion:"Record misses on both sides, including the widest ones.",forgiveness:"Separate center strikes from your usual misses and compare the two groups."};
+  return [0,"Mark a landing window for your 7-iron. "+(check[goal]||"Count shots inside it."),a.primary];
+ }
+ case "wedges":
+  if(a.shots==="Bunkers")return [1,"From "+({"Soft / fluffy":"soft sand","Firm / shallow sand":"firm sand"}[a.bunker]||"your usual bunker")+", count first attempts that clear the lip and stay on the green. Compare the same loft where possible.","Shots","Turf","Delivery"];
+  if(a.shots==="Full swings")return [2,"Pick a carry window between your neighboring clubs. Count full swings landing inside it, then check for overlap.","Shots","Delivery","Turf"];
+  return [0,"Mark a circle around the hole. Compare finishes "+(a.shots==="Open-face shots"?"with the face open":"on pitches")+" from "+({"Firm / tight":"tight lies","Soft / lush":"soft turf"}[a.conditions]||"your usual lies")+". Count heavy and thin misses too.","Shots","Turf","Delivery"];
+ case "fairway":
+  if(a.role==="Hold more greens")return [1,"Hit the same approach with each club. Count balls that remain on the green after rollout.","Flight","Shape"];
+  if(a.lie==="Tee")return [2,"Set a fairway-width target. Count tee shots in play and compare carry on your usual miss.","Bias","Shape"];
+  return [0,"Measure your neighboring clubs first. From "+a.lie.toLowerCase()+", count shots that carry into the gap.","Shape","Flight"];
+ case "ball":
+  return ({
+   "Driver distance":[3,"Choose a carry landmark. Count drives that clear it and stay in play.","Speed","Driver spin"],
+   "Iron consistency":[1,"Use one iron into the same green. Count greens hit and compare the range of carries.","Iron spin","Launch"],
+   "Approach stopping power":[1,"Aim at the same landing spot. Compare rollout and count shots that stay on the green.","Iron spin","Launch"],
+   "Greenside control":[2,"Chip from the same lie. Count finishes inside a marked circle and compare rollout.","Short game"],
+   "Feel":[2,"Alternate chips with the logos turned away. Pick the response you prefer, then compare finishes inside a circle.","Feel","Short game"],
+   "Value":[0,"Count drives in play, then compare local prices and typical rounds per ball before buying.","Value"]
+  })[a.priority]||[0,"Use one fairway-width target. Count drives in play and record misses on both sides.","Driver spin","Wind"];
+ case "bags":return [0,"", "Use","Dividers","Weight","Pockets","Rain"];
+ case "gloves":return [0,"","Use","Weather"];
+ case "apparel":return [0,(a.width==="No trouble"?"Walk in both pairs with the same socks.":"Check pressure at the "+a.width.toLowerCase()+" after walking in both pairs.")+" "+(a.shoe==="Traction"?"Make three controlled turns on grass and check for slipping.":a.shoe==="Waterproofing"?"Confirm waterproof coverage on the exact version.":"Compare heel lift and toe room on a slope."),a.shoe==="Waterproofing"?"Rain":a.width==="No trouble"?"Sole":"Fit","Sole","Rain"];
+ default:return [0,""];
+ }
+}
+
+export function contrast(id,left,right,task){
+ const keys=[...new Set([...task.slice(2),...Object.keys(left.factors||{}),...Object.keys(right.factors||{})])].filter(k=>k&&k!=="Fit score");
+ const shared=keys.map(k=>({k,x:left.factors?.[k],y:right.factors?.[k]})).filter(({x,y})=>x?.value!=null&&y?.value!=null);
+ const different=shared.filter(({x,y})=>String(x.value)!==String(y.value));
+ const rated=different.filter(({x,y})=>Number.isFinite(x.weight)&&Number.isFinite(y.weight)&&x.weight!==y.weight);
+ const first=rated[0];
+ const second=first&&rated.find(({x,y})=>(x.weight>y.weight)!==(first.x.weight>first.y.weight));
+ const tied=Number.isFinite(left.score)&&left.score===right.score;
+ const prefix=tied?(id==="irons"?"These irons tie on the ranking measurement. ":"These options tie on overall fit. "):"";
+ const describe=({k,x,y})=>{
+  const [head,high,low]=x.weight>y.weight?[left,x,y]:[right,y,x];
+  if(id==="driver")return head.model+" scores higher for "+k.toLowerCase()+" in the fit model ("+high.value+" vs "+low.value+").";
+  if(id==="irons")return k+" favors "+head.model+" ("+high.value+" vs "+low.value+").";
+  if(id==="apparel"&&k==="Fit")return head.model+" has the stronger match on shoe features ("+high.value+" vs "+low.value+").";
+  if(id==="ball")return head.model+" is closer to your modeled "+k.toLowerCase()+" target ("+high.value+" vs "+low.value+").";
+  return head.model+" is closer on "+k.toLowerCase()+" ("+high.value+" vs "+low.value+").";
+ };
+ if(first)return prefix+describe(first)+(second?" "+describe(second):"");
+ if(different.length){
+  const {k,x,y}=different[0];
+  return prefix+"Compare "+k.toLowerCase()+" in person ("+x.value+" vs "+y.value+"). This difference alone doesn’t establish an advantage.";
+ }
+ if(!shared.length)return prefix+"These models lack a shared measurement. Compare them under the same conditions.";
+ return prefix+"The shared traits shown here are alike. "+(id==="ball"?"Rounded ball profiles can hide small differences in the model. ":"")+"Use the same test to separate them.";
+}

@@ -147,6 +147,9 @@ function init(){
       const model='Current driver · '+currentName;
       impact.rows.unshift(ev?.eligible?{model,zone:ev.zone,carry:ev.zoneCarry,center:ev.centerCarry,url:ev.sourceUrl}:{model});
     }
+    const split=g.priorityWeights||stateRef()?.priorityWeights;
+    const priority=split?.distance>split?.accuracy?"distance":"accuracy";
+    results.formPriority=priority;
     results.formImpact=impact;
     results.formFinalists=finalists;
     const cards=rows.map((row,i)=>{const pc=proCon(rows,i);
@@ -159,7 +162,7 @@ function init(){
     document.querySelectorAll('#driverExperience .step').forEach(x=>{if(x!==results)x.classList.add('hidden');});results.classList.remove('hidden');
     const nav=document.getElementById('flowNav');if(nav)nav.style.display='none';const bar=document.getElementById('progressBar');if(bar)bar.style.width='100%';const count=document.getElementById('stepCount');if(count)count.textContent='FIT COMPLETE';if(typeof step!=='undefined')step=10;
     try{if(typeof saveFit==='function')saveFit('driver',{title:'Driver Fit',
-      driverReportV1:{impact,finalists,curScore,benchmark:current.note||current.label||'',advice:upgrade.text,
+      driverReportV1:{priority,impact,finalists,curScore,benchmark:current.note||current.label||'',advice:upgrade.text,
         separation:sep.text,guardNotes,insights,context,
         setup:Array.from(results.querySelectorAll('.report100SetupGrid>div'),el=>Array.from(el.children,node=>node.textContent.trim()).join(' · '))},
       topMatch:best?`${best.p.brand} ${best.p.model}`:'',topScore:best?.s.overall||null,currentClub:currentName,currentScore:current.score,upgrade:upgrade.level,evidence:best?evidenceCopy(best.s):null});}catch(e){

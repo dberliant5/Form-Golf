@@ -1,3 +1,4 @@
+import {firstTest} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
@@ -229,7 +230,8 @@ function render(){
    root.querySelector(".currentIron").after(testHost);
    const available=[...new Set([...(primary?.rows||[]).map(m=>m.model),...names])];
    const reference=current||(S.currentBrand==="No current set"?available[0]:S.currentBrand==="Not sure"?"My current 7-iron":[S.currentBrand,S.currentIrons].filter(x=>x&&x!=="Not sure").join(" "));
-   mountTest(testHost,"irons",reference,available,S.priorities[0]==="stopping"?1:0);
+   const task=firstTest("irons",{priorities:S.priorities,primary:primary?.label});
+   mountTest(testHost,"irons",reference,available,task[0]);
    if(primary)explorer(root.querySelector("[data-explorer]"),primary.rows.map(row=>{
      const factors={};
      for(const m of metrics){
@@ -239,7 +241,7 @@ function render(){
      const other=metrics.find(m=>m!==primary),second=other?.rows.find(x=>x.model===row.model);
      const risk=second?other.label+" was "+second.value+" "+other.unit+". "+(second.value===other.rows[0].value?"This also leads the comparison. Check whether it holds up on grass.":"The leading result was "+other.rows[0].value+" "+other.unit+" from "+other.rows[0].model+"."):"We lack a second measurement for this head. Verify your next priority in person.";
      return {model:row.model,score:row.value,current:row.model===current,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:(S.currentBrand==="No current set"?"Alternate two demo 7-irons with the same ball.":"Alternate this 7-iron with your current club.")+" Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
-   }),"irons");
+   }),"irons",task);
    if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
  }
  if(step===8){
