@@ -120,7 +120,7 @@ export function mountCategory(host,id,saved){
     !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
     reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
     "Your current ball is outside your filters. Test it against the leading option before switching.":"";
-  const verdict=ballControl||(openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. The table shows one grind per brand and breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
+  const verdict=ballControl||(own&&models.length===1?"Only your model matches these filters. Widen the search before deciding whether to replace it.":openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. The table shows one grind per brand and breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
   const trial=empty?test.replace("Alternate with your current putter","Alternate two demo putters").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
   if(!task[1])task[1]=trial;
   if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
@@ -287,7 +287,7 @@ export function mountCategory(host,id,saved){
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
      mountTest(host,id,reference,names,goal);
    }
-   if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models);
+   if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task);
    if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
    if(done)saveReport(root,id,title,answers,output.lead,!saved);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}

@@ -1,3 +1,4 @@
+import {contrast} from "./fit-decisions.mjs";
 // A golfer's own equipment remains a reference even outside the shopping filter.
 export const none="I don’t have one", other="Other / not sure";
 const topics={
@@ -95,7 +96,16 @@ export function plan(id,v={},showDrill=true){
 }
 
 // Compare only traits available on both sides. A reference is never a candidate.
-export function compareCurrent(host,reference,models){
+// Keep fit evidence separate from the golfer's saved test counts.
+export function changeCase(id,reference,next,task){
+ const same=reference.score===next.score;
+ const rated=[reference,next].every(m=>Number.isFinite(m.score)&&!m.unscored);
+ const title=!rated?"Compare in person":same?"No clear upgrade":reference.score>next.score?"Keep your current model":"Test before switching";
+ const evidence=contrast(id,reference,next,task||[]);
+ const action=!rated?"A direct ranking isn’t available.":same?"Keep yours unless the alternative wins on repeat tests.":reference.score>next.score?"Your model has the stronger overall fit on these answers.":"The challenger fits your answers better overall. Switch only if the gain holds up in use.";
+ return {title,evidence,action};
+}
+export function compareCurrent(host,reference,models,id,task){
  if(!host||!reference)return;
  const common=m=>Object.keys(reference.factors).filter(k=>reference.factors[k]?.value!=null&&m.factors?.[k]?.value!=null);
  const alternatives=models.filter(m=>m.model!==reference.model&&common(m).length);
@@ -114,6 +124,12 @@ export function compareCurrent(host,reference,models){
  function render(){
   const next=alternatives[picker.selectedIndex];
   panel.replaceChildren();
+  if(id){
+   const result=changeCase(id,reference,next,task);
+   const headline=add(panel,"h3",result.title);
+   headline.dataset.changeCase="";
+   add(panel,"p",result.evidence+" "+result.action);
+  }
   const table=add(panel,"table");
   table.className="referenceTable";
   const header=add(add(table,"thead"),"tr");
@@ -128,7 +144,7 @@ export function compareCurrent(host,reference,models){
    const cell=add(row,"td",to);
    if(from!==to){cell.className="changed";differences++}
   }
-  add(panel,"p",differences?"Highlighted traits differ. Test whether those differences help your game.":"These traits match. Use the test below to see whether a change is worthwhile.").className="fine";
+  if(!id)add(panel,"p",differences?"Highlighted traits differ. Test whether those differences help your game.":"These traits match. Use the test below to see whether a change is worthwhile.").className="fine";
  }
  picker.onchange=render;
  render();

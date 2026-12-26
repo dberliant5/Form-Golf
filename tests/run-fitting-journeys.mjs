@@ -311,6 +311,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await card.locator('#left').fill('6');
    await card.locator('button').click();
    assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*challenger led twice/);
+   assert.match(await card.locator('[data-decision]').innerText(),/Too close to call/);
   }
   const story=await root.innerText();
   if(id==='fairway')assert.equal(await root.locator('.longRead dd').count(),3);
@@ -331,6 +332,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(options.length>1&&!options.includes(baseline));
    if(excluded)assert.ok(options.every(name=>!name.startsWith(excluded)));
    await compare.selectOption({index:1});
+   assert.ok(await root.locator('[data-change-case]').isVisible());
    assert.equal(await root.locator('.referenceTable tbody tr').count(),4);
    assert.ok(story.includes(mobile?'outside this shortlist':'already a top match'));
   }

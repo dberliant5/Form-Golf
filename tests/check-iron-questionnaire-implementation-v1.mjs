@@ -387,3 +387,33 @@ console.log("PASS release validation, cohort separation and coverage");
  assert.match(exact.risk,/Driver carry falls/);
  console.log("PASS ball explanations distinguish strengths, gaps and open comparisons");
 }
+
+{
+ const {testDecision}=await import("../assets/club-test.mjs");
+ const {changeCase}=await import("../assets/current-equipment.mjs");
+ const goal="Finish inside a fairway-width target";
+ const otherGoal="Carry past a chosen landmark and stay in play";
+ const key=g=>JSON.stringify(["driver","A","B",g]);
+ const judge=(record,other)=>testDecision({[key(goal)]:record,[key(otherGoal)]:other},"driver","A","B",goal);
+ const wins={a:4,b:7,previous:{a:5,b:8}};
+ const loss={a:9,b:6,previous:{a:8,b:5}};
+ assert.equal(judge({a:12,b:3}),null);
+ assert.equal(judge({a:0,b:1}).title,"Repeat the test");
+ assert.equal(judge(wins).title,"Worth a closer look");
+ assert.equal(judge(loss).title,"Keep the reference");
+ assert.equal(judge(wins,loss).title,"Check the tradeoff");
+ assert.equal(judge(loss,wins).title,"Check the tradeoff");
+ assert.equal(judge({...wins,b:5}).title,"Too close to call");
+ assert.equal(judge({...wins,b:4}).title,"Stay with the reference");
+ assert.equal(judge({...wins,previous:loss}).title,"Stay with the reference");
+ const current={model:"A",score:2,factors:{Shape:{value:"Blade",weight:2},Feel:{value:"Soft",weight:0}}};
+ const next={model:"B",score:3,factors:{Shape:{value:"Mallet",weight:1},Feel:{value:"Firm",weight:2}}};
+ const result=changeCase("putter",current,next);
+ assert.match(result.evidence,/A is closer on shape/);
+ assert.match(result.evidence,/B is closer on feel/);
+ assert.equal(result.title,"Test before switching");
+ assert.equal(changeCase("putter",next,current).title,"Keep your current model");
+ assert.equal(changeCase("putter",current,{...next,score:2}).title,"No clear upgrade");
+ assert.equal(changeCase("ball",{...current,unscored:true},next).title,"Compare in person");
+ console.log("PASS keep decisions, conflicting goals and incomplete evidence");
+}

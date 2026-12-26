@@ -17,17 +17,41 @@ export function outcome(a,b){
 }
 // Retain the existing a/b/date fields for reports saved before repeat tests.
 const valid=r=>!!r&&!!outcome(r.a,r.b);
-export function comparison(record){
+export function comparison(record,countsOnly=false){
  if(!valid(record)||!valid(record.previous))return "";
  const {previous:p,a,b}=record;
  const first=p.b-p.a,last=b-a;
  const results="Previous round "+p.a+" vs "+p.b+". Latest round "+a+" vs "+b+". ";
+ if(countsOnly)return results.trim();
  if(first===0&&last===0)return results+"Two ties. Keep the reference unless another goal gives you a reason to switch.";
  if(first*last<=0)return results+"No consistent winner. Keep the reference for now and repeat under similar conditions.";
  const lead=last>0?"The challenger":"The reference";
  if(Math.min(Math.abs(first),Math.abs(last))===1)
   return results+lead+" led twice, with just one shot separating them in at least one round. Test again before deciding.";
  return results+(last>0?"The challenger led both rounds on this goal. Consider switching only if it also preserves what you like about your current setup.":"The reference led both rounds on this goal. Keep it unless a different priority matters more.");
+}
+// Compare only the same pair. A saved lead on one goal must not erase a loss on another.
+export function testDecision(tests,id,ref,chall,goal){
+ if(!goals[id]?.includes(goal)||!ref||!chall||ref===chall)return null;
+ const get=g=>tests?.[keyFor(id,ref,chall,g)];
+ const r=get(goal);
+ if(!valid(r))return null;
+ const label=ref+" vs "+chall;
+ const verdict=(title,detail)=>({title,detail,label});
+ const p=r.previous;
+ if(!valid(p))return verdict("Repeat the test","One round is a starting point. Repeat on another day with the same target.");
+ const a=p.b-p.a,b=r.b-r.a;
+ if(a*b<=0)return verdict("Stay with the reference",a===0&&b===0?"Neither round showed a gain.":"The result didn’t repeat. Keep the same target and check again.");
+ if(Math.min(Math.abs(a),Math.abs(b))===1)return verdict("Too close to call","One round came down to a single shot. Test again before making a change.");
+ const winner=b>0?chall:ref;
+ const risk=goals[id].find(g=>{
+  if(g===goal)return false;
+  const other=get(g);
+  return [other,other?.previous].some(x=>valid(x)&&(x.b-x.a)*b<0);
+ });
+ if(risk)return verdict("Check the tradeoff",winner+" led twice on the selected goal but fell behind in a saved round on another goal. Retest both before deciding. Other goal · "+risk);
+ if(b<0)return verdict("Keep the reference",ref+" led both rounds. There’s no case for replacing it on this goal.");
+ return verdict("Worth a closer look",chall+" led both rounds. Before switching, test a second priority and check that you keep what already works.");
 }
 export function mountTest(host,id,current,models,preferred=0){
  if(!host||host.shadowRoot||!goals[id])return;
@@ -43,7 +67,10 @@ export function mountTest(host,id,current,models,preferred=0){
  button{cursor:pointer;background:#284e3e;color:white;font-weight:600}button:disabled{opacity:.55;cursor:default}
  .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
  .scores label{min-width:0}small{display:block;margin-top:10px}output{display:block;font-weight:600;margin:12px 0}
- </style><details><summary>Test two ${id==="ball"?"balls":"clubs"} side by side</summary>
+ [data-decision]{padding:15px 16px;border-left:3px solid #39745b;background:#f2f5f1;overflow-wrap:anywhere}
+ [data-decision] strong{display:block;font:normal 22px/1.2 Georgia}
+ [data-decision] p{margin:6px 0 0}
+ </style><section data-decision hidden aria-live="polite"><strong></strong><small></small><p></p></section><details><summary>Test two ${id==="ball"?"balls":"clubs"} side by side</summary>
  <p>Choose one goal.  ${id==="ball"?"Alternate balls for ten shots each with the same club, lie and target.":"Alternate clubs for ten shots each using the same ball and conditions."} Count every attempt, including misses.</p>
  <label>Reference<select id="reference"></select></label>
  <label>Challenger<select id="challenger"></select></label>
@@ -90,13 +117,23 @@ export function mountTest(host,id,current,models,preferred=0){
  }
  function restore(){
   saved=null;
+  let tests;
   try{
-   const old=formLoad().clubTests?.[key()];
+   tests=formLoad().clubTests;
+   const old=tests?.[key()];
    if(valid(old))saved=old;
   }catch{}
+  const box=el("[data-decision]");
+  const decision=testDecision(tests,id,ref.value,chall.value,goal.value);
+  box.hidden=!decision;
+  if(decision){
+   box.querySelector("strong").textContent=decision.title;
+   box.querySelector("small").textContent="Saved tests · "+decision.label+" · "+goal.value;
+   box.querySelector("p").textContent=decision.detail;
+  }
   history.hidden=!saved;
   round.value="edit";
-  repeat.textContent=comparison(saved)||(saved?"Last saved round · "+saved.a+" vs "+saved.b+". Start another round to see if the result holds up.":"");
+  repeat.textContent=comparison(saved,decision?.title==="Check the tradeoff")||(saved?"Last saved round · "+saved.a+" vs "+saved.b+". Start another round to see if the result holds up.":"");
   selectRound();
  }
  round.onchange=selectRound;
