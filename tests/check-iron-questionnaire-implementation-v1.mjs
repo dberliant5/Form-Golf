@@ -417,3 +417,5 @@ console.log("PASS release validation, cohort separation and coverage");
  assert.equal(changeCase("ball",{...current,unscored:true},next).title,"Compare in person");
  console.log("PASS keep decisions, conflicting goals and incomplete evidence");
 }
+
+await import("./stress-fittings.mjs");

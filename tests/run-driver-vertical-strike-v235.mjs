@@ -63,7 +63,29 @@ try{
       if(datedScore.detail?.verticalStrikeEvidence?.adjustment!==0.5)throw new Error('Current club with a year lost its strike evidence');
       const currentDelta=currentBase?.score!=null&&currentCand?.score!=null?r1(currentCand.score-currentBase.score):null;
 
+      // Cross exact speed and spin inputs with handedness, goals and impact evidence.
+      let profiles=0;
+      for(const speed of [75,95,115])for(const spin of [1800,3200])
+      for(const handed of ["left","right"])for(const priority of ["distance","forgiveness"])
+      for(const strike of ["toe","heel","center"])for(const vertical of ["low","middle","high"])
+      for(const source of ["confirmed","repeated","unknown"]){
+        state.handed=handed;state.priority=priority;
+        golferProfile({strike,vertical});
+        setMetric("speed","exact",speed);setMetric("spin","exact",spin);
+        state.strikeSource=source;
+        const g=typeof normalizedGolferV69==="function"?normalizedGolferV69():golfer();
+        const rows=ENG.winners(g);
+        const context=JSON.stringify({speed,spin,handed,priority,strike,vertical,source});
+        if(!rows.length)throw Error("Empty driver result "+context);
+        for(const [i,row] of rows.entries()){
+          const score=row.s.overall;
+          if(!Number.isFinite(score)||score<0||score>100||(i&&score>rows[i-1].s.overall))throw Error("Invalid driver order "+context);
+          if((source==="unknown"||strike!=="toe")&&row.s.verticalStrikeEvidence?.adjustment)throw Error("Unsupported strike bonus "+context);
+        }
+        profiles++;
+      }
       return {
+        profiles,
         measuredToe:Object.fromEntries(Object.keys(V.zones).map(key=>{
           const [brand,model]=key.split('|');
           return [key,['high','middle','low'].map(vertical=>{
@@ -92,6 +114,8 @@ try{
     }
   });
 
+  if(report.profiles!==648)throw Error("Incomplete driver simulation");
+  console.log("PASS driver profiles",report.profiles);
   function byName(rows,name){return rows.find(x=>x.name===name);}
   for(const [i,[carry,delta,adjustment]] of [[223.6,-3.1,0.2],[228.3,1.6,0.5],[213.6,-13.1,-0.6]].entries()){
     const ev=report.pingToe[i];

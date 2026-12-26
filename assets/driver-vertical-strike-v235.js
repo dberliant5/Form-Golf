@@ -40,7 +40,7 @@ const ZONES={
 };
 
 function consistencyScale(g){
-  const c=String(g?.strikeConsistency||'tends').toLowerCase();
+  const c=String(g?.strikeConsistency||'unknown').toLowerCase();
   if(c==='mostly')return 1;
   if(c==='tends')return .65;
   return 0;
@@ -91,8 +91,8 @@ function verticalEvidence(p,g){
 function apply(detail,p,g){
   if(!detail||typeof detail!=='object'||detail.verticalStrikeEvidence)return detail;
   const ev=verticalEvidence(p,g);
-  if(!ev.eligible||!ev.adjustment)return {...detail,verticalStrikeEvidence:ev};
-  const overall=r1(clamp((+detail.overall||0)+ev.adjustment,45,99.2));
+  if(!Number.isFinite(detail.overall)||!ev.eligible||!ev.adjustment)return {...detail,verticalStrikeEvidence:ev};
+  const overall=r1(clamp(detail.overall+ev.adjustment,45,99.2));
   return {...detail,overall,verticalStrikeEvidence:ev};
 }
 

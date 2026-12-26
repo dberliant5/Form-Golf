@@ -98,6 +98,10 @@ function baseGuide(id,a,balls,allowed,target){
      drill:a.shots==="Bunkers"?"Alternate with your current wedge from "+focus+". Count first attempts that clear the lip and stay on the green.":"Compare "+focus+" with your current wedge from the same lie. Check both carry and rollout."};
   });
   reason=`${a.delivery==="Not sure"?"Since your delivery is uncertain, start with the turf you play.":"Your delivery is "+a.delivery.toLowerCase()+"."} Your usual turf is ${a.conditions.toLowerCase()}. Start with ${a.shots.toLowerCase()} and repeat the shot from a tight lie.`;
+  if(models[0].factors.Shots.weight===0){
+   const alternative=models.find(m=>m.factors.Shots.weight>0);
+   reason+=" The first option has no specific match for "+a.shots.toLowerCase()+". "+(alternative?"Test "+alternative.model+" alongside it on that shot.":"None of the options shown specifically matches that shot. Test it before switching.");
+  }
   test=`Hit five shots from grass, then five from sand like your usual bunkers (${a.bunker.toLowerCase()}). Compare heavy strikes and thin shots at the same loft where possible.`;
   extra=`${a.loft==="Not sure"?"Measure your current wedge distances first.":"Pitching wedge · "+a.loft+"."} ${["Needs work","No idea"].includes(a.gapping)?"Map each full carry before adding another wedge.":"Keep your current gaps unless you find an uncovered distance."} Confirm the grind at your chosen loft for ${a.handedness.toLowerCase()} play.`;
   break;
@@ -111,7 +115,8 @@ function baseGuide(id,a,balls,allowed,target){
   const leather=item("Titleist Perma-Soft","Try the Cabretta palm for feel with a full grip.","https://www.titleist.com/product/perma-soft-mens/6597E-101-S.html");
   const wet=a.weather==="Wet"||a.material==="Wet-weather grip",touch=a.material==="Maximum feel"||a.material==="No preference"&&a.wear!=="Very quickly"&&a.fit==="Very tight / second skin";
   const availableRain=allowed.includes("FootJoy");
-  const neutral=a.material==="No preference"&&a.wear!=="Very quickly"&&!touch;
+  const value=a.material==="Value";
+  const neutral=value||a.material==="No preference"&&a.wear!=="Very quickly"&&!touch;
   models=[rain,feel,wear,leather,...additions.gloves.map(([name,,why,,url])=>item(name,why,url))].map((m,i)=>{
     const purpose=["Rain","Touch","Practice","Touch"][i]??additions.gloves[i-4][1],ideal=wet?"Rain":touch?"Touch":neutral?null:"Practice";
     return {...m,score:purpose===ideal?3:m===rain?0:1,profile:purpose,factors:{Use:{value:purpose,weight:Number(purpose===ideal)},Weather:{value:m===rain?"Wet":"Everyday",weight:Number((m===rain)===wet)}},
@@ -119,7 +124,7 @@ function baseGuide(id,a,balls,allowed,target){
      risk:["Test dry feel before relying on a rain pair every round.","Soft leather may wear quickly in long range sessions.","A practice glove may feel thicker through the fingertips.","Check how the leather fits after a damp round."][i]??additions.gloves[i-4][3],
      drill:"Try "+(a.side==="Both"?"both gloves":"the glove on your "+a.side.toLowerCase()+" hand")+". Check that the palm stays flat with a "+a.fit.toLowerCase()+" fit."};
   }).sort((x,y)=>y.score-x.score);
-  reason=`Glove hand · ${a.side}. You prioritized ${a.material.toLowerCase()} in ${a.weather.toLowerCase()} conditions.`;
+  reason=`Glove hand · ${a.side}. `+(value?"We don’t have comparable prices or wear tests. "+(wet?"Wet grip sets the order.":"Everyday gloves are tied. Divide the price by the rounds you get from each glove."):a.material==="No preference"?"You left material open. Check grip and fit in "+a.weather.toLowerCase()+" conditions.":`You prioritized ${a.material.toLowerCase()} in ${a.weather.toLowerCase()} conditions.`);
   test=({"Fingers too long":"Try shorter fingers at a similar palm width, including cadet sizing.","Fingers too short":"Try longer fingers and check the webbing as you close your hand.","Palm too loose":"Compare the next smaller palm size without pulling the fingertips tight.","Too tight across knuckles":"Try a wider palm and make a full grip before checking the closure."})[a.hand]||"Compare adjacent sizes. Check the fingertips and make sure the palm stays smooth around the grip.";
   extra=`Preferred fit · ${a.fit}. ${wet&&!availableRain?"No dedicated rain option remains. Try expanding your brands before buying.":a.material==="Value"?"Compare price per round using your normal wear rate. Prices aren’t included in the ranking.":"Check wear after a range session before buying multiples."}`;break;
  }
