@@ -1,3 +1,4 @@
+import {additions} from "./release-catalog.mjs";
 // Tags describe test scenarios, not measured performance.
 const catalog=[
  ["Callaway","Opus SP","https://www.callawaygolf.com/golf-clubs/wedges/spr5907583.html",[
@@ -25,6 +26,11 @@ const catalog=[
   ["12 K","soft sand dig","Titleist offers the 12 K at 58° and 60° with 12° of bounce. Compare how deeply it enters soft sand. Check the carry gap below your next wedge."],
   ["M","open versatile shallow","Compare different face angles around the green, especially if you take little turf."]]]
 ];
+for(const [brand,line,sole,tags,note,url] of additions.wedges){
+ let item=catalog.find(r=>r[0]===brand&&r[1]===line);
+ if(!item){item=[brand,line,url,[]];catalog.push(item)}
+ item[3].push([sole,tags,note]);
+}
 export const wedgeBrands=catalog.map(([brand])=>brand);
 export const wedgeNames=catalog.flatMap(([brand,line,url,soles])=>soles.map(([sole])=>[brand,line,sole].join(" ")));
 export const modes=[

@@ -1,8 +1,13 @@
+import {additions} from "./release-catalog.mjs";
 import {firstTest} from "./fit-decisions.mjs";
 import {comparePair} from "./fit-explorer.mjs";
 import {impactReport} from "./driver-impact-report.mjs";
 import {extras} from "./result-extras.mjs";
 import {mountTest} from "./club-test.mjs";
+if(typeof driverDB!=="undefined")for(const [brand,model,lofts] of additions.driver){
+ const list=driverDB[brand]??={};
+ list[model]??=["I don't know",...lofts];
+}
 const report=document.querySelector("#driverExperience #results");
 function sync(){
  const anchor=report.querySelector(".report100Grid");

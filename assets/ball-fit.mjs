@@ -1,3 +1,4 @@
+import {additions} from "./release-catalog.mjs";
 import {firstTest} from "./fit-decisions.mjs";
 // Today's Golfer 2025 robot test, individual category tables. Only the tested
 // editions. The three driver table headings and methodology specify 78/93/114.
@@ -135,4 +136,26 @@ export function ballGuide(a){
  ].filter(Boolean).join(" ");
  const extra="Today’s Golfer tested these 62 models in 2025. "+(speed?"Driver reference · "+speed+" mph.":"Speed unknown. The driver reference is 93 mph.")+" The iron test used an 80 mph 7-iron and the pitch was 40 yards. Five bands compare the tested versions from lowest to highest. Your distances and newer versions may differ.";
  return {models,reason,extra,test:task[1]};
+}
+
+export const testBallNames=additions.ball.flatMap(group=>group.rpm.map(([model])=>model+" ("+group.edition+")"));
+export function spinTests(a,brands){
+ const low=a.greenside==="I prefer release",high=["High","Maximum possible"].includes(a.greenside);
+ return additions.ball.map(group=>{
+  const rows=group.rpm.filter(([model])=>brands.some(brand=>model.startsWith(brand+" ")))
+    .map(([model,rpm])=>({model,rpm,name:model+" ("+group.edition+")"}))
+    .sort((a,b)=>(low?a.rpm-b.rpm:high?b.rpm-a.rpm:0)||a.name.localeCompare(b.name));
+  const note=low?"Lower spin first for the release you prefer.":high?"Higher spin first for more check.":"Listed alphabetically because you didn’t ask for a spin extreme.";
+  return {...group,note,rows};
+ }).filter(group=>group.rows.length);
+}
+export function spinPanel(groups,current){
+ return groups.map(({rows,edition,source,yards,note})=>{
+  const show=row=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #d6ded7"><span>${row.model}${row.name===current?" · Yours":""}</span><b style="white-space:nowrap">${row.rpm.toLocaleString("en-US")} rpm</b></div>`;
+  return `<section class="reportBlock" data-spin-test><div class="eyebrow">${edition} · ${rows.length} ${rows.length===1?"ball":"balls"}</div>
+   <h2>Spin on a ${yards}-yard pitch</h2><p>${note} Select a ball marked “${edition}” in the side-by-side test below.</p>
+   ${rows.slice(0,3).map(show).join("")}
+   ${rows.length>3?`<details><summary style="cursor:pointer;padding:14px 0">Show ${rows.length-3} more</summary>${rows.slice(3).map(show).join("")}</details>`:""}
+   <p class="fine"><a href="${source}" target="_blank" rel="noopener noreferrer">View robot test ↗</a> · Published sample. The 2025 comparison used a different pitch distance. These results stay separate from its full-game ranking.</p></section>`;
+ }).join("");
 }

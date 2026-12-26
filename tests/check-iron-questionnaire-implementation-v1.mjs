@@ -112,7 +112,7 @@ for(let mask=0;mask<2**wedgeBrands.length;mask++){
   if(!expected.length){assert.throws(()=>wedgePicks(a));continue}
   const picks=guide("wedges",a).models;
   assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
-  assert.equal(new Set(picks.map(x=>x.model)).size,expected.length===1?({Titleist:5,Kirkland:1}[expected[0]]??3):expected.length);
+  assert.equal(new Set(picks.map(x=>x.model)).size,expected.length===1?({Titleist:6,Kirkland:1}[expected[0]]??3):expected.length);
  }
 }
 assert.notEqual(wedgePicks(defaults)[0].model,wedgePicks({...defaults,shots:"Bunkers",bunker:"Soft / fluffy"})[0].model);
@@ -155,7 +155,7 @@ for(const [id,pool] of Object.entries(pools)){
    const {models}=guide(id,a);
    const right=(handedness==="Right-handed")===(start==="Push");
    assert.ok(direction(a).includes(right?"starts right":"starts left"));
-   assert.equal(models.length,handedness==="Right-handed"?17:12);
+   assert.equal(models.length,handedness==="Right-handed"?18:13);
    assert.ok(models.every(m=>m.drill.includes(direction(a))));
    assert.equal(new Set(models.map(m=>m.risk)).size,models.length);
   }
@@ -180,7 +180,7 @@ for(const id of Object.keys(pools)){
 const defaultsFor=id=>Object.fromEntries(questions(id,schemas).map(q=>[q.id,q.opts[0]]));
 const sample=(id,opts)=>guide(id,{...defaultsFor(id),...opts}).models;
 const ambiguous=sample('fairway',{role:'Not sure',look:'No preference',lie:'Fairway',flight:'Too low'});
-assert.deepEqual(ambiguous.map(x=>x.score),[1,1,1,1,1,0,0,0]);
+assert.deepEqual(ambiguous.map(x=>x.score),[1,1,1,1,1,0,0,0,0]);
 assert.deepEqual(new Set(ambiguous.filter(x=>x.score===1).map(x=>x.model)),new Set([
  "TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue","Callaway Elyte X Fairway","Titleist GT1 Fairway","Titleist GT2 Hybrid"
 ]));
@@ -241,7 +241,7 @@ assert.match(plan('putter',{change:'Pace on long putts'}),/25 feet/);
 
 for(const id of ["bags","apparel"]){
  const all=sample(id,{});
- assert.equal(all.length,8);
+ assert.equal(all.length,9);
  assert.equal(pools[id].length,5);
  assert.ok(all.every(m=>m.url.startsWith('https://')&&m.risk&&m.why&&m.drill));
  for(const b of pools[id]){
@@ -256,7 +256,7 @@ assert.equal(sample("apparel",{shoe:"Traction",width:"Forefoot"})[0].model,"Nike
 assert.equal(sample("apparel",{shoe:"Walking comfort",climate:"Hot / humid",width:"No trouble"})[0].model,"ECCO BIOM C4");
 
 assert.deepEqual(sample("putter",{handedness:"Left-handed",brands:["Cleveland"],brandMode:modes[3][0]}).map(m=>m.model).sort(),["Cleveland HB SOFT 2 #1","Cleveland HB SOFT 2 #11"]);
-assert.equal(sample("putter",{brands:["Scotty Cameron"],brandMode:modes[3][0]}).length,2);
+assert.equal(sample("putter",{brands:["Scotty Cameron"],brandMode:modes[3][0]}).length,3);
 
 for(const [model,shape] of [["Cleveland HB SOFT 2 #8C","Blade"],["Cleveland HB SOFT 2 #8S","Blade"],["Cleveland HB SOFT 2 #11S","Large mallet"],["PING Scottsdale Anser","Blade"],["PING Scottsdale Prime Tyne C","Mallet"],["PING Scottsdale Craz-E","Mallet"]]){
  assert.equal(putterShape(model),shape);
@@ -318,3 +318,20 @@ assert.equal(plan("ball",{change:"Not sure",keep:"Not sure"}),"");
   assert.equal(createExtras({...config,affiliate:true,offers:[{...offer,href}]}).hasOffers,false);
  }
 }
+
+const {additions,validateReleases}=await import("../assets/release-catalog.mjs");
+validateReleases(additions);
+const invalid=structuredClone(additions);
+invalid.ball[0].rpm.push(invalid.ball[0].rpm[0]);
+assert.throws(()=>validateReleases(invalid));
+const {spinTests,testBallNames}=await import("../assets/ball-fit.mjs");
+assert.equal(testBallNames.length,18);
+assert.equal(spinTests({greenside:"High"},["Callaway"])[0].rows[0].rpm,5992);
+assert.equal(spinTests({greenside:"I prefer release"},["Callaway"])[0].rows[0].rpm,4002);
+assert.equal(spinTests({},["Vice"]).length,0);
+assert.ok(testBallNames.every(x=>!ballNames.includes(x)));
+assert.ok(catalog({}).Titleist.includes("T250 Launch Spec"));
+for(const id of ["putter","bags","apparel","gloves","fairway"]){
+ for(const [name] of additions[id])assert.ok(sample(id,{}).some(m=>m.model===name),name);
+}
+console.log("PASS release validation, cohort separation and coverage");

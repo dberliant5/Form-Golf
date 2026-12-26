@@ -1,3 +1,4 @@
+import {additions} from "./release-catalog.mjs";
 import {ballGuide,ballBrands} from "./ball-fit.mjs";
 import {bagGuide,shoeGuide} from "./gear-catalog.mjs";
 // Reference products illustrate a fitting decision. Product order is a
@@ -8,7 +9,7 @@ import {modes,wedgePicks,wedgeBrands,eligibleBrands} from "./wedge-fit.mjs";
 import {putterGuide} from "./putter-fit.mjs";
 export const pools={wedges:wedgeBrands,putter:["Odyssey","PING","TaylorMade","Cleveland","Scotty Cameron"],fairway:["PING","TaylorMade","Titleist","Callaway"],bags:["PING","Titleist","OGIO","TaylorMade","Sun Mountain"],apparel:["adidas","FootJoy","ECCO","Nike","PUMA"],gloves:["FootJoy","Titleist"],ball:ballBrands};
 // Model traits describe test priorities, not predicted launch or distance.
-const longClubs=[
+const longClubs=[...additions.fairway,
  ["PING G440 MAX Fairway",false,false,false,"Five lofts give you room to test the gap from a tee or a clean lie.","A tee result alone can hide inconsistent contact from grass.",ping+"golf-clubs/fairways/g440-max-fairway"],
  ["PING G440 Hybrid",true,false,false,"The 3 and 4 have a neutral flight design. Try them if either loft fits the gap.","The 2 has a fade bias and the 5 through 7 favor a draw. Check the exact head before comparing.",ping+"golf-clubs/hybrids/g440-hybrid"],
  ["Titleist GT1 Fairway",false,true,false,"The GT1 is designed to launch easily off the turf. Try it from the fairway before teeing it up.","Check whether the higher flight still gives you the distance you need into wind.","https://www.titleist.com/product/gt1-fairway/673C.html"],
@@ -111,11 +112,11 @@ function baseGuide(id,a,balls,allowed,target){
   const wet=a.weather==="Wet"||a.material==="Wet-weather grip",touch=a.material==="Maximum feel"||a.material==="No preference"&&a.wear!=="Very quickly"&&a.fit==="Very tight / second skin";
   const availableRain=allowed.includes("FootJoy");
   const neutral=a.material==="No preference"&&a.wear!=="Very quickly"&&!touch;
-  models=[rain,feel,wear,leather].map((m,i)=>{
-    const purpose=["Rain","Touch","Practice","Touch"][i],ideal=wet?"Rain":touch?"Touch":neutral?null:"Practice";
+  models=[rain,feel,wear,leather,...additions.gloves.map(([name,,why,,url])=>item(name,why,url))].map((m,i)=>{
+    const purpose=["Rain","Touch","Practice","Touch"][i]??additions.gloves[i-4][1],ideal=wet?"Rain":touch?"Touch":neutral?null:"Practice";
     return {...m,score:purpose===ideal?3:m===rain?0:1,profile:purpose,factors:{Use:{value:purpose,weight:Number(purpose===ideal)},Weather:{value:m===rain?"Wet":"Everyday",weight:Number((m===rain)===wet)}},
      why:m.why+" "+(!ideal?"Compare palm thickness and wear with your usual glove.":purpose===ideal?"This suits your "+ideal.toLowerCase()+" priority.":"Compare this if your priority shifts to "+purpose.toLowerCase()+"."),
-     risk:["Test dry feel before relying on a rain pair every round.","Soft leather may wear quickly in long range sessions.","A practice glove may feel thicker through the fingertips.","Check how the leather fits after a damp round."][i],
+     risk:["Test dry feel before relying on a rain pair every round.","Soft leather may wear quickly in long range sessions.","A practice glove may feel thicker through the fingertips.","Check how the leather fits after a damp round."][i]??additions.gloves[i-4][3],
      drill:"Try "+(a.side==="Both"?"both gloves":"the glove on your "+a.side.toLowerCase()+" hand")+". Check that the palm stays flat with a "+a.fit.toLowerCase()+" fit."};
   }).sort((x,y)=>y.score-x.score);
   reason=`Glove hand · ${a.side}. You prioritized ${a.material.toLowerCase()} in ${a.weather.toLowerCase()} conditions.`;

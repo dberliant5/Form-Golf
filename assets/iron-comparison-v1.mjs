@@ -1,9 +1,14 @@
+import {additions} from "./release-catalog.mjs";
 import {IRON_2026_MATRIX_V1 as data} from "../tests/iron-2026-matrix-v1.mjs";
 
 export const brand = x => x.model.split(" ")[0].replace(/^Ping$/, "PING");
 export const brands = [...new Set(data.map(brand))].sort();
 export function catalog(history) {
   const clubs = structuredClone(history);
+  for(const [maker,name] of additions.irons){
+   const list=clubs[maker]??=[];
+   if(!list.includes(name))list.push(name);
+  }
   for (const x of data) {
     const list = clubs[brand(x)] ??= [];
     const name = x.model.slice(brand(x).length + 1);

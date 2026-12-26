@@ -1,3 +1,4 @@
+import {additions} from "./release-catalog.mjs";
 // Stroke and feel groupings are fitting hypotheses. Product pages identify the exact heads.
 const ping="https://ping.com/en-us/golf-clubs/putters/";
 const od="https://odyssey.callawaygolf.com/putters/putters-2026-ai-dual-";
@@ -5,7 +6,7 @@ const tm="https://www.taylormadegolf.com/";
 const blade="Blade",mid="Mid-mallet",large="Large mallet",straight="Mostly straight",slight="Slight arc",strong="Strong arc";
 const line="Long alignment line",dot="Small sightline / dot",contrast="High contrast";
 const cleveland=n=>"https://us.dunlopsports.com/cleveland-golf/clubs/putters/hb-soft-2/hb-soft-2-putter-model-"+n.toLowerCase()+"/MHBSOFT2-"+n+".html";
-const catalog=[
+const catalog=[...additions.putter,
  ["Cleveland HB SOFT 2 #1",blade,slight,dot,"Medium","A 355 g blade with a plumber’s neck and one line gives a simple reference for a slight arc.","Check whether the single mark gives you enough direction from six feet.",cleveland("1")],
  ["Cleveland HB SOFT 2 #8C",blade,straight,"Three lines","Medium","The center shaft and face-balanced blade let you test a straight stroke with three alignment lines.","Check whether the shaft blocks your view of the middle line at address.",cleveland("8C"),"RH"],
  ["Cleveland HB SOFT 2 #8S",blade,slight,dot,"Medium","The enlarged blade pairs a slant neck with a single line and moderate toe hang.","Compare the wider blade with a compact one to see which is easier to aim.",cleveland("8S"),"RH"],

@@ -1,6 +1,7 @@
+import {additions} from "./release-catalog.mjs";
 // Manufacturer listings checked 2026-12-21. Scores below are test priorities,
 // not measured comfort or performance. Blank rain flags mean unverified.
-export const bags=[
+export const bags=[...additions.bags,
  ["PING Hoofer Lite","Carry",4,5,9,false,"Stacked pockets keep gear within reach on a walk.","Check that larger grips slide past one another.","https://ping.com/en-us/shop/bags/carry-bags/hoofer-lite"],
  ["PING Pioneer","Cart",15,8,16,false,"A dedicated putter well and 16 pockets suit a full load.","The extra weight matters when lifting it into a trunk.","https://ping.com/en-us/shop/bags/cart-bags/pioneer"],
  ["Titleist Players 4","Carry",4,3.7,6,false,"The 2023 version pairs a double strap with a light frame.","Check space for extra layers in the six pockets.","https://mediacenter.titleist.com/en-US/224838-titleist-introduces-new-players-4-stadry-players-4-and-players-5-stand-bags/"],
@@ -10,7 +11,7 @@ export const bags=[
  ["Titleist Players S4 StaDry","Carry",4,5,8,true,"Waterproof construction and double straps suit walking in rain.","Compare its loaded weight against a lighter stand bag.","https://www.titleist.com/product/players-s4-stadry/TB26SX2-002.html"],
  ["Sun Mountain H2NO C-130","Cart",14,6,9,true,"A waterproof cart bag with a strap channel and full-length dividers.","Check whether the nine pockets fit your rain gear without crowding.","https://www.sunmountain.com/products/h2no-c-130-cart-bag"]
 ];
-export const shoes=[
+export const shoes=[...additions.apparel,
  ["FootJoy Pro/SL","Spikeless","Waterproof","Width options","Compare standard and wide versions with your usual socks.","Check grip on a damp sidehill lie.","https://www.footjoy.com/product/men/shoes-men/shoes-men-spikeless/prosl/017PSL.html"],
  ["FootJoy HyperFlex","Cleats","Waterproof","Padded ankle","Ankle padding and replaceable cleats make this a useful heel-hold test.","Check collar pressure and comfort on paved paths.","https://www.footjoy.com/product/012HFX.html"],
  ["adidas Codechaos 25","Spikeless","Waterproof","Athletic","Compare a spikeless athletic design on grass and pavement.","Check lateral grip during a full turn.","https://www.adidas.com/us/codechaos-25-spikeless-golf-shoes/IF3270.html"],
@@ -27,7 +28,7 @@ export function bagGuide(a){
  const test=mixed?"Carry the same clubs for five minutes, then strap the bag to a cart and reach every pocket.":carry?"Walk five minutes with your full set. Compare balance and shoulder pressure.":"Strap each bag to your usual cart. Pull your longest and shortest clubs and check pocket access.";
  const models=bags.map(([model,use,slots,lbs,pockets,dry,detail,risk,url])=>{
   const route=mixed?(use==="Hybrid"?6:use==="Carry"?3:2):use===(carry?"Carry":"Cart")?10:use==="Hybrid"?6:0;
-  const div=({"4–5 way":slots===4,"6–8 way":slots===8,"14 way":slots===14})[a.divider];
+  const div=({"4–5 way":slots===4||slots===5,"6–8 way":slots===8,"14 way":slots===14})[a.divider];
   const weight=({"Critical":1,"Important":.6,"Somewhat important":.2})[a.weight]||0;
   const space=({"A lot":Math.min(4,(pockets-6)*.8),"Maximum organization":(pockets-6)*.5,"Moderate":pockets>=8?1:0,"Minimal":pockets<=6?1:0})[a.storage];
   const rain=wet&&dry?5:0;

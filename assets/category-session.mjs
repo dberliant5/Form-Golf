@@ -1,4 +1,5 @@
-import {ballNames} from "./ball-fit.mjs";
+import {additions} from "./release-catalog.mjs";
+import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
 import {firstTest} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
@@ -23,9 +24,9 @@ export function mountCategory(host,id,saved){
  const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
  const list=questions(id,fitSchemas);
  const names={
-   putter:putterNames,ball:ballNames,
+   putter:putterNames,ball:[...ballNames,...testBallNames],
    bags:bags.map(row=>row[0]),
-   gloves:["FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
+   gloves:[...additions.gloves.map(row=>row[0]),"FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
    apparel:[...shoes.map(row=>row[0]),"adidas TOUR360"],
    fairway:longClubNames,
    wedges:[...wedgeNames,"TaylorMade MG5","Titleist Vokey SM11","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
@@ -112,7 +113,8 @@ export function mountCategory(host,id,saved){
   const hiddenTie=id==="wedges"&&!own&&reference&&eligibleBrands(answers,pool).includes(maker)&&reference.score===lead.score;
   const signals=id==="putter"?Object.keys(lead.factors).filter(k=>lead.factors[k].weight!=null):[];
   const openFit=id==="putter"&&!signals.length;
-  const ballControl=id==="ball"&&known&&!own?
+  const groups=id==="ball"?spinTests(answers,eligibleBrands(answers,pool)):[];
+  const ballControl=id==="ball"&&testBallNames.includes(answers.baseline)?"This edition is a separate pitch-test reference. Its full-game fit is unknown. Compare it on your own shots.":id==="ball"&&known&&!own?
     !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
     reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
     "Your current ball is outside your filters. Test it against the leading option before switching.":"";
@@ -197,9 +199,10 @@ export function mountCategory(host,id,saved){
     <section class="reportBlock"><div data-explorer></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div></section>
     </div>`};
-  return {models,reference,task,lead:savedTitle,html:`<div id="ironReviewPanel">
-    <div class="ironHero"><div class="eyebrow">${title} · ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
+  return {models,reference,task,groups,lead:savedTitle,html:`<div id="ironReviewPanel">
+    <div class="ironHero"><div class="eyebrow">${title} ${id==="ball"?"· 2025 full-game test ":""}· ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
+    ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div></section>
@@ -277,6 +280,7 @@ export function mountCategory(host,id,saved){
      host.dataset.clubTest=id;
      root.querySelector(".currentIron").after(host);
      const names=output.models.map(m=>m.model);
+     if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):answers.baseline;
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
      mountTest(host,id,reference,names,goal);

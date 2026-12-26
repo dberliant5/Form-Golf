@@ -70,14 +70,14 @@ assert.equal(longOptions.filter(x=>x.startsWith("Callaway Elyte X")).length,2);
 const sampleLong={handedness:'Right-handed',role:'Below my driver',lie:'Tee',look:'Fairway wood',flight:'Too low',gap:'Not sure',miss:'Left',brandMode:modes[0][0]};
 const rankLong=overrides=>guide('fairway',{...sampleLong,...overrides}).models;
 const right=rankLong({});
-assert.equal(right.length,8);
+assert.equal(right.length,9);
 assert.deepEqual(right.map(x=>x.score),rankLong({handedness:'Left-handed',miss:'Right'}).map(x=>x.score));
 assert.ok(right[0].score>right.find(x=>x.model==='Callaway Elyte X Fairway').score);
 assert.ok(rankLong({flight:'Too high'})[0].factors.Flight.value!=='Higher launch test');
 assert.equal(rankLong({role:'Replace a long iron',lie:'Rough',look:'Hybrid'})[0].profile,'Hybrid');
 for(const brand of ['PING','TaylorMade','Titleist','Callaway']){
  const only=rankLong({brandMode:modes[3][0],brands:[brand]});
- assert.equal(only.length,2);
+ assert.equal(only.length,brand==="TaylorMade"?3:2);
  assert.ok(only.every(x=>x.model.startsWith(brand+" ")));
  assert.ok(rankLong({brandMode:modes[2][0],brands:[brand]}).every(x=>!x.model.startsWith(brand+" ")));
 }
@@ -231,6 +231,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(id==="ball"){
    const finder=table.locator('input[type=search]');
    assert.match(await root.innerText(),/62 models in 2025/);
+   const recent=root.locator('[data-spin-test]');
+   assert.match(await recent.innerText(),/35-yard pitch/);
+   assert.match(await recent.innerText(),/2026 test/i);
+   const options=await root.locator('[data-club-test] #reference option').allTextContents();
+   assert.ok(options.includes("TaylorMade TP5x (2026 test)"));
+   if(excluded)assert.ok(!options.some(x=>x.startsWith(excluded+" ")&&x.endsWith("(2026 test)")&&x!==baseline));
    await finder.fill('v3 kirkland');
    assert.equal(await rows.count(),1);
    assert.match(await rows.first().innerText(),/Kirkland Signature V3.0/);
