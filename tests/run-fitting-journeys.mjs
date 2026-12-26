@@ -184,6 +184,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       assert.equal(await root.locator('select').count(),1);
       await menu.selectOption({label:mobile?'Odyssey Ai-DUAL #1':'PING Fetch (2024)'});
      }
+     else if(id==="ball")await menu.selectOption({label:mobile?"Vice Pro Junior":"TaylorMade Tour Response Stripe (2026)"});
      else await menu.selectOption({index:mobile?1:3});
      baseline=await menu.locator('option:checked').innerText();
      if(id!=='putter'&&!mobile){
@@ -231,6 +232,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(id==="ball"){
    const finder=table.locator('input[type=search]');
    assert.match(await root.innerText(),/62 models in 2025/);
+   assert.match(await root.innerText(),/comparable full-game data/);
+   assert.equal(new URL(await root.locator('[data-model-identity]').getAttribute("href")).hostname,mobile?"www.vicegolf.com":"www.taylormadegolf.com");
+   assert.ok(!(await table.innerText()).includes(baseline));
    const recent=root.locator('[data-spin-test]');
    assert.match(await recent.innerText(),/35-yard pitch/);
    assert.match(await recent.innerText(),/2026 test/i);

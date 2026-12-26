@@ -2,7 +2,7 @@
 
 Run `node tools/review-releases.mjs > current.json` on demand from the repository root. On later reviews run `node tools/review-releases.mjs previous.json > current.json`. Keep the last snapshot outside the deployed site. The initial run lists all links. Later reports flag new URLs and changed link labels. Inspect errors even when other sources succeed. A failed listing keeps its last known links.
 
-The starter list covers one manufacturer page for each fitting. Add more official category URLs to sources and adapt the product path filter as needed. Dynamic pages, unlinked products and changes that reuse the same URL and title require manual review. Check original manufacturer announcements and independent test reports too. The scanner never changes rankings or writes to GitHub.
+The list covers 28 pages across 10 official hosts with at least two manufacturers per fitting. The checker reads the first page of each listing. It strips prices and query strings, so verify variants on the product page. Discovery never changes the scored field. Use ballReferences only for confirmed model names with a matching manufacturer link. These appear as current equipment with an explicit data limitation. Add more official category URLs to sources and adapt the product path filter as needed. Dynamic pages, unlinked products and changes that reuse the same URL and title require manual review. Check original manufacturer announcements and independent test reports too. The scanner never changes rankings or writes to GitHub.
 
 ## Publishing a reviewed update
 

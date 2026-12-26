@@ -61,3 +61,22 @@ export function validateReleases(data){
   }
  }
 }
+
+// Identity and variant only. These links never supply measured performance.
+export const ballReferences=Object.freeze({
+  "Bridgestone Tour B X Tiger Woods Edition": "https://www.bridgestonegolf.com/en-us/balls/tour-series/tour-bx-tw-edition",
+  "Bridgestone Tour B X MindSet": "https://www.bridgestonegolf.com/en-us/balls/tour-b-mindset/tour-b-x-mindset",
+  "Bridgestone Tour B XS MindSet": "https://www.bridgestonegolf.com/en-us/balls/tour-b-mindset/tour-b-xs-mindset",
+  "Bridgestone Tour B RX MindSet": "https://www.bridgestonegolf.com/en-us/balls/tour-b-mindset/tour-b-rx-mindset",
+  "Bridgestone Tour B RXS MindSet": "https://www.bridgestonegolf.com/en-us/balls/tour-b-mindset/tour-b-rxs-mindset",
+  "Vice Pro Junior": "https://www.vicegolf.com/golf-balls/vice-pro-junior",
+  "Vice Tour Junior": "https://www.vicegolf.com/golf-balls/vice-tour-junior",
+  "Bridgestone e6 Treadline": "https://www.bridgestonegolf.com/en-us/balls/e-series0/e6-treadline",
+  "Bridgestone Distance Force": "https://www.bridgestonegolf.com/en-us/balls/specialty-golf-balls/distance-force",
+  "Bridgestone Electron": "https://www.bridgestonegolf.com/en-us/balls/specialty-golf-balls/electron",
+  "Bridgestone Boom It Jr": "https://www.bridgestonegolf.com/en-us/balls/specialty-golf-balls/boom-it-jr",
+  "Callaway REVA": "https://www.callawaygolf.com/golf-balls/reva",
+  "Callaway Supersoft MAX": "https://www.callawaygolf.com/golf-balls/supersoft/spr5611826.html",
+  "TaylorMade Tour Response (2026)": "https://www.taylormadegolf.com/clubhouse/1401671-taylormade-introduces-2026-tour-response-and-tour-response-stripe-golf-balls-featuring-revolutionary-microcoating-technology.html",
+  "TaylorMade Tour Response Stripe (2026)": "https://www.taylormadegolf.com/clubhouse/1401671-taylormade-introduces-2026-tour-response-and-tour-response-stripe-golf-balls-featuring-revolutionary-microcoating-technology.html"
+});

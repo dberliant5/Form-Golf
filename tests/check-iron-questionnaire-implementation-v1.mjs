@@ -338,15 +338,38 @@ console.log("PASS release validation, cohort separation and coverage");
 
 {
  const {review,sources}=await import("../tools/review-releases.mjs");
+ const {ballReferences}=await import("../assets/release-catalog.mjs");
+ for(const [name,link] of Object.entries(ballReferences)){
+  assert.ok(!ballNames.includes(name)&&!testBallNames.includes(name));
+  const url=new URL(link);
+  assert.equal(url.protocol,"https:");
+  assert.equal(url.hostname,"www."+name.split(" ")[0].toLowerCase()+"golf.com");
+ }
  assert.deepEqual(Object.keys(sources).sort(),Object.keys(additions).sort());
- const fixture=async url=>({ok:true,url,text:async()=>'<a href="/product/item">Model</a>'});
- const initialScan=await review({},fixture);
- assert.equal(initialScan.review.length,9);
- assert.equal((await review(initialScan,fixture)).review.length,0);
- const changed=await review(initialScan,async url=>({ok:true,url,text:async()=>'<a href="/product/item">Updated</a><a href="/product/new">New</a><a href="https://example.com/product/test">External</a>'}));
- assert.equal(changed.review.length,18);
- const badScan=await review(initialScan,async()=>({ok:false,status:503}));
- assert.equal(badScan.errors.length,9);
- assert.deepEqual(badScan.listings,initialScan.listings);
- console.log("PASS release discovery and failure recovery");
+ for(const urls of Object.values(sources))assert.ok(new Set(urls.map(x=>new URL(x).hostname)).size>=2);
+ const total=Object.values(sources).flat().length;
+ const fixture=(price,label)=>async url=>{
+  const {hostname,pathname}=new URL(url);
+  const path=({
+   "ping.com":pathname+"/item",
+   "www.cobragolf.com":"/products/driver",
+   "www.pumagolf.com":"/products/shoe",
+   "www.vicegolf.com":"/golf-balls/vice-pro-junior",
+   "www.bridgestonegolf.com":"/en-us/balls/e-series0/e6-treadline",
+   "www.taylormadegolf.com":"/Tour-Response-Golf-Balls/DW-TE930.html",
+   "www.callawaygolf.com":"/balls/chrome-tour-balls/balls-2026.html",
+   "www.scottycameron.com":"/putters/phantom/phantom-5-5/"
+  })[hostname]||"/product/item";
+  return {ok:true,url,text:async()=>'<a href="'+path+'?color=red">'+label+' $'+price+'</a><a href="https://example.com'+path+'">External</a><a href="/help">Help</a>'};
+ };
+ const first=await review({},fixture(30,"Model"));
+ assert.equal(first.review.length,total);
+ assert.equal((await review(first,fixture(35,"Model"))).review.length,0);
+ assert.equal((await review(first,fixture(35,"Updated"))).review.length,total);
+ for(const fail of [{ok:false,status:503},{ok:true,text:async()=>""},{ok:true,url:"https://example.com/"}]){
+  const failed=await review(first,async()=>fail);
+  assert.equal(failed.errors.length,total);
+  assert.deepEqual(failed.listings,first.listings);
+ }
+ console.log("PASS discovery and failure recovery",total,"sources",Object.keys(ballReferences).length,"reference balls");
 }
