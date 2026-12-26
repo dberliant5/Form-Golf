@@ -44,7 +44,7 @@ export function contrast(id,left,right,task){
  const first=rated[0];
  const second=first&&rated.find(({x,y})=>(x.weight>y.weight)!==(first.x.weight>first.y.weight));
  const tied=Number.isFinite(left.score)&&left.score===right.score;
- const prefix=tied?(id==="irons"?"These irons tie on the ranking measurement. ":"These options tie on overall fit. "):"";
+ const prefix=left.unscored&&right.unscored?"These models are unranked. ":tied?(id==="irons"?"These irons tie on the ranking measurement. ":"These options tie on overall fit. "):"";
  const describe=({k,x,y})=>{
   const [head,high,low]=x.weight>y.weight?[left,x,y]:[right,y,x];
   if(id==="driver")return head.model+" scores higher for "+k.toLowerCase()+" in the fit model ("+high.value+" vs "+low.value+").";

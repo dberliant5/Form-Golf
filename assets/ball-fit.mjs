@@ -116,19 +116,24 @@ export function ballGuide(a){
   for(const [label,column] of [["Driver carry",offset],["Iron spin",10],["Pitch spin",12]]){
    factors[label]??={value:band(label,+code[column]),weight:null};
   }
-  const closest=gaps[0];
+  // Prefer an exact fit, then the smallest gap. Terms are already in priority order.
+  const closest=gaps.slice().sort((x,y)=>Math.abs(x.actual-x.want)-Math.abs(y.actual-y.want))[0];
   const biggest=gaps.slice().sort((x,y)=>y.cost-x.cost)[0];
   const description=x=>x.label+" falls in the "+band(x.label,x.actual).toLowerCase()+" band";
-  return {model,score,factors,url:ballSource,
-   why:!closest?"Your answers leave the measured traits open. Use this ball as a reference.":description(closest)+(closest.cost?". Compare against your preferred range (":". This matches your target (")+band(closest.label,closest.want).toLowerCase()+").",
-   risk:biggest?.cost?description(biggest)+". Your target is "+band(biggest.label,biggest.want).toLowerCase()+". Check that difference on the course.":"Similar test bands can hide small differences. Compare typical misses before changing balls.",
+  return {model,score,factors,url:ballSource,unscored:!terms.length,
+   why:!closest?"Your answers leave the measured traits open. Use this ball as a reference.":
+    !closest.cost?description(closest)+", matching your target.":
+    closest===biggest?"None of the measured traits match your targets exactly. Use this ball as a comparison.":
+    description(closest)+". Even this closest match differs from your "+band(closest.label,closest.want).toLowerCase()+" target.",
+   risk:biggest?.cost?description(biggest)+". Your target is "+band(biggest.label,biggest.want).toLowerCase()+". Check that difference on the course.":
+    !closest?"There’s no measured reason to favor this ball over the others.":"Similar test bands can hide small differences. Compare typical misses before changing balls.",
    drill:task[1]};
  }).sort((x,y)=>y.score-x.score||x.model.localeCompare(y.model));
  const note={"Driver dispersion":"The test has no comparable shot widths. Check dispersion yourself.",
  "Iron consistency":"Averages don’t show carry variation. Check the spread of your own shots.",
  "Value":"Enter pack prices in Compare two models when two or more balls are available. Prices stay separate from fit.",
  "Feel":feel?"":"You left firmness open. Compare feel without seeing the logos."}[goal];
- const reason=[ "You put "+goal.toLowerCase()+" first.",note,
+ const reason=[ goal?"You put "+goal.toLowerCase()+" first.":"",note,
   terms.length?"The order uses "+terms.map(x=>x.label.toLowerCase()).join(", ")+".":"No measured preference separates these balls. They appear alphabetically.",
   guess?"Your spin estimate has half the weight of an rpm range.":"",
   feel?"Compression is a rough guide to feel. Verify it with your putter.":"",

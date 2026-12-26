@@ -373,3 +373,17 @@ console.log("PASS release validation, cohort separation and coverage");
  }
  console.log("PASS discovery and failure recovery",total,"sources",Object.keys(ballReferences).length,"reference balls");
 }
+
+{
+ const {ballGuide}=await import("../assets/ball-fit.mjs");
+ const open=ballGuide({priority:"Value"}).models;
+ assert.ok(open.every(x=>x.unscored&&x.score===0));
+ const distance=ballGuide({priority:"Driver distance"}).models;
+ assert.ok(distance.every(x=>!x.unscored));
+ const mix=ballGuide({priority:"Driver distance",feel:"Soft"}).models;
+ const exact=mix.find(x=>x.factors.Feel.weight===0&&x.factors["Driver carry"].weight<0);
+ assert.ok(exact);
+ assert.match(exact.why,/Feel falls/);
+ assert.match(exact.risk,/Driver carry falls/);
+ console.log("PASS ball explanations distinguish strengths, gaps and open comparisons");
+}

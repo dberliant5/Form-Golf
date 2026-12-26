@@ -116,7 +116,7 @@ export function mountCategory(host,id,saved){
   const openFit=id==="putter"&&!signals.length;
   const groups=id==="ball"?spinTests(answers,eligibleBrands(answers,pool)):[];
   const identitySource=id==="ball"&&Object.hasOwn(ballReferences,answers.baseline)?ballReferences[answers.baseline]:null;
-  const ballControl=identitySource?"We verified your model, but we don’t have comparable full-game data for this version. Use it as your control.":id==="ball"&&testBallNames.includes(answers.baseline)?"This edition is a separate pitch-test reference. Its full-game fit is unknown. Compare it on your own shots.":id==="ball"&&known&&!own?
+  const ballControl=id==="ball"&&lead.unscored&&reference?"Your answers leave the measured traits open. Keep your current ball as the control until another one performs better in your test.":identitySource?"We verified your model, but we don’t have comparable full-game data for this version. Use it as your control.":id==="ball"&&testBallNames.includes(answers.baseline)?"This edition is a separate pitch-test reference. Its full-game fit is unknown. Compare it on your own shots.":id==="ball"&&known&&!own?
     !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
     reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
     "Your current ball is outside your filters. Test it against the leading option before switching.":"";
@@ -128,7 +128,7 @@ export function mountCategory(host,id,saved){
   const wedgeNote=id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
   const field=eligibleBrands(answers,pool);
   const tiedModels=[lead,...tied].map(m=>m.model);
-  const limit=id==="ball"&&models.length===1?"Only one tested ball matches your filters. Widen your brand selection to compare.":models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
+  const limit=lead.unscored&&models.length>1?"Compare two models on the same shots before deciding.":id==="ball"&&models.length===1?"Only one tested ball matches your filters. Widen your brand selection to compare.":models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
   const caveat=({
     putter:answers.evidence==="Gate or measured data"?"You checked the start line. Verify the suggested neck at your playing length.":"A measured start line would make this comparison more reliable.",
     ball:answers.priority==="Feel"&&answers.feel==="No preference"?"You ranked feel first but left it open. Choose a firmness to include feel in the ranking.":"Test the same edition if possible. A shared name can span several generations.",
@@ -138,8 +138,8 @@ export function mountCategory(host,id,saved){
     gloves:"Confirm fit and grip with the hand you selected.",
     apparel:"These are men’s shoe references. Sole type is a starting point. Fit and comfort need an in-person check."
   })[id];
-  const savedTitle=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
-  const titleLine=tied.length?tiedModels.length>2?tiedModels.length+" options to compare":tiedModels.join(" and "):lead.model;
+  const savedTitle=lead.unscored?"Open ball comparison":tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
+  const titleLine=lead.unscored?"Compare without a ranking":tied.length?tiedModels.length>2?tiedModels.length+" options to compare":tiedModels.join(" and "):lead.model;
   function tieBreak(){
     switch(id){
      case "bags":return "Pack the same clubs and layers in both bags. Compare how easily your grips slide past one another and whether you can reach your gear.";
@@ -150,7 +150,7 @@ export function mountCategory(host,id,saved){
      case "wedges":return "Test the same loft from your usual lie. Compare your typical miss and how the sole moves through the turf.";
     }
   }
-  const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
+  const leadText=lead.unscored?"Your answers don’t separate these balls on measured performance. Browse alphabetically or edit your answers to choose a flight, spin or feel preference.":tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
   const longRead=id==="fairway"?(()=>{
     const group=[lead,...tied];
     const same=group.every(m=>m.profile===lead.profile);

@@ -235,6 +235,14 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   const table=root.locator('[data-explorer]');
   const rows=table.locator('[data-row]');
   await rows.first().waitFor();
+  if(await table.locator('[data-find-owned]').isVisible()){
+   await table.locator('[data-find-owned]').click();
+   assert.equal(await rows.count(),1);
+   assert.ok((await rows.first().innerText()).includes(baseline));
+   assert.equal(await rows.first().getAttribute('aria-expanded'),'true');
+   await table.locator('[data-reset-list]').click();
+   assert.ok(await rows.count()>1);
+  }
   if(id==="ball"){
    const finder=table.locator('input[type=search]');
    assert.match(await root.innerText(),/62 models in 2025/);
@@ -251,6 +259,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await rows.count(),1);
    assert.match(await rows.first().innerText(),/Kirkland Signature V3.0/);
    assert.match(await table.locator('.fitStory:visible a[data-source]').first().getAttribute('href'),/robot-test-results-data-2025/);
+   await table.locator('[data-reset-list]').click();
+   assert.equal(await finder.inputValue(),"");
+   await finder.fill('unlistedzz');
+   assert.equal(await rows.count(),0);
+   await table.locator('[data-reset-list]').click();
+   assert.ok(await rows.count()>1);
    await finder.fill('vice pro');
    assert.equal(await rows.count(),3);
    await finder.fill('');
