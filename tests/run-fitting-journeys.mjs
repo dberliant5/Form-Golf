@@ -1,0 +1,561 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const controller=readFileSync(new URL('../assets/driver-results-controller-v96.js',import.meta.url),'utf8');
+const decide=runInNewContext('('+controller.slice(controller.indexOf('function recommendation('),controller.indexOf('function currentContext(')).trim()+')',{r1:x=>Math.round(x*10)/10});
+const best={s:{overall:80}};
+assert.match(decide(best,{score:84,exact:true}).text,/leads .*4\.0 fit points/);
+assert.match(decide(best,{score:80,exact:true}).text,/tie on modeled fit/);
+assert.match(decide(best,{score:83,exact:false}).text,/estimate/);
+assert.match(decide(best,{score:null}).text,/enough product evidence/);
+import {contrast,firstTest} from '../assets/fit-decisions.mjs';
+assert.equal(firstTest("driver",{priority:"distance"})[0],1);
+assert.equal(firstTest("ball",{priority:"Feel"})[0],2);
+assert.equal(firstTest("wedges",{shots:"Bunkers"})[0],1);
+const sampleHead=(model,value,weight)=>({model,score:10,factors:{Spread:{value,weight}}});
+const narrow=sampleHead("Narrow","4 yd",0),wide=sampleHead("Wide","6 yd",-1);
+assert.match(contrast("irons",wide,narrow,[]),/tie.*Spread favors Narrow/);
+assert.doesNotMatch(contrast("irons",wide,{model:"Missing"},[]),/favors|undefined/);
+assert.doesNotMatch(contrast("wedges",narrow,sampleHead("Unknown","Unknown",null),[]),/closer/);
+async function checkPair(root){
+ const panel=root.locator('[data-pair-compare]');
+ const toggle=panel.locator('summary').first();
+ await toggle.click();
+ const a=panel.locator('select').first(),b=panel.locator('select').last();
+ assert.notEqual(await a.inputValue(),await b.inputValue());
+ assert.ok(await panel.locator('tbody tr').count());
+ const decision=panel.locator('[data-decision]');
+ const checkNote=async()=>{
+   assert.ok(await decision.isVisible());
+   assert.equal(await decision.locator('b').textContent(),(await a.inputValue())+' vs '+(await b.inputValue()));
+   assert.doesNotMatch(await decision.innerText(),/undefined|NaN|\[object Object\]/);
+ };
+ await checkNote();
+ await a.selectOption({index:1});
+ await checkNote();
+ assert.notEqual(await a.inputValue(),await b.inputValue());
+ assert.equal(await panel.locator('thead th').nth(1).textContent(),await a.inputValue());
+ const price=panel.locator('[data-prices]');
+ if(await price.count()){
+   const current=await a.inputValue();
+   await price.locator('summary').click();
+   const inputs=price.locator('input');
+   await inputs.nth(0).fill('42');
+   await inputs.nth(2).fill('72');
+   await inputs.nth(3).fill('24');
+   assert.equal(await price.locator('[role=status]').textContent(),(await b.inputValue())+' costs $6.00 less per dozen at these prices.');
+   await inputs.nth(3).fill('0');
+   assert.equal(await price.locator('[role=status]').textContent(),'');
+   await inputs.nth(3).fill('24');
+   await a.selectOption(await b.inputValue());
+   assert.equal(await inputs.first().inputValue(),'72');
+   assert.equal(await inputs.nth(1).inputValue(),'24');
+   await a.selectOption({index:2});
+   assert.equal(await inputs.first().inputValue(),'');
+   await a.selectOption(current);
+   assert.equal(await inputs.first().inputValue(),'42');
+   await checkNote();
+ }
+ await panel.locator('input[type=checkbox]').check();
+ assert.equal(await panel.locator('tbody tr:not(.different)').count(),0);
+ assert.ok(await panel.evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.defaultView.innerWidth+2),'pair table overflow');
+ await toggle.click();
+}
+import {guide,longClubNames} from '../assets/fit-guides.mjs';
+import {modes} from '../assets/wedge-fit.mjs';
+import {equipmentList} from '../assets/current-equipment.mjs';
+const longOptions=equipmentList("fairway",{fairway:{Callaway:["Elyte X"]},hybrid:{Callaway:["Elyte X"]}},longClubNames);
+assert.equal(longOptions.filter(x=>x.startsWith("Callaway Elyte X")).length,2);
+const sampleLong={handedness:'Right-handed',role:'Below my driver',lie:'Tee',look:'Fairway wood',flight:'Too low',gap:'Not sure',miss:'Left',brandMode:modes[0][0]};
+const rankLong=overrides=>guide('fairway',{...sampleLong,...overrides}).models;
+const right=rankLong({});
+assert.equal(right.length,11);
+assert.deepEqual(right.map(x=>x.score),rankLong({handedness:'Left-handed',miss:'Right'}).map(x=>x.score));
+assert.ok(right[0].score>right.find(x=>x.model==='Callaway Elyte X Fairway').score);
+assert.ok(rankLong({flight:'Too high'})[0].factors.Flight.value!=='Higher launch test');
+assert.equal(rankLong({role:'Replace a long iron',lie:'Rough',look:'Hybrid'})[0].profile,'Hybrid');
+for(const brand of ['PING','TaylorMade','Titleist','Callaway']){
+ const only=rankLong({brandMode:modes[3][0],brands:[brand]});
+ assert.equal(only.length,brand==="TaylorMade"?3:brand==="Titleist"?4:2);
+ assert.ok(only.every(x=>x.model.startsWith(brand+" ")));
+ assert.ok(rankLong({brandMode:modes[2][0],brands:[brand]}).every(x=>!x.model.startsWith(brand+" ")));
+}
+const browser=await chromium.launch();
+const failures=[];
+for(const mobile of [true,false])for(const id of ['irons','putter','wedges','ball','fairway','bags','apparel','gloves']){
+ const page=await browser.newPage({viewport:mobile?{width:375,height:812}:{width:1280,height:850},hasTouch:mobile});
+ page.setDefaultTimeout(6000);
+ const root=page.locator('#ironRoot:visible');
+ const click=async (...names)=>{for(const name of names)await root.getByRole('button',{name,exact:typeof name==='string'}).click()};
+ const next='Continue →';
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto('http://127.0.0.1:8080/static-test-v995.html',{waitUntil:'networkidle'});
+  if(id==='irons'){
+   const home=page.locator('#page-home');
+   assert.equal(await home.locator('.homeFitHeader').count(),9);
+   assert.doesNotMatch(await home.innerText(),/prototype|roadmap|coming soon|purchase routing/i);
+   if(mobile){
+    const menu=page.locator('.formMenuBtn');
+    await menu.click();
+    assert.equal(await menu.getAttribute('aria-expanded'),'true');
+    assert.ok(await page.locator('#mainNav').isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    assert.ok(await menu.evaluate(el=>document.activeElement===el));
+   }
+   await home.locator('#chooseHomeFit').click();
+   assert.ok(await page.locator('#homeChoices').evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().top>=68));
+  }
+  const tile=page.locator('[data-home-fit="'+id+'"]');
+  await tile.locator('.homeFitHeader').click();
+  assert.equal(await tile.locator('.homeFitHeader').getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('.homeFitHeader[aria-expanded=true]').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'homepage overflow');
+  await tile.locator('.formPrimaryBtn').click();
+  await root.locator('h1').waitFor();
+  async function exerciseFeedback(){
+   const keep=root.locator('[data-feedback="keep"]'),change=root.locator('[data-feedback="change"]');
+   await keep.first().click();
+   assert.ok(await change.first().isDisabled());
+   await keep.first().click();
+   assert.ok(await change.first().isEnabled());
+   await change.nth(1).click();
+   assert.ok(await keep.nth(1).isDisabled());
+   await keep.first().click();
+   assert.equal(await keep.first().getAttribute("aria-pressed"),"true");
+  }
+  async function findModel(query,name){
+   const finder=root.locator('.modelFinder');
+   await finder.locator('summary').click();
+   const search=finder.locator('input');
+   await search.fill('no-match-zz999');
+   assert.equal(await finder.locator('button').count(),0);
+   await search.fill(query);
+   await finder.getByRole('button',{name,exact:true}).click();
+   assert.ok(await search.isHidden());
+  }
+  let excluded,baseline;
+  if(id==='irons'){
+   await click(mobile?'Left-handed':'Right-handed',next,/^All brands/,next,'Starts mostly straight',next,'Fade',next,'Misses left','Toe',/Confirmed with spray/,'Usually the same area',next,/Yes — I know/);
+   await root.locator('#ironCarry').fill('150');
+   await root.locator('#high').fill('145');
+   assert.ok(await root.locator('#ironReview').isDisabled());
+   await root.locator('#high').fill('161');
+   await click(next,'Mishit forgiveness','Distance',next,'About right','Pretty consistent','Medium',next);
+   await findModel('790 2023','TaylorMade P790 (2023)');
+   assert.equal(await root.locator('#currentBrand').inputValue(),'TaylorMade');
+   assert.equal(await root.locator('#ironCurrentIrons').inputValue(),'P790 (2023)');
+   await root.locator('#currentBrand').selectOption({label:'Not sure'});
+   await exerciseFeedback();
+   await root.locator('#currentBrand').selectOption({label:'No current set'});
+   assert.equal(await root.locator('[data-feedback][aria-pressed=true]').count(),0);
+   assert.ok(await root.locator('#makeup').isHidden());
+   await click(next);
+  }else{
+   for(let i=0;i<12;i++){
+    if(await root.locator('[data-edit]').count())break;
+    if(await root.locator('#baseline').count()){
+     const menu=root.locator('#baseline');
+     if(id==='fairway'){
+      await findModel('elyte x hy','Callaway Elyte X Hybrid');
+      assert.equal(await menu.inputValue(),'Callaway Elyte X Hybrid');
+     }
+     if(id==='putter'){
+      await findModel('fastback 15','Scotty Cameron Super Select Fastback 1.5');
+      assert.match(await root.innerText(),/Current shape · Mid-mallet/);
+     }
+     if(id==='putter'){
+      const shape=root.locator('[data-putt="shape"]');
+      await menu.selectOption({label:'Other / not sure'});
+      await root.locator('[data-putt="shape"][value="Large mallet"]').click();
+      await menu.selectOption({label:'L.A.B. Golf LINK.1'});
+      assert.equal(await shape.count(),0);
+      assert.match(await root.innerText(),/Current shape · Blade/);
+      await menu.selectOption({label:'Odyssey White Hot OG'});
+      assert.equal(await shape.count(),0);
+      await menu.selectOption({label:'PING PLD Milled'});
+      assert.equal(await shape.count(),0);
+      assert.doesNotMatch(await root.innerText(),/Current shape ·/);
+      await menu.selectOption({label:'PING PLD Milled DS72'});
+      assert.match(await root.innerText(),/Current shape · Mid-mallet/);
+      assert.equal(await root.locator('select').count(),1);
+      await menu.selectOption({label:mobile?'Odyssey Ai-DUAL #1':'PING Fetch (2024)'});
+     }
+     else await menu.selectOption({index:mobile?1:3});
+     baseline=await menu.locator('option:checked').innerText();
+     if(id!=='putter'&&!mobile){
+      await exerciseFeedback();
+     }else if(id==='putter'){
+       assert.equal(await root.locator('[data-putt="shape"],[data-feedback="change"]').count(),0);
+       assert.match(await root.innerText(),mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
+       await root.locator('[data-putt="impact"][value="Too firm"]').click();
+     }else assert.ok(await root.locator('#feedback').isHidden());
+    }else if(id==='putter'&&await root.locator('[data-putt="keep"]').count()){
+     const strength=root.locator('[data-putt="keep"][value="Short putts"]');
+     const pace=root.locator('[data-putt="keep"][value="Pace on long putts"]');
+     const concerns=root.locator('[data-index]');
+     await strength.click();
+     await concerns.filter({hasText:'Short putts'}).click();
+     assert.ok(await strength.isDisabled());
+     assert.equal(await strength.getAttribute('aria-pressed'),'false');
+     await concerns.nth(mobile?1:0).click();
+     assert.ok(await strength.isEnabled());
+     if(mobile)assert.ok(await pace.isDisabled());
+     await strength.click();
+    }else if(id==='putter'&&await root.locator('[data-putt="aim"]').count()){
+     assert.ok(await root.locator('#forward').isEnabled());
+     for(const key of ['aim','head','feel'])await root.locator('[data-putt="'+key+'"]').nth(mobile?1:0).click();
+    }else if(i===1){
+     if(!mobile){await root.locator('[data-mode="0"]').click();await click(next);continue}
+     await root.locator('[data-mode="2"]').click();
+     assert.ok(await root.locator('#forward').isDisabled());
+     const brand=root.locator('[data-brand="0"]');
+     excluded=await brand.innerText();
+     await brand.click();
+    }else{
+     const choices=root.locator('[data-index]');
+     await choices.first().waitFor();
+     await choices.nth(mobile?Math.min(1,await choices.count()-1):0).click();
+    }
+    await click(next);
+   }
+  }
+  await root.locator('[data-edit]').first().click();
+  await click('Save changes','Generate My Fit →');
+  const table=root.locator('[data-explorer]');
+  const rows=table.locator('[data-row]');
+  await rows.first().waitFor();
+  if(id==="ball"){
+   const finder=table.locator('input[type=search]');
+   assert.match(await root.innerText(),/62 models in 2025/);
+   const recent=root.locator('[data-spin-test]');
+   assert.match(await recent.innerText(),/35-yard pitch/);
+   assert.match(await recent.innerText(),/2026 test/i);
+   const options=await root.locator('[data-club-test] #reference option').allTextContents();
+   assert.ok(options.includes("TaylorMade TP5x (2026 test)"));
+   if(excluded)assert.ok(!options.some(x=>x.startsWith(excluded+" ")&&x.endsWith("(2026 test)")&&x!==baseline));
+   await finder.fill('v3 kirkland');
+   assert.equal(await rows.count(),1);
+   assert.match(await rows.first().innerText(),/Kirkland Signature V3.0/);
+   assert.match(await table.locator('.fitStory:visible a[data-source]').first().getAttribute('href'),/robot-test-results-data-2025/);
+   await finder.fill('vice pro');
+   assert.equal(await rows.count(),3);
+   await finder.fill('');
+  }
+  const card=root.locator('[data-club-test]');
+  if(await rows.count()>1)await checkPair(root);
+  else assert.equal(await root.locator('[data-pair-compare]').count(),0);
+  const trial=['irons','wedges','putter','ball','fairway'].includes(id);
+  if(trial){
+   await card.locator('summary').click();
+   await card.locator('#left').fill('11');
+   await card.locator('#right').fill('8');
+   assert.ok(await card.locator('button').isDisabled());
+   await card.locator('#left').fill('7');
+   const goalPicker=card.locator('#target');
+   const initialGoal=await goalPicker.inputValue();
+   await goalPicker.selectOption({index:initialGoal===(await goalPicker.locator('option').first().textContent())?1:0});
+   assert.equal(await card.locator('#right').inputValue(),'');
+   await goalPicker.selectOption(initialGoal);
+   assert.equal(await card.locator('#left').inputValue(),'7');
+   assert.equal(await card.locator('#right').inputValue(),'8');
+   assert.match(await card.locator('small[role=status]').innerText(),/Unsaved/);
+   assert.match(await card.locator('output').innerText(),/One shot/);
+   await card.locator('button').click();
+   assert.match(await card.locator('small[role=status]').innerText(),/Saved on this browser/);
+   const target=card.locator('#target');
+   const previous=await target.inputValue();
+   await target.selectOption({index:previous===(await target.locator('option').first().textContent())?1:0});
+   assert.equal(await card.locator('#left').inputValue(),'');
+   await target.selectOption(previous);
+   assert.equal(await card.locator('#left').inputValue(),'7');
+   await card.locator('#round').selectOption('new');
+   assert.equal(await card.locator('#left').inputValue(),'');
+   assert.ok(await card.locator('button').isDisabled());
+   await card.locator('#left').fill('9');
+   await card.locator('#round').selectOption('edit');
+   assert.equal(await card.locator('#left').inputValue(),'7');
+   await card.locator('#round').selectOption('new');
+   assert.equal(await card.locator('#left').inputValue(),'9');
+   assert.equal(await card.locator('#right').inputValue(),'');
+   await card.locator('#right').fill('8');
+   await card.locator('button').click();
+   assert.match(await card.locator('#repeat').innerText(),/No consistent winner/);
+   await card.locator('#left').fill('6');
+   await card.locator('button').click();
+   assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*challenger led twice/);
+  }
+  const story=await root.innerText();
+  if(id==='fairway')assert.equal(await root.locator('.longRead dd').count(),3);
+  assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
+  if(id==='putter'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
+  if(id==='putter'){
+   const plan=root.locator('[data-putter-plan]');
+   assert.equal(await plan.locator('section').count(),2);
+   assert.match(await plan.locator('h2').last().innerText(),mobile?/Pace from 25 feet/:/Start line from six feet/);
+   assert.doesNotMatch(story,/Alternate five putts/);
+   assert.match(await plan.innerText(),/ten putts|ten straight/i);
+   assert.match(story,/softer response/);
+   assert.match(story,/Works well · Short putts/);
+   assert.match(story,/Count makes on ten putts/);
+   assert.match(story,mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
+   const compare=root.locator('[data-reference] select');
+   const options=await compare.locator('option').allTextContents();
+   assert.ok(options.length>1&&!options.includes(baseline));
+   if(excluded)assert.ok(options.every(name=>!name.startsWith(excluded)));
+   await compare.selectOption({index:1});
+   assert.equal(await root.locator('.referenceTable tbody tr').count(),4);
+   assert.ok(story.includes(mobile?'outside this shortlist':'already a top match'));
+  }
+  if(id==='putter'){
+   assert.ok(story.includes('Your FORM report.')&&story.includes('What makes the case')&&story.includes('What to watch'));
+   assert.equal(await table.locator('.fitStory:visible .putterMetric').count(),4);
+   const tabs=table.locator('[data-sort]');
+   assert.ok(await tabs.count()>1);
+   await tabs.nth(1).click();
+   assert.equal(await table.locator('select').inputValue(),await tabs.nth(1).getAttribute('data-sort'));
+   await tabs.first().click();
+  }else assert.ok(story.includes('Where it could fall short'));
+  if(id==='irons')assert.ok(!story.includes('with your current club'));
+  if(id==='putter')assert.match(story,mobile?/pull starts right/i:/push starts right/i);
+  if(await table.locator('[data-more]').isVisible())await table.locator('[data-more]').click();
+  assert.equal(await table.locator('[data-form-offer],a[rel~=sponsored]').count(),0);
+  const names=await rows.allInnerTexts();
+  if(id==='irons'){
+   const before=await table.locator('a[data-source]').evaluateAll(links=>links.map(a=>a.href));
+   assert.ok(before.length);
+   await table.evaluate(async host=>{
+    const {createExtras}=await import('/assets/result-extras.mjs');
+    // Exercise the same DOM helper on a detached result. Never navigate or load a retailer.
+    const clone=host.cloneNode(true);
+    const cell=clone.querySelector('.fitStory td'),markup=clone.innerHTML;
+    const offer={category:'irons',model:'Example',href:'https://shop.invalid/product'};
+    const config={affiliate:true,offers:[offer],origins:['https://shop.invalid']};
+    const enabled=createExtras(config);
+    enabled.attach(cell,'irons','Example Plus');
+    enabled.attach(cell,'driver','Example');
+    createExtras({...config,offers:[offer,offer]}).attach(cell,'irons','Example');
+    if(clone.innerHTML!==markup)throw Error('Offer applied to an ambiguous or unrelated model');
+    enabled.attach(cell,'irons','Example');
+    enabled.attach(cell,'irons','Example');
+    const box=cell.querySelector('[data-form-offer]');
+    if(!box||!box.firstElementChild.textContent.includes('commission')||
+       box.lastElementChild.rel!=='sponsored noopener noreferrer'||box.lastElementChild.href!==offer.href)
+      throw Error('Missing disclosure or link protection');
+    box.remove();
+    if(clone.innerHTML!==markup)throw Error('Offer changed original results or source links');
+   });
+   assert.deepEqual(await table.locator('a[data-source]').evaluateAll(links=>links.map(a=>a.href)),before);
+   assert.deepEqual(await rows.allInnerTexts(),names);
+  }
+  if(excluded)assert.ok(names.every(x=>!x.startsWith(excluded)),excluded);
+  if(names.length>1){
+   await rows.nth(1).click();
+   assert.equal(await rows.nth(1).getAttribute('aria-expanded'),'true');
+   await table.locator('select').selectOption({label:'Model name'});
+   await table.locator('input').fill('zzzzz');
+   assert.equal(await rows.count(),0);
+   await table.locator('input').fill('');
+   assert.ok(await rows.count());
+   assert.equal(await rows.first().getAttribute('aria-expanded'),'true');
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'mobile overflow');
+  const firstModel=names[0].replace(/ [−+]$/,'');
+  await click('My Fits →');
+  if(mobile){
+   await page.reload({waitUntil:'networkidle'});
+   assert.ok(await page.locator('#page-resultsHub').isVisible(),'reload should restore My Fits');
+   assert.equal(new URL(page.url()).hash,'#resultsHub');
+   if(id==='irons'){
+    await page.reload({waitUntil:'networkidle'});
+    assert.ok(await page.locator('#page-resultsHub').isVisible(),'second reload lost My Fits');
+   }
+  }
+  await page.getByRole('button',{name:'View fit',exact:true}).click();
+  await rows.first().waitFor();
+  assert.equal((await rows.first().innerText()).replace(/ [−+]$/,''),firstModel,'leader changed after restoring '+id);
+  if(trial){
+   await card.locator('summary').click();
+   assert.equal(await card.locator('#right').inputValue(),'8');
+   assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*Latest round 6 vs 8/);
+  }
+  if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
+  assert.deepEqual(errors,[]);
+  console.log('PASS journey',mobile?'mobile':'desktop',id,names.length,names[0]);
+ }catch(e){
+  console.error('FAIL journey',mobile?'mobile':'desktop',id,e.message.slice(0,430),(await root.innerText({timeout:500}).catch(()=>'' )).slice(0,190),errors);
+  failures.push(id);
+ }finally{await page.close()}
+}
+
+// Use visible controls throughout. The separate engine test shortcuts steps.
+for(const mobile of [true,false]){
+ const page=await browser.newPage({viewport:mobile?{width:375,height:812}:{width:1280,height:850},hasTouch:mobile});
+ page.setDefaultTimeout(6000);
+ const errors=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ const driver=page.locator('#driverExperience:visible');
+ const pick=async selector=>{
+  const el=page.locator(selector).first();
+  if(mobile)await el.tap();else await el.click();
+ };
+ const answer=(group,value)=>pick('#driverExperience [data-group="'+group+'"] [data-v="'+value+'"]');
+ async function forward(step){
+  await pick('#nextBtn');
+  await driver.locator('#step'+step).waitFor({state:'visible'});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow on step '+step);
+ }
+ try{
+  await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
+  await pick('[data-home-fit="driver"] .formPrimaryBtn');
+  await pick('#handedQuestion [data-driver-handed="'+(mobile?'left':'right')+'"]');
+  await pick('#handedQuestion .driverHandedContinueV136 button');
+  await pick('#brandQuestion [data-brand-mode="exclude"]');
+  const chip=driver.locator('#brandPicker .brandChip').first();
+  const excluded=(await chip.innerText()).trim();
+  await pick('#brandPicker .brandChip');
+  await pick('#brandQuestion .brandScopeConfirm');
+  await answer('start','straight');
+  await forward(3);
+  await answer('curve','fade');
+  await forward(4);
+  await answer('costly','slice');
+  const surface=driver.locator('.formStrikeSurface');
+  await surface.locator('img').evaluate(img=>img.decode());
+  assert.ok(await surface.evaluate((el,left)=>{
+   const bounds=el.getBoundingClientRect();
+   const x=side=>el.querySelector('[data-x="'+side+'"]').getBoundingClientRect().x;
+   const center=el.querySelector('[data-x="center"]').getBoundingClientRect();
+   return Math.abs(center.x+center.width/2-bounds.x-bounds.width/2)<2 &&
+    (x('heel')<x('toe'))===left && (getComputedStyle(el.querySelector('img')).transform==='none')===left;
+  },mobile),'strike face orientation');
+  await pick('.driverZones [aria-label="High toe"]');
+  await pick('[data-frequency-value="mostly"]');
+  await pick('#strikeSourceV150 [data-v="confirmed"]');
+  assert.match(await driver.locator('[data-strike-label]').innerText(),/high toe/i);
+  await forward(5);
+  await answer('lm','none');
+  await forward(6);
+  const priority=driver.locator('#step6 input[type="range"]');
+  await priority.press(mobile?'ArrowLeft':'ArrowRight');
+  const allocation=await priority.inputValue();
+  assert.notEqual(allocation,'50','first fitting must set a non-default priority');
+  await forward(7);
+  await pick('[data-transition-v150] [data-v="neutral"]');
+  await forward(8);
+  await driver.locator('#currentBrand').selectOption({index:1});
+  const model=driver.locator('#currentModel');
+  await model.selectOption({index:1});
+  const name=await model.inputValue();
+  assert.ok(name.length);
+  await answer('current','good');
+  await pick('#problems [data-v="distance"]');
+  await pick('#backBtn');
+  await driver.locator('#step7').waitFor();
+  assert.equal(await driver.locator('[data-transition-v150] .on').count(),1);
+  await forward(8);
+  assert.equal(await model.inputValue(),name);
+  assert.equal(await driver.locator('#problems [data-v="distance"].on').count(),1);
+  await forward(9);
+  await pick('#step9 .readyBox button');
+  await driver.locator('#results .report100Card h2').first().waitFor();
+  await driver.locator('#results .formCompare197').first().waitFor();
+  const names=await driver.locator('#results .report100Card h2').allTextContents();
+  assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
+  assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);
+  const moreDrivers=driver.locator('.formCompare197More');
+  if(await moreDrivers.isVisible()){
+   await moreDrivers.click();
+   const search=driver.locator('.formCompare197Search input');
+   await search.pressSequentially('zzzx');
+   assert.equal(await search.inputValue(),'zzzx');
+   assert.match(await driver.locator('.formCompare197Rows').innerText(),/No matching drivers/);
+   await search.fill('');
+   assert.ok(await driver.locator('.formCompare197Row').count()>5);
+   await moreDrivers.click();
+  }
+  await checkPair(driver.locator('#results'));
+  const driverGoal=async root=>{
+    assert.equal(await root.locator('[data-club-test] #target').evaluate(el=>el.selectedIndex),Number(+allocation<50));
+  };
+  await driverGoal(driver);
+  const impact=driver.locator('[data-impact-report]');
+  await pick('#results [data-impact-report] summary');
+  const impactText=await impact.textContent();
+  assert.match(impactText,/high toe/i);
+  assert.ok(impactText.includes('Current driver · ')&&impactText.includes(name));
+  const zones=await page.evaluate(()=>['G400','G400 Max','G440 MAX (2025)','G440 SFT'].map(model=>
+    ['high','middle','low'].map(strikeVertical=>{
+     const ev=window.FORM_DRIVER_VERTICAL_STRIKE_V235.verticalEvidence({brand:'PING',model},
+       {strike:'toe',strikeSource:'confirmed',strikeConsistency:'mostly',strikeVertical});
+     return ev.eligible?[ev.centerCarry,ev.zoneCarry]:null;
+    })));
+  assert.deepEqual(zones,[
+    [[221.1,218.5],[221.1,217.2],[221.1,206.3]],
+    [[224.1,220.2],[224.1,221.2],[224.1,210.9]],
+    [[227.9,224.7],[227.9,225.9],[227.9,216.1]],
+    [null,null,null]
+  ]);
+  for(const modelName of names)assert.ok(impactText.includes(modelName.trim()),modelName);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'strike evidence overflow');
+  const rendered=await page.evaluate(async()=>{
+   const {impactReport}=await import('/assets/driver-impact-report.mjs');
+   const data=window.FORM_DRIVER_VERTICAL_STRIKE_V235.zones['PING|G440 K'];
+   const sample={side:'toe',height:'high',source:'confirmed',frequency:'mostly',
+    rows:[{model:'PING G440 K',zone:'high toe',carry:data.toe.high,center:data.center,url:data.sourceUrl},{model:'Unmeasured head'}]};
+   const measured=impactReport(sample);
+   const unknown=impactReport({...sample,frequency:'unknown'});
+   return [measured.textContent,measured.querySelector('a')?.href,unknown.textContent,impactReport(undefined)];
+  });
+  assert.match(rendered[0],/3.1 yd shorter than center/);
+  assert.match(rendered[0],/Unmeasured head/);
+  assert.match(rendered[1],/golfdigest.com\/story\/ping-g400/);
+  assert.doesNotMatch(rendered[2],/223.6|95 mph/);
+  assert.equal(rendered[3],null);
+  await pick('#results [data-driver-fits]');
+  await pick('[data-view-driver]');
+  await checkPair(page.locator('#page-guide #ironRoot'));
+  await driverGoal(page.locator('#page-guide #ironRoot'));
+  await pick('#page-guide [data-impact-report] summary');
+  assert.equal(await page.locator('#page-guide [data-impact-report]').textContent(),impactText);
+  await page.locator('#page-guide #ironRoot').getByRole('button',{name:'My Fits →',exact:true}).click();
+  // Refit in this same tab, without reloading the document or seeding answers.
+  await pick('#page-resultsHub .fitHistoryRow .ghostBtn');
+  await driver.locator('#handedQuestion').waitFor();
+  assert.ok(await driver.locator('.driverHandedContinueV136 button').isDisabled(),'stale handedness');
+  assert.equal(await driver.locator('[data-driver-handed].on').count(),0);
+  await pick('#handedQuestion [data-driver-handed="'+(mobile?'right':'left')+'"]');
+  await pick('#handedQuestion .driverHandedContinueV136 button');
+  assert.ok(await driver.locator('.brandScopeConfirm').isDisabled(),'stale brand mode');
+  await pick('#brandQuestion [data-brand-mode="all"]');
+  await pick('#brandQuestion .brandScopeConfirm');
+  await answer('start','straight');
+  await forward(3);
+  await answer('curve','straight');
+  await forward(4);
+  assert.equal(await driver.locator('.driverZones [aria-pressed=true]').count(),0);
+  await answer('costly','two_way');
+  await pick('#step4 [data-other="unknown"]');
+  await forward(5);
+  await answer('lm','none');
+  await forward(6);
+  assert.equal(await priority.inputValue(),'50','stale priority');
+  await forward(7);
+  assert.equal(await driver.locator('[data-transition-v150] .on').count(),0,'stale transition');
+  await pick('[data-transition-v150] [data-v="smooth"]');
+  await forward(8);
+  assert.equal(await driver.locator('#currentBrand').inputValue(),'','stale current brand');
+  assert.equal(await model.inputValue(),'','stale current model');
+  assert.equal(await driver.locator('#problems .on').count(),0,'stale equipment feedback');
+  assert.deepEqual(errors,[]);
+  console.log('PASS journey',mobile?'mobile':'desktop','driver',names.length,names[0]);
+ }catch(e){
+  console.error('FAIL journey',mobile?'mobile':'desktop','driver',e.message.slice(0,340), (await driver.innerText({timeout:500}).catch(()=>'' )).slice(0,480),errors);
+  failures.push('driver');
+ }finally{await page.close()}
+}
+await browser.close();
+assert.deepEqual(failures,[]);

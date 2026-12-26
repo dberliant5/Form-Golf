@@ -1,9 +1,10 @@
 function renderProfilePage(){
  const page=document.getElementById('page-profile');if(!page)return;
- const d=profileData(),p=d.profile,f=d.fits||{};
+ const d=profileData(),f=d.fits||{};
+ const p=Object.fromEntries(Object.entries(d.profile).map(([key,v])=>[key,savedText(v).replaceAll('"','&quot;')]));
  const fitCount=Object.keys(f).length;
  const completeness=[p.handed,p.handicap,p.driverSpeed,p.style,p.email].filter(Boolean).length;
- page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Profile</div><h1>Your golfer DNA.</h1><p class="heroSub">Keep this current and every fitting gets smarter without making you repeat the basics.</p></div>
+ page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Profile</div><h1>Your golfer DNA.</h1><p class="heroSub">Keep your playing details and clubs together on this device.</p></div>
  <div class="profileGrid">
   <div class="profileCard"><div class="avatar">${(p.name||'G').slice(0,2).toUpperCase()}</div><h3>${p.name||'Golfer'}</h3><div class="fitMeta">${fitCount} saved fit${fitCount===1?'':'s'}</div>
    <div class="statGrid"><div class="stat"><b>${p.driverSpeed||'—'}</b><span>Driver mph</span></div><div class="stat"><b>${p.handicap||'—'}</b><span>Handicap</span></div><div class="stat"><b>${(p.handed||'—').slice(0,1)}</b><span>Handed</span></div></div>
@@ -11,7 +12,7 @@ function renderProfilePage(){
   <div class="bagCard"><div class="eyebrow">Profile details</div><h2>Keep FORM current.</h2>
    <div class="profileEditor">
     <div><label>Name</label><input id="prof_name" value="${p.name||''}"></div>
-    <div><label>Email</label><input id="prof_email" value="${p.email||''}" placeholder="Optional for prototype"></div>
+    <div><label>Email</label><input id="prof_email" value="${p.email||''}" placeholder="Optional"></div>
     <div><label>Handedness</label><select id="prof_handed"><option ${p.handed==='Right'?'selected':''}>Right</option><option ${p.handed==='Left'?'selected':''}>Left</option></select></div>
     <div><label>Handicap</label><input id="prof_handicap" value="${p.handicap||''}" placeholder="e.g. 14"></div>
     <div><label>Driver speed</label><input id="prof_driverSpeed" value="${p.driverSpeed||''}" placeholder="e.g. 97"></div>
@@ -19,23 +20,70 @@ function renderProfilePage(){
    </div><button class="solidBtn" style="margin-top:20px" onclick="saveProfileFromUI()">Save profile</button>
   </div>
  </div>
- <div class="sectionHead"><div><div class="eyebrow">My fits</div><h2>Fit history</h2></div><p>Your completed fittings live here and become the foundation for future product alerts and bag audits.</p></div>
+ <div class="sectionHead"><div><div class="eyebrow">My fits</div><h2>Fit history</h2></div><p>Your latest fittings stay in this browser. Open My Fits for the full recommendations.</p></div>
  <div>${fitCount?Object.entries(f).map(([k,x])=>`<div class="fitHistoryRow"><small>${x.title||k}</small><b>${x.topMatch||'Fit saved'}</b><span class="gradePill">${x.topScore||x.completeness||'✓'}</span></div>`).join(''):`<div class="emptyState">No saved fits yet. Complete a fitting and it will automatically appear here.</div>`}</div>`;
 }
+function exportFits(){
+ const blob=new Blob([JSON.stringify({profile:formLoad(),history:JSON.parse(localStorage.getItem('formFitHistory')||'[]'),tracked:getWatch().categories||[]},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='FORM-fits.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function savedText(value){
+ const el=document.createElement('span');el.textContent=String(value??'');return el.innerHTML;
+}
+function readPlan(){
+ try{return JSON.parse(localStorage.getItem('formSelectedFitPlan')||'null')}catch{return null}
+}
 function renderFitsHub(){
- const page=document.getElementById('page-resultsHub');if(!page)return;
- const f=formLoad().fits||{},entries=Object.entries(f);
- page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Fits</div><h1>Your recommendations, in one place.</h1><p class="heroSub">Track completed fittings and return to categories as your game or equipment changes.</p></div>
- <div>${entries.length?entries.map(([k,x])=>`<div class="fitHistoryRow"><small>${x.title||k}</small><b>${x.topMatch||'Saved fit'}</b><div><span class="gradePill">${x.topScore||'✓'}</span><button class="ghostBtn" style="margin-left:8px" onclick="openFit('${k}')">Refit</button></div></div>`).join(''):`<div class="emptyState">You haven't completed a fit yet. Start with the category that matters most to you.</div>`}</div>
- <button class="solidBtn" style="margin-top:20px" onclick="showPage('fittings')">Explore fittings</button>`;
+ const page=document.getElementById('page-resultsHub');
+ const entries=formLoad().fits||{},watch=getWatch(),plan=readPlan();
+ const available=formFitCategoryMeta.filter(x=>!x.future);
+ const pending=available.filter(x=>plan?.categories?.includes(x.id)&&(!entries[x.id]||entries[x.id].savedAt<plan.savedAt));
+ const saved=available.filter(x=>entries[x.id]).sort((a,b)=>String(entries[b.id].savedAt).localeCompare(entries[a.id].savedAt));
+ let history=[];
+ try{history=JSON.parse(localStorage.getItem('formFitHistory')||'[]')}catch{}
+ page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Fits</div><h1>Your recommendations.</h1>
+ <p class="heroSub">Latest results in this browser. Reopen a fitting to review the answers or start a fresh one.</p></div>
+ ${pending.length?`<div class="watchFitBox"><h3>Your fitting plan</h3><p>${pending.length} remaining</p>${pending.map(x=>`<button class="ghostBtn" onclick="openFit('${x.id}')">${x.label} →</button>`).join('')}</div>`:""}
+ ${saved.map(({id,label})=>{
+  const record=entries[id];
+  const prior=history.filter(h=>h.category===id&&h.topMatch).slice(-2)[0];
+  const changed=watch.enabled&&watch.categories?.includes(id)&&prior&&prior.topMatch!==record.topMatch&&record.savedAt>watch.savedAt;
+  return `<div class="fitHistoryRow"><small>${label} · ${new Date(record.savedAt).toLocaleDateString()}</small><div><b>${savedText(record.topMatch||'Fit saved')}</b>
+  ${changed?`<p>Previously · ${savedText(prior.topMatch)}</p>`:""}</div>
+  <div>${id==='driver'&&record.driverReportV1?'<button class="solidBtn" data-view-driver>View fit</button>':record.reportVersion===1?`<button class="solidBtn" onclick="startCategoryFit('${id}',formLoad().fits['${id}'].answers)">View fit</button>`:""}
+  <button class="ghostBtn" onclick="openFit('${id}')">Refit</button></div></div>`;
+ }).join('')||'<p class="emptyState">Complete your first fitting to save it here.</p>'}
+ <div class="flowNav"><button class="solidBtn" onclick="showPage('fittings')">Explore fittings</button>
+ <button class="ghostBtn" onclick="showPage('watchfit')">Track changes</button>
+ <button class="ghostBtn" onclick="showPage('login')">My data</button></div>`;
+ const view=page.querySelector('[data-view-driver]');
+ if(view)view.onclick=async()=>{
+  view.disabled=true;
+  try{
+   const {openSavedDriver}=await import('./saved-driver.mjs');
+   if(!page.classList.contains('active')||!view.isConnected)return;
+   openSavedDriver(document.getElementById('page-guide'),entries.driver);
+  }catch{
+   view.textContent='Retry opening fit';
+   if(!page.querySelector('[data-driver-error]')){
+    const error=document.createElement('p');
+    error.dataset.driverError='';
+    error.setAttribute('role','alert');
+    error.textContent='Could not open the saved Driver report. Try again or choose Refit.';
+    view.after(error);
+   }
+  }finally{view.disabled=false}
+ };
 }
 const _showPageV25=showPage;
 showPage=function(name){
  _showPageV25(name);
  if(name==='profile')renderProfilePage();
+ if(document.querySelector('.formNavOpen'))document.querySelector('.formMenuBtn')?.click();
  if(name==='resultsHub')renderFitsHub();
 };
-renderProfilePage();renderFitsHub();
+renderProfilePage();setTimeout(renderFitsHub,0);
 
 // Capture the deeper driver fitting into saved profile data too.
 const _driverShowResults=showResults;
@@ -49,44 +97,38 @@ showResults=function(){
 
 
 
-// Iteration 5: trust, monetization clarity and final polish
-(function polishHome(){
- const home=document.getElementById('page-home');if(!home)return;
- const hero=home.querySelector('.heroSite');
- if(hero && !home.querySelector('.trustBar')){
-   hero.insertAdjacentHTML('afterend',`<div class="trustBar">
-    <div class="trustItem"><b>Independent fit logic</b><span>Products are ranked against your profile—not simply by launch date or brand.</span></div>
-    <div class="trustItem"><b>Upgrade only when warranted</b><span>Your current equipment is the benchmark a new product has to beat.</span></div>
-    <div class="trustItem"><b>Affiliate-supported</b><span>FORM may earn a commission when you buy through eligible links; fit ranking should remain independent of commission.</span></div>
-   </div>`);
- }
- const why=home.querySelector('.newsletter');
- if(why && !home.querySelector('.productRoadmap')){
-   why.insertAdjacentHTML('beforebegin',`<div class="sectionHead"><div><div class="eyebrow">Product intelligence</div><h2>Built to stay current.</h2></div><p>The production version will maintain current-model eligibility, product attributes and affiliate destinations so recommendations don't quietly go stale.</p></div>
-   <div class="productRoadmap">
-    <div class="roadmapCard"><b>Current-generation catalog</b><p>Recommend current products by default and retain prior-generation models only when they offer a compelling fit or value case.</p></div>
-    <div class="roadmapCard"><b>Fit evidence</b><p>Store product traits—launch, spin, bias, forgiveness, shape, feel and intended player—separately from marketing copy. The prototype now uses this attribute layer to grade My Bag.</p></div>
-    <div class="roadmapCard"><b>Purchase routing</b><p>Prefer manufacturer affiliate links, with an all-brand retailer as fallback when a direct program isn't available.</p></div>
-   </div>`);
- }
-})();
-(function clarifyPrototype(){
- const login=document.getElementById('page-login');if(login && !login.querySelector('.prototypeNote')){
-   const box=login.querySelector('.accountBox');
-   if(box)box.insertAdjacentHTML('afterbegin','<div class="prototypeNote"><b>Prototype:</b> account authentication is not connected to a backend yet. Profile data in this build is stored only in this browser.</div>');
- }
-})();
-
-
 const formBallDB=[
 ['Titleist Pro V1',3,2.7,3.7,4.5,2.7,4.4,4,2.4],['Titleist Pro V1x',4.2,3.1,4.3,4.6,3.5,4.1,4.3,2.4],['Titleist AVX',2.5,2,2.7,3.4,1.8,4.5,3.8,2.5],
 ['Callaway Chrome Tour',3.2,2.6,3.8,4.5,2.8,4.3,4.2,2.5],['Callaway Chrome Tour X',4,3.2,4.4,4.7,3.7,4,4.5,2.5],['TaylorMade TP5',3,2.8,4,4.6,2.3,4.1,4,2.5],['TaylorMade TP5x',4.1,2.7,3.7,4.2,3.7,4.2,4.6,2.5],
 ['Bridgestone Tour B X',3.5,2.4,3.5,4,3.5,4.4,4.6,2.7],['Bridgestone Tour B XS',3.4,3,4.2,4.8,2.4,4,4,2.7],['Srixon Z-Star',3,2.6,3.9,4.5,2.5,4.2,4,3.1],['Srixon Z-Star XV',3.8,2.5,3.6,4.1,3.7,4.4,4.6,3.1],['Maxfli Tour',3.2,2.6,3.7,4.1,2.8,4.1,4.1,4.5]
 ].map(x=>({name:x[0],launch:x[1],ds:x[2],is:x[3],green:x[4],feel:x[5],wind:x[6],speed:x[7],value:x[8]}));
-function formBallTarget(a){let x={launch:3,ds:2.7,is:3.7,green:3.8,feel:3,wind:3,speed:3.8,value:2.5};if(a.driverSpin==='Feels high'||a.driverSpin==='3,200+ rpm')x.ds=1.8;if(a.driverSpin==='Feels low'||a.driverSpin==='Under 2,000 rpm')x.ds=3.6;if(a.driverFlight==='Low / falls out of air')x.launch=4.2;if(a.driverFlight==='Too high / balloons')x.launch=2.1;if(a.ironFlight==='More height')x.launch=4.2;if(a.ironFlight==='Lower / more penetrating')x.launch=2.2;if(a.ironFlight==='More stopping power')x.is=4.6;x.green={'Maximum possible':4.9,'High':4.5,'Balanced':3.8,'I prefer release':2.7}[a.greenside]||3.8;x.feel={'Very soft':1.4,'Soft':2.1,'Medium':3,'Firm / fast':4.3}[a.feel]||3;if(a.conditions==='Wind stability')x.wind=4.8;if(a.conditions==='Firm greens'){x.green=Math.max(x.green,4.5);x.is=Math.max(x.is,4.4)}if(a.priority==='Driver distance')x.speed=4.9;if(a.priority==='Value')x.value=4.8;return x}
-function formBallScore(b,a){let x=formBallTarget(a),w={launch:1.4,ds:1.7,is:1.4,green:1.5,feel:.8,wind:.7,speed:1.2,value:.35};if(a.priority==='Driver distance'){w.speed=2.8;w.ds=2.1}if(a.priority==='Driver dispersion'){w.wind=2;w.ds=2}if(a.priority==='Iron consistency'){w.is=2.5;w.launch=2}if(a.priority==='Approach stopping power'){w.is=2.8;w.green=2}if(a.priority==='Greenside control')w.green=3.2;if(a.priority==='Feel')w.feel=3;if(a.priority==='Value')w.value=3;let err=0,max=0;Object.keys(w).forEach(k=>{err+=Math.abs(b[k]-x[k])*w[k];max+=4*w[k]});return Math.round(100-err/max*32)}
+function formBallTarget(a){let x={launch:3,ds:2.7,is:3.7,green:3.8,feel:3,wind:3,speed:3.8,value:2.5};if(a.driverSpin==='2,800–3,199 rpm')x.ds=2.3;if(a.driverSpin==='2,000–2,399 rpm')x.ds=3.1;if(a.ironFlight==='More distance')x.speed=4.5;if(a.driverSpin==='Feels high'||a.driverSpin==='3,200+ rpm')x.ds=1.8;if(a.driverSpin==='Feels low'||a.driverSpin==='Under 2,000 rpm')x.ds=3.6;if(a.driverFlight==='Low / falls out of air')x.launch=4.2;if(a.driverFlight==='Too high / balloons')x.launch=2.1;if(a.ironFlight==='More height')x.launch=4.2;if(a.ironFlight==='Lower / more penetrating')x.launch=2.2;if(a.ironFlight==='More stopping power')x.is=4.6;x.green={'Maximum possible':4.9,'High':4.5,'Balanced':3.8,'I prefer release':2.7}[a.greenside]||3.8;x.feel={'Very soft':1.4,'Soft':2.1,'Medium':3,'Firm / fast':4.3}[a.feel]||3;if(a.conditions==='Wind stability')x.wind=4.8;if(a.conditions==='Firm greens'){x.green=Math.max(x.green,4.5);x.is=Math.max(x.is,4.4)}if(a.priority==='Driver distance')x.speed=4.9;if(a.priority==='Value')x.value=4.8;
+ if(a.priority==='Approach stopping power')x.is=Math.max(x.is,4.5);
+ // A single launch estimate cannot represent opposing driver and iron goals.
+ if(a.priority==='Driver distance'||a.priority==='Driver dispersion'){
+  if(a.driverFlight==='Low / falls out of air')x.launch=4.2;
+  if(a.driverFlight==='Too high / balloons')x.launch=2.1;
+ }
+ return x}
+function formBallWeights(a){let w={launch:1.4,ds:1.7,is:1.4,green:1.5,feel:.8,wind:.7,speed:1.2,value:.35};if(a.priority==='Driver distance'){w.speed=2.8;w.ds=2.1}if(a.priority==='Driver dispersion')w.ds=2;if(a.priority==='Iron consistency'){w.is=2.5;w.launch=2}if(a.priority==='Approach stopping power'){w.is=2.8;w.green=2}if(a.priority==='Greenside control')w.green=3.2;if(a.priority==='Feel')w.feel=3;if(a.priority==='Value')w.value=3;if(a.feel==='No preference')w.feel=0;
+ if(a.priority!=='Value')w.value=0;
+ if(a.conditions!=='Wind stability')w.wind=0;
+ // No measured dispersion or speed-band performance is in this catalog.
+ if(a.priority!=='Driver distance'&&a.ironFlight!=='More distance')w.speed=0;
+ if(a.greenside==='Not sure'&&a.conditions!=='Firm greens'&&a.priority!=='Greenside control'&&a.priority!=='Approach stopping power')w.green=0;
+ if(['No idea','Not sure'].includes(a.driverSpin))w.ds=0;
+ else if(a.driverSpin?.startsWith('Feels '))w.ds*=.5;
+ if(['Not sure','Varies'].includes(a.driverFlight)&&!['More height','Lower / more penetrating'].includes(a.ironFlight))w.launch=0;
+ return w;
+}
+function formBallScore(b,a){
+ const x=formBallTarget(a),w=formBallWeights(a);
+ let err=0,max=0;
+ Object.keys(w).forEach(k=>{err+=Math.abs(b[k]-x[k])*w[k];max+=4*w[k]});
+ return Math.round(100-err/max*32);
+}
 const _formBaseResults=renderCategoryResults;
-renderCategoryResults=function(){if(activeCat!=='ball'){_formBaseResults();return}let ranked=formBallDB.map(b=>({...b,score:formBallScore(b,catAnswers)})).sort((a,b)=>b.score-a.score),best=ranked[0],map={'Pro V1':'Titleist Pro V1','Pro V1x':'Titleist Pro V1x','AVX':'Titleist AVX','Chrome Tour':'Callaway Chrome Tour','Chrome Tour X':'Callaway Chrome Tour X','TP5':'TaylorMade TP5','TP5x':'TaylorMade TP5x','Tour B X':'Bridgestone Tour B X','Tour B XS':'Bridgestone Tour B XS','Z-Star':'Srixon Z-Star','Z-Star XV':'Srixon Z-Star XV','Maxfli Tour':'Maxfli Tour'},cur=ranked.find(x=>x.name===map[catAnswers.currentBall]),d=cur?best.score-cur.score:null,up=d===null?'Current ball not benchmarked':d>=6?'Strong switch case':d>=3?'Worth testing':d>=1?'Small projected gain':'Current ball remains an excellent fit';document.getElementById('catStepCount').textContent='FIT COMPLETE';document.getElementById('catProgressBar').style.width='100%';document.getElementById('catNav').style.display='none';document.getElementById('catQuestionHost').innerHTML=`<div class="eyebrow">Golf Ball Fit</div><h1>Your ball performance profile.</h1><div class="catSummary"><b>${up}</b><div class="catPills"><span class="catPill">Driver</span><span class="catPill">Irons</span><span class="catPill">Greenside</span><span class="catPill">Feel</span><span class="catPill">Conditions</span></div></div>${cur?`<div class="currentFitCard"><div class="currentFitTop"><div><div class="eyebrow">Current ball</div><div class="currentFitName">${cur.name}</div></div><div class="gradeWrap"><div class="letterGrade">${fitLetter(cur.score)}</div><div><div class="headerMeta">Fit score</div><div class="numericGrade">${cur.score}/100</div></div></div></div><div class="fitExplanation">${d>0?`The top modeled fit scores ${d} point${d===1?'':'s'} higher.`:'Your current ball remains at the top of the modeled fit.'}</div></div>`:''}<div class="catResultGrid">${ranked.slice(0,4).map((r,i)=>`<div class="catResultCard"><div class="fitMeta">${i?'Alternative '+i:'Best modeled fit'}</div><h3>${r.name}</h3><div class="catScore">${r.score}</div><div class="confidenceLine">Profile fit / 100</div><div class="catReason">${i?'Strong alternative with a different performance tradeoff.':'Best overall balance for your launch, scoring and feel needs.'}</div></div>`).join('')}</div><div class="prototypeNote"><b>Model note:</b> FORM uses its own multidimensional scoring framework. Production scores should be calibrated against verified product data and real-player outcomes.</div><div style="margin-top:22px"><button class="ghostBtn" onclick="showPage('fittings')">← Fit another category</button> <button class="solidBtn" onclick="showPage('profile')">View my profile</button></div>`;saveFit('ball',{answers:{...catAnswers},title:'Golf Ball Fit',topMatch:best.name,topScore:best.score,currentBall:cur?.name,currentScore:cur?.score,upgrade:up})};
+renderCategoryResults=function(){if(activeCat!=='ball'){_formBaseResults();return}let ranked=formBallDB.map(b=>({...b,score:formBallScore(b,catAnswers)})).sort((a,b)=>b.score-a.score),best=ranked[0],map={'Pro V1':'Titleist Pro V1','Pro V1x':'Titleist Pro V1x','AVX':'Titleist AVX','Chrome Tour':'Callaway Chrome Tour','Chrome Tour X':'Callaway Chrome Tour X','TP5':'TaylorMade TP5','TP5x':'TaylorMade TP5x','Tour B X':'Bridgestone Tour B X','Tour B XS':'Bridgestone Tour B XS','Z-Star':'Srixon Z-Star','Z-Star XV':'Srixon Z-Star XV','Maxfli Tour':'Maxfli Tour'},cur=ranked.find(x=>x.name===map[catAnswers.currentBall]),d=cur?best.score-cur.score:null,up=d===null?'Current ball not benchmarked':d>=6?'Strong switch case':d>=3?'Worth testing':d>=1?'Small projected gain':'Current ball remains an excellent fit';document.getElementById('catStepCount').textContent='FIT COMPLETE';document.getElementById('catProgressBar').style.width='100%';document.getElementById('catNav').style.display='none';document.getElementById('catQuestionHost').innerHTML=`<div class="eyebrow">Golf Ball Fit</div><h1>Your ball performance profile.</h1><div class="catSummary"><b>${up}</b><div class="catPills"><span class="catPill">Driver</span><span class="catPill">Irons</span><span class="catPill">Greenside</span><span class="catPill">Feel</span><span class="catPill">Conditions</span></div></div>${cur?`<div class="currentFitCard"><div class="currentFitTop"><div><div class="eyebrow">Current ball</div><div class="currentFitName">${cur.name}</div></div><div class="gradeWrap"><div class="letterGrade">${fitLetter(cur.score)}</div><div><div class="headerMeta">Fit score</div><div class="numericGrade">${cur.score}/100</div></div></div></div><div class="fitExplanation">${d>0?`The top modeled fit scores ${d} point${d===1?'':'s'} higher.`:'Your current ball remains at the top of the modeled fit.'}</div></div>`:''}<div class="catResultGrid">${ranked.slice(0,4).map((r,i)=>`<div class="catResultCard"><div class="fitMeta">${i?'Alternative '+i:'Best modeled fit'}</div><h3>${r.name}</h3><div class="catScore">${r.score}</div><div class="confidenceLine">Profile fit / 100</div><div class="catReason">${i?'Strong alternative with a different performance tradeoff.':'Best overall balance for your launch, scoring and feel needs.'}</div></div>`).join('')}</div><div class="prototypeNote"><b>Model note:</b> FORM uses its own multidimensional scoring framework. Check the modeled order against your own shots before changing balls.</div><div style="margin-top:22px"><button class="ghostBtn" onclick="showPage('fittings')">← Fit another category</button> <button class="solidBtn" onclick="showPage('profile')">View my profile</button></div>`;saveFit('ball',{answers:{...catAnswers},title:'Golf Ball Fit',topMatch:best.name,topScore:best.score,currentBall:cur?.name,currentScore:cur?.score,upgrade:up})};
 
 
 // Catalog declaration loaded from assets/catalog-data.js
@@ -236,7 +278,7 @@ function renderBagIntelligence(){
    return `<div class="bagGradeCard"><div class="bagGradeTop"><small>${bagCategoryLabel(cat)}</small><div><h3>${item.model?`${item.brand} ${item.model}`:'Not identified yet'}</h3><div class="dataConfidence">${item.model?traits.source:'Select your current model above'}</div></div><div class="bagGradeCircle">${grade}</div></div>${item.model?`<div class="bagTraitRow">${traits.pills.map(x=>`<span class="bagTrait">${x}</span>`).join('')}</div><div class="bagGradeWhy">Modeled fit score: <b>${score}/100</b>. FORM compares the product's design profile with your saved golfer profile and any completed category fitting.</div><div class="bagUpgrade">${scoreToUpgrade(score,cat,item)}</div>`:''}</div>`;
  }
 ).join('');
- card.insertAdjacentHTML('afterend',`<div class="bagIntel"><div class="sectionHead"><div><div class="eyebrow">Bag intelligence</div><h2>What deserves attention?</h2></div><p>These are provisional modeled grades. Production grades will use verified product attributes and calibrated outcome data.</p></div>${rows}</div>`);
+ card.insertAdjacentHTML('afterend',`<div class="bagIntel"><div class="sectionHead"><div><div class="eyebrow">Bag intelligence</div><h2>What deserves attention?</h2></div><p>These grades are estimates. Compare them with your results on the course.</p></div>${rows}</div>`);
 }
 const _profileRender29=renderProfilePage;
 renderProfilePage=function(){_profileRender29();renderBagIntelligence()};
@@ -278,25 +320,18 @@ function getWatch(){try{return JSON.parse(localStorage.getItem('formFitWatch')||
 function setWatch(x){localStorage.setItem('formFitWatch',JSON.stringify(x))}
 function toggleWatchCat(btn){btn.classList.toggle('active')}
 function enableFitWatch(){
- const email=(document.getElementById('watchEmail')?.value||'').trim();
- if(!email || !email.includes('@')){alert('Enter a valid email address to test Watch My Fit.');return}
- const cats=[...document.querySelectorAll('[data-watchcat].active')].map(x=>x.dataset.watchcat);
- const w={enabled:true,email,categories:cats,consentText:'Personalized fit-change updates',savedAt:new Date().toISOString()};
- setWatch(w);renderWatchState();toastSaved();
+ const categories=[...document.querySelectorAll('#watchChoices .active')].map(x=>x.dataset.watchcat);
+ setWatch({...getWatch(),categories,enabled:categories.length>0,savedAt:new Date().toISOString()});
+ renderWatchState();toastSaved();
 }
 function renderWatchState(){
- const w=getWatch(),el=document.getElementById('watchState');if(!el)return;
- if(w.email)document.getElementById('watchEmail').value=w.email;
- document.querySelectorAll('[data-watchcat]').forEach(b=>b.classList.toggle('active',!w.categories||w.categories.includes(b.dataset.watchcat)));
- el.textContent=w.enabled?`Watching ${w.categories?.length||0} fit categories for ${w.email}`:'Not enabled';
-}
-function addWatchCTA(){
- const host=document.getElementById('catQuestionHost');if(!host||activeCat==='apparel')return;
- if(host.querySelector('.watchFitBox'))return;
- host.insertAdjacentHTML('beforeend',`<div class="watchFitBox"><div class="eyebrow">Keep this fit working</div><h3>We'll tell you when your recommendation actually changes.</h3><p>Save this fit and FORM can re-evaluate it as new products are added. No generic launch alerts. After your initial fit follow-up, we'll only contact you about products when something meaningfully changes for your profile.</p><button class="solidBtn" onclick="showPage('watchfit');renderWatchState()">Watch my fit</button></div>`);
+ const watch=getWatch();
+ document.getElementById('watchChoices').innerHTML=formFitCategoryMeta.map(({id,label})=>
+   `<button data-watchcat="${id}" class="watchPref ${watch.categories?.includes(id)?'active':''}" onclick="toggleWatchCat(this)">${label}</button>`).join('');
+ document.getElementById('watchState').textContent=watch.enabled?`Tracking ${watch.categories.length} categories on this browser.`:'Tracking is off.';
 }
 const _saveFit31=saveFit;
-saveFit=function(cat,data){_saveFit31(cat,data);setTimeout(addWatchCTA,0)}
+saveFit=function(cat,data){_saveFit31(cat,data);if(document.getElementById("page-resultsHub")?.classList.contains("active"))renderFitsHub()}
 const _showPage31=showPage;
 showPage=function(name){_showPage31(name);if(name==='watchfit')setTimeout(renderWatchState,0)}
 
@@ -367,19 +402,6 @@ function emailCadenceDecision(watch,signal){
 }
 
 
-const _addWatchCTA33=addWatchCTA;
-addWatchCTA=function(){
- _addWatchCTA33();
- if(activeCat!=='ball')return;
- const host=document.getElementById('catQuestionHost');if(!host||host.querySelector('.recHero'))return;
- try{
-  const ranked=formBallDB.map(b=>({...b,score:formBallScore(b,catAnswers)})).sort((a,b)=>b.score-a.score);
-  const map={'Pro V1':'Titleist Pro V1','Pro V1x':'Titleist Pro V1x','AVX':'Titleist AVX','Chrome Tour':'Callaway Chrome Tour','Chrome Tour X':'Callaway Chrome Tour X','TP5':'TaylorMade TP5','TP5x':'TaylorMade TP5x','Tour B X':'Bridgestone Tour B X','Tour B XS':'Bridgestone Tour B XS','Z-Star':'Srixon Z-Star','Z-Star XV':'Srixon Z-Star XV','Maxfli Tour':'Maxfli Tour'};
-  const cur=ranked.find(x=>x.name===map[catAnswers.currentBall]);
-  const cta=host.querySelector('.watchFitBox');
-  if(cta)cta.insertAdjacentHTML('beforebegin',enhancedRecommendationHTML('ball',ranked,cur?.score,catAnswers));
- }catch(e){}
-};
 
 
 
@@ -609,35 +631,33 @@ document.querySelectorAll('[data-page-nav]').forEach(btn=>{
 });
 document.querySelectorAll('.formBrand').forEach(btn=>btn.addEventListener('click',()=>showPage('home')));
 
-document.querySelectorAll('.formMenuBtn').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const nav=document.querySelector('.formNav');
-    if(!nav)return;
-    const open=nav.classList.toggle('formNavOpen');
-    if(open){
-      nav.style.display='flex';
-      nav.style.position='fixed';
-      nav.style.top='68px';
-      nav.style.left='0';
-      nav.style.right='0';
-      nav.style.flexDirection='column';
-      nav.style.alignItems='stretch';
-      nav.style.background='rgba(251,250,247,.99)';
-      nav.style.borderBottom='1px solid var(--form-line)';
-      nav.style.padding='10px 18px 16px';
-      nav.style.zIndex='99';
-      nav.querySelectorAll('button').forEach(x=>{
-        x.style.padding='14px 0';
-        x.style.textAlign='left';
-        x.style.borderBottom='1px solid var(--form-line)';
-      });
-    }else{
-      nav.removeAttribute('style');
-      nav.querySelectorAll('button').forEach(x=>x.removeAttribute('style'));
-    }
-  });
+document.getElementById('chooseHomeFit')?.addEventListener('click',()=>{
+ const heading=document.getElementById('homeChoices');
+ heading.focus({preventScroll:true});
+ heading.scrollIntoView({block:'start'});
 });
-
+document.querySelectorAll('.formMenuBtn').forEach(btn=>{
+ const nav=document.getElementById('mainNav');
+ if(!nav)return;
+ function setOpen(open){
+  nav.classList.toggle('formNavOpen',open);
+  btn.setAttribute('aria-expanded',String(open));
+  btn.setAttribute('aria-label',open?'Close menu':'Open menu');
+  btn.textContent=open?'×':'☰';
+  if(open)nav.querySelector('button')?.focus();
+ }
+ btn.addEventListener('click',()=>setOpen(!nav.classList.contains('formNavOpen')));
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&nav.classList.contains('formNavOpen')){
+   setOpen(false);
+   btn.focus();
+  }
+ });
+ document.addEventListener('click',e=>{
+  if(!btn.contains(e.target)&&nav.classList.contains('formNavOpen'))setOpen(false);
+ });
+ window.matchMedia('(max-width:980px)').addEventListener('change',()=>setOpen(false));
+});
 
 // FORM 5.2 brand-scope fitting controls
 
@@ -719,13 +739,13 @@ setTimeout(renderBrandScope,0);
 // FORM 5.3 fitting-path onboarding
 const formFitCategoryMeta=[
   {id:'driver',label:'Driver',desc:'Head, loft, configuration and upgrade value.',group:'equipment'},
-  {id:'fairway',label:'Fairways + Hybrids',desc:'Long-game gaps, launch and playability.',group:'equipment',future:true},
+  {id:'fairway',label:'Fairways + Hybrids',desc:'Long-game gaps, launch and playability.',group:'equipment'},
   {id:'irons',label:'Irons',desc:'Launch, forgiveness, turf interaction and feel.',group:'equipment'},
   {id:'wedges',label:'Wedges',desc:'Loft, bounce, grind and scoring setup.',group:'equipment'},
   {id:'putter',label:'Putter',desc:'Aim, stroke, stability, shape and feel.',group:'equipment'},
   {id:'ball',label:'Golf Ball',desc:'Driver, iron, greenside, feel and conditions.',group:'equipment'},
   {id:'bags',label:'Golf Bag',desc:'Carry style, organization, storage and weight.',group:'equipment'},
-  {id:'apparel',label:'Shoes + Apparel',desc:'Comfort, fit, climate, walking and style.',group:'complete'},
+  {id:'apparel',label:'Golf Shoes',desc:'Comfort, fit, climate, walking and style.',group:'complete'},
   {id:'gloves',label:'Gloves',desc:'Fit, feel, durability and weather.',group:'complete'}
 ];
 const formEquipmentCategories=['driver','fairway','irons','wedges','putter','ball','bags'];
@@ -806,7 +826,7 @@ function beginSelectedFits(){
   const cats=formFitStartState.categories.filter(id=>!formFitCategoryMeta.find(x=>x.id===id)?.future);
   if(!cats.length)return;
   localStorage.setItem('formSelectedFitPlan',JSON.stringify({...formFitStartState,categories:cats,savedAt:new Date().toISOString()}));
-  // For now, begin with the first selected fitting. The saved plan preserves the remaining sequence.
+  if(cats.length>1){showPage('resultsHub');return;}
   openFit(cats[0]);
 }
 
@@ -824,6 +844,7 @@ function toggleFitAccordion(id){
   document.querySelectorAll('.fitAccordionItem').forEach(item=>{
     const open=item.dataset.fitAccordion===id && !item.classList.contains('open');
     item.classList.toggle('open',open);
+    item.querySelector('.fitAccordionHeader').setAttribute('aria-expanded',String(open));
     const icon=item.querySelector('.fitAccordionIcon');
     if(icon)icon.textContent=open?'−':'+';
   });
@@ -835,6 +856,7 @@ function toggleHomeFit(id){
   document.querySelectorAll('.homeFitItem').forEach(item=>{
     const open=item.dataset.homeFit===id && !item.classList.contains('open');
     item.classList.toggle('open',open);
+    item.querySelector('.homeFitHeader').setAttribute('aria-expanded',String(open));
     const icon=item.querySelector('.homeFitHeader b');
     if(icon) icon.textContent=open?'−':'+';
   });

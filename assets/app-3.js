@@ -192,7 +192,7 @@ function bagTypeLabel(type){
 }
 
 function catalogCoverageMessage(){
-  return `Catalog snapshot ${FORM_CATALOG_META.version} · last verified ${FORM_CATALOG_META.lastVerified}. Production will use ${FORM_CATALOG_META.productionPlan}.`;
+  return 'Includes older equipment for identification. Select Model not listed to add your own.';
 }
 
 function renderFlexibleBagEditor(){
@@ -219,7 +219,7 @@ function renderFlexibleBagEditor(){
         <label>Brand</label>
         <select ${!item.type?'disabled':''} onchange="updateBagClub('${item.id}','brand',this.value)">
           <option value="">Select / unknown</option>
-          ${brands.map(b=>`<option ${item.brand===b?'selected':''}>${b}</option>`).join('')}
+          ${brands.filter(b=>b!=="Other / not listed").map(b=>`<option ${item.brand===b?'selected':''}>${b}</option>`).join('')}
           <option value="Other / not listed" ${item.brand==='Other / not listed'?'selected':''}>Other / not listed</option>
         </select>
       </div>
@@ -277,8 +277,7 @@ renderProfilePage=function(){
 };
 
 // Replace bag-intelligence rendering so multiple entries receive separate cards.
-const _renderBagIntelV60=renderBagIntel;
-renderBagIntel=function(){
+renderBagIntelligence=function(){
   const page=document.getElementById('page-profile');
   if(!page)return;
   page.querySelector('.bagIntel')?.remove();
@@ -287,25 +286,15 @@ renderBagIntel=function(){
   const card=page.querySelector('.bagCard');
   if(!card||!items.length)return;
   const rows=items.map(item=>{
-    const cat=normalizeBagCategory(item.type);
-    const model=bagDisplayModel(item);
-    const verified=item.model!=='__custom__' && item.brand!=='Other / not listed';
-    let score=null;
-    if(verified){try{score=bagFitScore(cat,{brand:item.brand,model},profile,fits)}catch(e){}}
-    const grade=score?fitLetter(score):'—';
-    let traits={pills:[],source:verified?'Catalog entry':'Unverified manual entry'};
-    try{if(verified)traits=attributePills(cat,{brand:item.brand,model})}catch(e){}
-    return `<div class="bagGradeCard">
-      <div class="bagGradeTop">
-        <small>${bagTypeLabel(item.type)}</small>
-        <div><h3>${item.brand?item.brand+' ':''}${model}${item.loft?' · '+item.loft:''}</h3><div class="dataConfidence">${traits.source||'Catalog entry'}</div></div>
-        <div class="bagGradeCircle">${grade}</div>
-      </div>
-      ${traits.pills?.length?`<div class="bagTraitRow">${traits.pills.map(x=>`<span class="bagTrait">${x}</span>`).join('')}</div>`:''}
-      ${score?`<div class="bagGradeWhy">Modeled fit score: <b>${score}/100</b>. FORM compares the verified product profile with your saved golfer profile and completed fittings.</div>`:`<div class="bagGradeWhy">Saved to your bag. FORM will not assign a fit grade until this product is verified in the equipment catalog.</div>`}
-    </div>`;
+    const model=savedText(bagDisplayModel(item));
+    const target=({wedge:"wedges",hybrid:"fairway",utility:"irons"})[item.type]||item.type;
+    return `<div class="bagGradeCard"><div class="bagGradeTop">
+      <small>${bagTypeLabel(item.type)}</small>
+      <div><h3>${item.brand==="Other / not listed"?"":savedText(item.brand)} ${model}${item.loft?" · "+savedText(item.loft):""}</h3>
+      <div class="dataConfidence">${fits[target]?.topMatch?"Last fit · "+savedText(fits[target].topMatch):"No fitting saved yet"}</div></div>
+      <button class="ghostBtn" onclick="openFit('${target}')">Fit →</button></div></div>`;
   }).join('');
-  card.insertAdjacentHTML('afterend',`<div class="bagIntel"><div class="sectionHead"><div><div class="eyebrow">Bag intelligence</div><h2>What deserves attention?</h2></div><p>Each club is evaluated separately, including duplicate club types.</p></div>${rows}</div>`);
+  card.insertAdjacentHTML('afterend',`<div class="bagIntel"><div class="eyebrow">My bag</div><h2>Your equipment and latest fits</h2>${rows}</div>`);
 };
 
 setTimeout(()=>{if(document.getElementById('page-profile')?.classList.contains('active'))renderProfilePage()},0);
@@ -345,6 +334,35 @@ function editOpeningBrandScope(){
 
 // Rebind handedness cards so selection advances to the brand question without
 // allowing the generic flow to ask handedness again.
+function confidenceAdjustedDriverScore(rawScore,confidence){
+  const conf=Math.max(0,Math.min(100,Number(confidence)||0));
+  const evidencePenalty=(100-conf)*0.52;
+  const evidenceCeiling=Math.min(99.5,58+conf*0.42);
+  const adjusted=Math.min(rawScore-evidencePenalty,evidenceCeiling);
+  return Math.max(50,Math.round(adjusted*10)/10);
+}
+function driverDataStrengthCopy(conf){
+  if(conf>=92)return {
+    label:'Strong evidence',
+    text:'FORM has enough specific information to make a strong recommendation. The score already reflects the small amount of remaining uncertainty.'
+  };
+  if(conf>=84)return {
+    label:'Good evidence',
+    text:'This is a credible recommendation, but exact launch-monitor numbers or more complete current-driver details could refine the order of close alternatives.'
+  };
+  if(conf>=74)return {
+    label:'Provisional recommendation',
+    text:'FORM sees a likely direction, but the available information is not strong enough to support an elite recommendation score. Add reliable data later and FORM will re-evaluate the fit.'
+  };
+  return {
+    label:'Early recommendation',
+    text:'Treat this as a starting point, not a purchase-level conclusion. The best driver may fit better than the score shown, but FORM cannot support a stronger recommendation until more information is added.'
+  };
+}
+
+// The live shell already loads dedicated Driver controllers. Keep the earlier
+// event bindings and scoring overrides out of the profile initialization path.
+function installLegacyDriverOverrides(){
 document.querySelectorAll('[data-group="handed"] .opt').forEach(btn=>{
   btn.onclick=()=>{
     const group=btn.closest('[data-group]');
@@ -413,32 +431,6 @@ next=function(){
 };
 
 // Confidence now affects the displayed score rather than competing with it.
-function confidenceAdjustedDriverScore(rawScore,confidence){
-  const conf=Math.max(0,Math.min(100,Number(confidence)||0));
-  const evidencePenalty=(100-conf)*0.52;
-  const evidenceCeiling=Math.min(99.5,58+conf*0.42);
-  const adjusted=Math.min(rawScore-evidencePenalty,evidenceCeiling);
-  return Math.max(50,Math.round(adjusted*10)/10);
-}
-function driverDataStrengthCopy(conf){
-  if(conf>=92)return {
-    label:'Strong evidence',
-    text:'FORM has enough specific information to make a strong recommendation. The score already reflects the small amount of remaining uncertainty.'
-  };
-  if(conf>=84)return {
-    label:'Good evidence',
-    text:'This is a credible recommendation, but exact launch-monitor numbers or more complete current-driver details could refine the order of close alternatives.'
-  };
-  if(conf>=74)return {
-    label:'Provisional recommendation',
-    text:'FORM sees a likely direction, but the available information is not strong enough to support an elite recommendation score. Add reliable data later and FORM will re-evaluate the fit.'
-  };
-  return {
-    label:'Early recommendation',
-    text:'Treat this as a starting point, not a purchase-level conclusion. The best driver may fit better than the score shown, but FORM cannot support a stronger recommendation until more information is added.'
-  };
-}
-
 // Replace the current Driver result renderer with confidence-adjusted scores.
 showResults=function(){
   const raw=golfer(),g=driverProfile(raw),rawRows=driverRankV43(g);
@@ -508,3 +500,5 @@ openFit=function(id){
   }
   return _openFitV62QA(id);
 };
+
+}

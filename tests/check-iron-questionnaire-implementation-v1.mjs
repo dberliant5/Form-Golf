@@ -1,0 +1,352 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {IRON_QUESTIONNAIRE_V1 as Q,DRIVER_PARITY_CONTRACT_V1 as C} from "./iron-questionnaire-contract-v1.mjs";
+const src=fs.readFileSync(new URL("../assets/iron-questionnaire-v1.js",import.meta.url),"utf8");
+const hooks={
+ handedness:['choice("handedness"'],brand_scope:['id="ironBrandScope"','class="brandMode"'],current_irons:['<select id="ironCurrentIrons"','<select id="currentBrand"'],
+ current_set_makeup:['choice("currentSetMakeup"'],seven_iron_distance_or_speed:['id="ironCarry"'],
+ strike_location:['data-field="strike"','class="ironFaceWrap"','class="strikeTargets"'],strike_source:['choice("strikeSource"'],
+ strike_consistency:['choice("strikeConsistency"'],directional_miss:['choice("direction"'],trajectory:['choice("trajectory"'],
+ carry_consistency:['choice("carryConsistency"'],turf_divot:['choice("turf"'],priorities:['data-field="priorities"','class="choiceRow priorityRank"'],
+ launch_monitor_detail:['choice("launchMonitorDetail"'],review:['id="ironReview"','id="ironReviewPanel"','Your iron test list']
+};
+const implemented=[],missing=[];
+for(const stage of Q){const required=hooks[stage.id];assert.ok(required,`No implementation hook definition for ${stage.id}`);const ok=required.every(token=>src.includes(token));(ok?implemented:missing).push(stage.id);}
+assert.deepEqual(missing,[],"Every contracted Iron questionnaire stage must have a real preview control before questionnaire-complete status");
+assert.deepEqual(implemented,Q.map(x=>x.id));
+for(const v of ["range","general","none"])assert.ok(src.includes(`["${v}"`),`launch-monitor option ${v} missing`);assert.ok(!src.includes('data-v="exact"'));
+for(const v of ["confirmed","repeated","guess","unknown"])assert.ok(src.includes(`["${v}"`),`strike-source option ${v} missing`);
+assert.equal(C.strikeMap.interactiveGraphicRequired,true);assert.equal(C.strikeMap.sourceConfidenceRequired,true);
+assert.equal(C.priorities.singleChoiceForbidden,true);assert.ok(src.includes("S[k].push(v)"),"priority order must be retained");
+assert.equal(C.results.specificModelsRequired,true);assert.ok(src.includes("model:row.model")&&fs.readFileSync(new URL("../assets/fit-explorer.mjs",import.meta.url),"utf8").includes("escape(m.model)"),"result cards must render the specific model identity");
+assert.ok(src.includes("Where do you struggle with your irons, if anywhere?"));
+console.log("PASS iron questionnaire implementation coverage",implemented.length,"contracted stages implemented; FORM UX parity gates locked");
+
+const driver=fs.readFileSync(new URL("../form-shell-14-11-7-v228.html",import.meta.url),"utf8");
+for(const wording of ["Are you right- or left-handed?","Only selected brands","Exclude selected brands","Which brands should FORM consider?"]){
+ assert.ok(driver.includes(wording)&&src.includes(wording),wording);
+}
+assert.doesNotMatch(src,/handicap|Which way do you play|JSON.stringify/i);
+assert.ok(src.includes('id="high"')&&src.includes("S.high>=S.ironCarry"));
+const {compare,eligible,catalog}=await import("../assets/iron-comparison-v1.mjs");
+const all={brandMode:"all",brands:[]};
+const only={brandMode:"choose",brands:["PING"]};
+assert.equal(eligible(only).length+eligible({...only,brandMode:"exclude"}).length,eligible(all).length);
+assert.ok(catalog({}).PING.includes("i240"));
+for(const goal of ["distance","stopping","dispersion","forgiveness"]){
+ const {rows,key}=compare(all,goal);
+ assert.ok(rows.length>1 && rows.every(r=>Number.isFinite(r.value)&&r.url?.startsWith("https://")));
+ assert.equal(rows.length,eligible(all).filter(x=>Number.isFinite(x[key])).length);
+ assert.deepEqual(compare(only,goal).rows,rows.filter(x=>x.model.startsWith("Ping ")));
+}
+const toe={...all,strike:"mid_toe",strikeSource:"confirmed",strikeConsistency:"consistent"};
+assert.equal(compare(toe,"forgiveness").key,"zoneCarry");
+assert.equal(compare({...toe,strikeSource:"guess"},"forgiveness").key,"dispersion95SqFt");
+assert.equal(compare({...toe,strike:"high_toe"},"forgiveness").key,"dispersion95SqFt");
+
+const app=fs.readFileSync(new URL("../assets/app-1.js",import.meta.url),"utf8");
+assert.ok(driver.includes('id="page-irons"') && driver.includes("openFit('irons')"));
+assert.match(app,/function startCategoryFit\(id,saved\)\{\s*if\(id==='irons'\)[^]*?mountIron\(host,saved\)/);
+for(const title of ["Then what does it do?","Do you have launch-monitor data?","Review My Answers","Generate My Fit →","One-brand fitting"]){
+ assert.ok(src.includes(title)&&driver.includes(title),title);
+}
+assert.deepEqual(eligible({...only,brandMode:"single"}),eligible(only));
+assert.ok(src.includes('data-edit=') && src.includes('Save changes'));
+
+const {ironReport}=await import("../assets/iron-comparison-v1.mjs");
+const report=ironReport({...toe,priorities:["forgiveness","distance"]});
+assert.equal(report.primary.key,"zoneCarry");
+assert.equal(report.first.value,Math.min(...report.primary.rows.map(r=>r.value)));
+assert.ok(report.shortlist.length<=5);
+assert.equal(new Set(report.shortlist.map(r=>r.model.split(" ")[0])).size,report.shortlist.length);
+assert.equal(ironReport({...only,priorities:["stopping","distance"]}).primary.goal,"distance");
+assert.ok(ironReport({...only,priorities:["distance","dispersion"]}).shortlist.every(r=>r.model.startsWith("Ping ")));
+assert.equal(ironReport({...only,priorities:["stopping"]}).first,undefined);
+assert.ok(src.includes("Head-to-head")&&src.includes("How FORM reads your fit"));
+
+const restricted=ironReport({...only,priorities:["distance","dispersion"]});
+const outsider=ironReport({brandMode:"all",priorities:["distance"]}).primary.rows.find(x=>!x.model.startsWith("Ping "));
+const [currentBrand,...modelParts]=outsider.model.split(" ");
+const withControl=ironReport({...only,priorities:["distance","dispersion"],currentBrand,currentIrons:modelParts.join(" ")});
+assert.deepEqual(withControl.primary.rows,restricted.primary.rows);
+assert.deepEqual(withControl.shortlist,restricted.shortlist);
+assert.equal(withControl.current,undefined);
+assert.deepEqual(withControl.comparisons[0].club,outsider);
+assert.equal(withControl.comparisons[0].advantage,Math.sign(outsider.value-restricted.first.value));
+assert.equal(restricted.comparisons.length,0);
+const {pairedTest}=await import("../assets/iron-comparison-v1.mjs");
+const paired=pairedTest(report.metrics);
+assert.ok(paired.count>=3 && paired.ranks.every(n=>n>=1&&n<=paired.count));
+assert.equal(pairedTest([{rows:[]},{rows:[]}]),null);
+assert.equal(pairedTest([{rows:[{model:"A",value:1},{model:"B",value:2},{model:"C",value:3}]},{rows:[{model:"C",value:3},{model:"B",value:2},{model:"A",value:1}]}]).model,"B");
+
+const {guide,questions,pools}=await import("../assets/fit-guides.mjs");
+const {runInNewContext}=await import("node:vm");
+const schemas=runInNewContext(app.slice(0,app.indexOf('let activeCat'))+';fitSchemas');
+const ballSource=fs.readFileSync(new URL("../assets/app-2.js",import.meta.url),"utf8");
+const ball=runInNewContext(ballSource.slice(ballSource.indexOf('const formBallDB='),ballSource.indexOf('const _formBaseResults'))+';({formBallDB,formBallScore,formBallWeights,formBallTarget})');
+for(const id of ["ball","fairway","putter","wedges","apparel","gloves","bags"]){
+ assert.ok(driver.includes('data-home-fit="'+id+'"')&&driver.includes('data-fit-accordion="'+id+'"'));
+ const list=questions(id,schemas);
+ assert.equal(new Set(list.map(q=>q.id)).size,list.length);
+ for(const q of list)for(const v of q.opts){
+   const a=Object.fromEntries(list.map(x=>[x.id,x.opts[0]]));a[q.id]=v;
+   a.brands=[pools[id][0]];
+   const {models,reason,test,extra}=guide(id,a,ball.formBallDB);
+   if(id==="ball")assert.ok(ball.formBallDB.every(b=>Number.isFinite(ball.formBallScore(b,a))));
+   assert.ok(models.length>=(a.brandMode.startsWith("All brands")?2:1)&&models.every(x=>x.model&&x.why&&x.risk&&x.drill));
+   assert.ok(reason&&test&&extra&&!/undefined/.test(reason+test+extra));
+ }
+}
+console.log("PASS all seven additional fitting guides");
+const {modes,wedgeBrands,eligibleBrands,wedgePicks}=await import("../assets/wedge-fit.mjs");
+const wedgeQuestions=questions("wedges",schemas);
+assert.equal(wedgeQuestions[1].id,"brandMode");
+const defaults=Object.fromEntries(wedgeQuestions.map(q=>[q.id,q.opts[0]]));
+for(let mask=0;mask<2**wedgeBrands.length;mask++){
+ const brands=wedgeBrands.filter((_,i)=>mask&(1<<i));
+ for(const [i,[brandMode]] of modes.entries()){
+  const a={...defaults,brands,brandMode};
+  const expected=i===0?wedgeBrands:i===1?brands:i===2&&brands.length?wedgeBrands.filter(b=>!brands.includes(b)):i===3&&brands.length===1?brands:[];
+  assert.deepEqual(eligibleBrands(a),expected);
+  if(!expected.length){assert.throws(()=>wedgePicks(a));continue}
+  const picks=guide("wedges",a).models;
+  assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
+  assert.equal(new Set(picks.map(x=>x.model)).size,expected.length===1?({Titleist:6,Kirkland:1}[expected[0]]??3):expected.length);
+ }
+}
+assert.notEqual(wedgePicks(defaults)[0].model,wedgePicks({...defaults,shots:"Bunkers",bunker:"Soft / fluffy"})[0].model);
+const pingSoles=wedgePicks({...defaults,brands:["PING"],brandMode:modes[3][0]});
+for(const [sole,specs] of [["S",["12°","10°"]],["W",["14°","50°","60°"]],["T",["6°","58°","62°"]]]){
+ const row=pingSoles.find(m=>m.model==="PING s259 "+sole);
+ assert.ok(row.url.endsWith("/s259-wedge")&&specs.every(spec=>row.why.includes(spec)));
+}
+const sandProfile={...defaults,shots:"Bunkers",delivery:"Not sure",conditions:"Mixed",brands:["Titleist"],brandMode:modes[3][0]};
+for(const [bunker,sole] of [["Firm / shallow sand","06 K"],["Soft / fluffy","12 K"]]){
+ const rows=guide("wedges",{...sandProfile,bunker}).models;
+ assert.equal(rows[0].model,"Titleist Vokey SM11 "+sole);
+ assert.deepEqual(rows.filter(m=>m.factors.Shots.weight===2),[rows[0]]);
+ assert.ok(rows.every(m=>m.factors.Delivery.weight===null));
+ assert.match(rows[0].why,/58° and 60°/);
+}
+const firm=guide("wedges",{...sandProfile,brandMode:modes[0][0],bunker:"Firm / shallow sand"}).models;
+for(const row of firm)assert.equal(row.factors.Shots.weight===2,row.traits.includes("tight"));
+console.log("PASS wedge scope combinations and sand-specific comparisons");
+const kirk=guide("wedges",{...defaults,brandMode:modes[3][0],brands:["Kirkland"]});
+assert.equal(kirk.models.length,1);
+assert.match(kirk.models[0].why,/52°.*56°.*60°.*exceeds 8°/);
+
+const {direction}=await import("../assets/putter-fit.mjs");
+for(const [id,pool] of Object.entries(pools)){
+ const list=questions(id,schemas);
+ assert.equal(list[1].id,"brandMode");
+ const base=Object.fromEntries(list.map(q=>[q.id,q.opts[0]]));
+ for(const brand of pool){
+  for(const mode of [1,2,3]){
+   const options={...base,brandMode:modes[mode][0],brands:[brand]};
+   const result=guide(id,options,ball.formBallDB);
+   assert.ok(result.models.length);
+   assert.ok(result.models.every(m=>m.model.startsWith(brand+" ")===(mode!==2)));
+  }
+ }
+ if(id==="putter"){
+  for(const handedness of ["Left-handed","Right-handed"])for(const start of ["Push","Pull"]){
+   const a={...base,start,handedness};
+   const {models}=guide(id,a);
+   const right=(handedness==="Right-handed")===(start==="Push");
+   assert.ok(direction(a).includes(right?"starts right":"starts left"));
+   assert.equal(models.length,handedness==="Right-handed"?18:13);
+   assert.ok(models.every(m=>m.drill.includes(direction(a))));
+   assert.equal(new Set(models.map(m=>m.risk)).size,models.length);
+  }
+  assert.notEqual(guide(id,base).models[0].model,guide(id,{...base,stroke:"Strong arc",aim:"Small sightline / dot"}).models[0].model);
+ }
+}
+console.log("PASS guide brand inclusion, exclusion, putter handedness and story coverage");
+
+for(const entry of ["index.html","static-test-v995.html"]){
+ const loader=fs.readFileSync(new URL("../"+entry,import.meta.url),"utf8");
+ for(const script of ["driver-strike-face-v231.js","driver-interview-copy-v156.js"])assert.ok(loader.includes(script),entry+" must load "+script);
+}
+assert.equal(ball.formBallWeights({driverSpin:"No idea"}).ds,0);
+assert.equal(ball.formBallWeights({feel:"No preference"}).feel,0);
+for(const id of Object.keys(pools)){
+ const a=Object.fromEntries(questions(id,schemas).map(q=>[q.id,q.opts[0]]));
+ const scored=ball.formBallDB.map(b=>({...b,score:ball.formBallScore(b,a)})).sort((a,b)=>b.score-a.score);
+ const rows=guide(id,a,scored,{...ball.formBallTarget(a),weights:ball.formBallWeights(a)}).models;
+ assert.ok(rows.length>2&&rows.every((x,i)=>Number.isFinite(x.score)&&(!i||x.score<=rows[i-1].score)),id);
+}
+
+const defaultsFor=id=>Object.fromEntries(questions(id,schemas).map(q=>[q.id,q.opts[0]]));
+const sample=(id,opts)=>guide(id,{...defaultsFor(id),...opts}).models;
+const ambiguous=sample('fairway',{role:'Not sure',look:'No preference',lie:'Fairway',flight:'Too low'});
+assert.deepEqual(ambiguous.map(x=>x.score),[1,1,1,1,1,1,1,0,0,0,0]);
+assert.deepEqual(new Set(ambiguous.filter(x=>x.score===1).map(x=>x.model)),new Set([
+ "TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue","Callaway Elyte X Fairway","Titleist GT1 Fairway","Titleist GT2 Hybrid","Titleist GTS2 Fairway","Titleist GTS3 Fairway"
+]));
+assert.ok(sample("fairway",{role:"Not sure",look:"No preference",lie:"Fairway",flight:"About right"}).every(x=>x.score===0));
+assert.match(sample('fairway',{role:'Replace a long iron',lie:'Rough'})[0].profile,/Hybrid/);
+assert.equal(sample('gloves',{material:'Wet-weather grip'})[0].profile,'Rain');
+assert.equal(sample('gloves',{material:'Durability'})[0].profile,'Practice');
+assert.equal(sample('apparel',{shoe:'Traction'})[0].factors.Focus.value,'Stability');
+assert.equal(sample('apparel',{shoe:'Walking comfort'})[0].factors.Focus.value,'Walking');
+assert.equal(sample('bags',{mode:'Push cart'})[0].factors.Use.value,'Cart');
+assert.equal(sample('bags',{mode:'Carry'})[0].factors.Use.value,'Carry');
+const standard=defaultsFor('ball'),control=ball.formBallDB[0];
+assert.equal(ball.formBallScore(control,standard),ball.formBallScore({...control,value:5},standard));
+assert.ok(ball.formBallScore({...control,value:4.5},{...standard,priority:'Value'})>ball.formBallScore(control,{...standard,priority:'Value'}));
+const dispersion={...standard,priority:'Driver dispersion',conditions:'Mixed conditions',driverSpin:'No idea',driverFlight:'Too high / balloons',ironFlight:'More height'};
+assert.equal(ball.formBallWeights(dispersion).wind,0);
+assert.equal(ball.formBallWeights(dispersion).speed,0);
+assert.equal(ball.formBallScore(control,dispersion),ball.formBallScore({...control,wind:1,speed:1,ds:1},dispersion));
+assert.ok(ball.formBallWeights({...dispersion,conditions:'Wind stability'}).wind>0);
+assert.ok(ball.formBallWeights({...dispersion,driverSpin:'Feels high'}).ds<ball.formBallWeights({...dispersion,driverSpin:'3,200+ rpm'}).ds);
+assert.ok(ball.formBallTarget(dispersion).launch<ball.formBallTarget({...dispersion,priority:'Iron consistency'}).launch);
+const ballRows=opts=>{
+ const a={...standard,...opts};
+ return guide("ball",a,ball.formBallDB.map(b=>({...b,score:ball.formBallScore(b,a)})),{...ball.formBallTarget(a),weights:ball.formBallWeights(a)}).models;
+};
+assert.ok(ballRows(dispersion).every(m=>!m.factors.Wind&&!m.factors.Speed&&!m.factors['Driver spin']));
+assert.ok(ballRows({priority:"Feel",feel:"Soft"}).every(m=>Object.keys(m.factors)[0]==="Feel"));
+const {ballNames,ballBrands,ballSource:robotURL}=await import("../assets/ball-fit.mjs");
+assert.equal(new Set(ballNames).size,62);
+assert.equal(new Set(ballBrands).size,13);
+for(const name of ball.formBallDB.map(b=>b.name))assert.ok(ballNames.includes(name));
+for(const name of ["Kirkland Signature V3.0","Vice Pro Plus","Callaway Supersoft","Wilson Duo Soft","Bridgestone Tour B RX"])assert.ok(ballNames.includes(name));
+const measured=sample("ball",standard);
+assert.equal(measured.length,62);
+assert.ok(measured.every(x=>x.url===robotURL&&x.factors["Pitch spin"]));
+const singleBrand=sample("ball",{brandMode:modes[3][0],brands:["Kirkland"]});
+assert.equal(singleBrand.length,1);
+assert.deepEqual(singleBrand[0],measured.find(x=>x.model==="Kirkland Signature V3.0"));
+assert.equal(singleBrand[0].factors["Pitch spin"].value,"Highest");
+const distanceRows=speed=>sample("ball",{priority:"Driver distance",speed});
+assert.notDeepEqual(distanceRows("Under 85 mph").map(x=>x.model),distanceRows("115+ mph").map(x=>x.model));
+assert.equal(distanceRows("95–104 mph").find(x=>x.model==="Callaway Chrome Tour").factors["Driver carry"].value,"Highest");
+assert.equal(guide("ball",{...standard,driverSpin:"No idea",priority:"Value",driverFlight:"Not sure",ironFlight:"Current window is good",greenside:"Not sure",feel:"No preference",conditions:"Mixed conditions"}).models.filter(x=>x.score!==0).length,0);
+console.log('PASS contrasting equipment priorities and tied fairway ranks');
+
+const {equipmentList,clean,plan,none}=await import('../assets/current-equipment.mjs');
+const {putterNames,putterTask,putterShape,putterContrast}=await import('../assets/putter-fit.mjs');
+const putters=equipmentList('putter',{putters:{Custom:['Custom 1']}},putterNames);
+assert.ok(putters.includes('Custom Custom 1')&&putters.includes(none));
+const neutralPutter={baseline:'PING Fetch (2024)',head:'No preference',aim:'Not sure',stroke:'Not sure',feel:'No preference'};
+const putt=(impact,override={})=>sample('putter',{...neutralPutter,feedback:{impact},...override});
+assert.equal(putt('Too firm')[0].factors.Feel.value,'Soft');
+assert.equal(putt('Too soft')[0].factors.Feel.value,'Firm / crisp');
+assert.equal(putt('Too firm',{feel:'Firm / crisp'})[0].factors.Feel.value,'Firm / crisp');
+assert.deepEqual(putt('Not sure').map(m=>m.score),putt('Not sure',{baseline:none}).map(m=>m.score));
+assert.deepEqual(clean('putter',{keep:'<invalid>',impact:'Too soft'}),{impact:'Too soft'});
+assert.match(plan('putter',{change:'Pace on long putts'}),/25 feet/);
+
+for(const id of ["bags","apparel"]){
+ const all=sample(id,{});
+ assert.equal(all.length,9);
+ assert.equal(pools[id].length,5);
+ assert.ok(all.every(m=>m.url.startsWith('https://')&&m.risk&&m.why&&m.drill));
+ for(const b of pools[id]){
+  const scoped=sample(id,{brandMode:modes[3][0],brands:[b]});
+  assert.ok(scoped.every(m=>m.model.startsWith(b+" ")));
+ }
+}
+assert.equal(sample("bags",{mode:"Mix of all three",divider:"6–8 way",weight:"Not important",rain:"Rarely"})[0].model,"OGIO Woodē Hybrid");
+assert.equal(sample("bags",{mode:"Riding cart",divider:"14 way",rain:"Often"})[0].model,"Sun Mountain H2NO C-130");
+assert.equal(sample("bags",{mode:"Carry",rain:"Rarely",weight:"Critical"})[0].model,"TaylorMade FlexTech SuperLite");
+assert.equal(sample("apparel",{shoe:"Traction",width:"Forefoot"})[0].model,"Nike Victory Tour 4 Wide");
+assert.equal(sample("apparel",{shoe:"Walking comfort",climate:"Hot / humid",width:"No trouble"})[0].model,"ECCO BIOM C4");
+
+assert.deepEqual(sample("putter",{handedness:"Left-handed",brands:["Cleveland"],brandMode:modes[3][0]}).map(m=>m.model).sort(),["Cleveland HB SOFT 2 #1","Cleveland HB SOFT 2 #11"]);
+assert.equal(sample("putter",{brands:["Scotty Cameron"],brandMode:modes[3][0]}).length,3);
+
+for(const [model,shape] of [["Cleveland HB SOFT 2 #8C","Blade"],["Cleveland HB SOFT 2 #8S","Blade"],["Cleveland HB SOFT 2 #11S","Large mallet"],["PING Scottsdale Anser","Blade"],["PING Scottsdale Prime Tyne C","Mallet"],["PING Scottsdale Craz-E","Mallet"]]){
+ assert.equal(putterShape(model),shape);
+ assert.ok(putters.includes(model));
+}
+for(const [miss,goal,pattern] of [["Long putts",1,/25 feet/],["Speed control",1,/25 feet/],["Short putts",2,/six-foot/],["Start line",0,/gate/]]){
+ for(const start of ["Push","Pull","On line","Not sure"]){
+  const a={...defaultsFor("putter"),miss,start};
+  assert.equal(putterTask(a).goal,goal);
+  const result=guide("putter",a);
+  assert.match(result.test,pattern);
+  if(goal===1)assert.ok(result.models.every(m=>m.drill.includes("25 feet")));
+ }
+}
+assert.equal(putterTask({miss:"Everything varies",start:"On line",pace:"Usually long"}).goal,1);
+const openHeads=putt("Not sure");
+const contrastNote=putterContrast(openHeads);
+assert.ok(openHeads.slice(0,2).every(m=>contrastNote.includes(m.model)));
+assert.doesNotMatch(contrastNote,/is closer/);
+assert.equal(putterContrast(openHeads.slice(0,1)),"");
+const focusedPlan=plan("putter",{change:"Short putts",keep:"Start line"},false);
+assert.match(focusedPlan,/Protect start line/);
+assert.doesNotMatch(focusedPlan,/three feet/);
+const dualGoal=plan("putter",{keep:"Start line",change:"Pace on long putts"});
+assert.match(dualGoal,/25 feet/);
+assert.match(dualGoal,/gate on ten straight/);
+assert.match(dualGoal,/without giving up start line/);
+assert.match(plan("wedges",{keep:"Bunker play",change:"Bunker play"}),/You also like/);
+assert.equal(plan("ball",{change:"Not sure",keep:"Not sure"}),"");
+
+// In-memory adapter doubles only. No network, identifiers or external services.
+{
+ const {extras,createExtras}=await import("../assets/result-extras.mjs");
+ assert.equal(extras.hasAnalytics,false);
+ assert.equal(extras.hasOffers,false);
+ const events=[];
+ let consent=false;
+ const options={consent:()=>consent,send:event=>events.push(event)};
+ const off=createExtras(options),mock=createExtras({...options,analytics:true});
+ mock.event("driver","results_view");
+ consent=true;
+ off.event("driver","results_view");
+ mock.event("driver","answer");
+ mock.event("unknown","model_open");
+ assert.equal(events.length,0);
+ for(const category of ["irons","driver","wedges","putter","ball","bags","fairway","apparel","gloves"]){
+  mock.event(category,"model_open",{name:"ignored"});
+  assert.deepEqual(events.at(-1),{category,action:"model_open"});
+ }
+ consent=false;
+ mock.event("driver","results_view");
+ assert.equal(events.length,9);
+ const broken=createExtras({analytics:true,consent:()=>true,send(){throw Error("unavailable")}});
+ assert.doesNotThrow(()=>broken.event("driver","results_view"));
+ const offer={category:"driver",model:"Example",href:"https://shop.invalid/product"};
+ const config={origins:["https://shop.invalid"],offers:[offer]};
+ assert.equal(createExtras(config).hasOffers,false);
+ for(const href of ["javascript:void(0)","http://shop.invalid/path","//shop.invalid","https://shop.invalid.example.org/","https://user@shop.invalid/","https://shop.invalid:4545/"]){
+  assert.equal(createExtras({...config,affiliate:true,offers:[{...offer,href}]}).hasOffers,false);
+ }
+}
+
+const {additions,validateReleases}=await import("../assets/release-catalog.mjs");
+validateReleases(additions);
+const invalid=structuredClone(additions);
+invalid.ball[0].rpm.push(invalid.ball[0].rpm[0]);
+assert.throws(()=>validateReleases(invalid));
+const {spinTests,testBallNames}=await import("../assets/ball-fit.mjs");
+assert.equal(testBallNames.length,18);
+assert.equal(spinTests({greenside:"High"},["Callaway"])[0].rows[0].rpm,5992);
+assert.equal(spinTests({greenside:"I prefer release"},["Callaway"])[0].rows[0].rpm,4002);
+assert.equal(spinTests({},["Vice"]).length,0);
+assert.ok(testBallNames.every(x=>!ballNames.includes(x)));
+assert.ok(catalog({}).Titleist.includes("T250 Launch Spec"));
+for(const id of ["putter","bags","apparel","gloves","fairway"]){
+ for(const [name] of additions[id])assert.ok(sample(id,{}).some(m=>m.model===name),name);
+}
+console.log("PASS release validation, cohort separation and coverage");
+
+{
+ const {review,sources}=await import("../tools/review-releases.mjs");
+ assert.deepEqual(Object.keys(sources).sort(),Object.keys(additions).sort());
+ const fixture=async url=>({ok:true,url,text:async()=>'<a href="/product/item">Model</a>'});
+ const initialScan=await review({},fixture);
+ assert.equal(initialScan.review.length,9);
+ assert.equal((await review(initialScan,fixture)).review.length,0);
+ const changed=await review(initialScan,async url=>({ok:true,url,text:async()=>'<a href="/product/item">Updated</a><a href="/product/new">New</a><a href="https://example.com/product/test">External</a>'}));
+ assert.equal(changed.review.length,18);
+ const badScan=await review(initialScan,async()=>({ok:false,status:503}));
+ assert.equal(badScan.errors.length,9);
+ assert.deepEqual(badScan.listings,initialScan.listings);
+ console.log("PASS release discovery and failure recovery");
+}

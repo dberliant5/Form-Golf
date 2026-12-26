@@ -1,0 +1,345 @@
+import {additions} from "./release-catalog.mjs";
+import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
+import {firstTest} from "./fit-decisions.mjs";
+import {mountTest} from "./club-test.mjs";
+import {bags,shoes} from "./gear-catalog.mjs";
+import {compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
+import {putterNames,putterShape,putterTask,putterContrast} from "./putter-fit.mjs";
+import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
+
+function brandQuestion(q,a,pool){
+ const selected=a.brands||[],mode=modes.findIndex(([v])=>v===a.brandMode);
+ const available=eligibleBrands(a,pool);
+ return `<div id="ironBrandScope"><h1 tabindex="-1">${q.q}</h1>
+ <p class="lead">Choose among the ${pool.length} brands in this fitting.</p>
+ <div class="brandModeGrid">${modes.map(([name,desc],i)=>`<button class="brandMode${i===mode?" active":""}" aria-pressed="${i===mode}" data-mode="${i}"><b>${name}</b><span>${desc}</span></button>`).join("")}</div>
+ ${mode>0?`<div id="ironBrandPicker"><div class="options">${pool.map((brand,i)=>`<button data-brand="${i}" class="opt${selected.includes(brand)?" on":""}" aria-pressed="${selected.includes(brand)}">${brand}</button>`).join("")}</div></div>`:""}
+ <p id="scope" aria-live="polite">${available.length?"Comparing "+available.join(", "):mode<0?"":selected.length?"Include at least one brand.":"Select a brand to continue."}</p></div>`;
+}
+import {fittingRoot,saveReport} from "./fit-shell.mjs";
+import {explorer} from "./fit-explorer.mjs";
+import {guide,questions,pools,longClubNames} from "./fit-guides.mjs";
+
+export function mountCategory(host,id,saved){
+ const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
+ const list=questions(id,fitSchemas);
+ const names={
+   putter:putterNames,ball:[...ballNames,...testBallNames],
+   bags:bags.map(row=>row[0]),
+   gloves:[...additions.gloves.map(row=>row[0]),"FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
+   apparel:[...shoes.map(row=>row[0]),"adidas TOUR360"],
+   fairway:longClubNames,
+   wedges:[...wedgeNames,"TaylorMade MG5","Titleist Vokey SM11","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
+ };
+ const options=equipmentList(id,historicalEquipmentDB,names[id],saved?.baseline);
+ list.splice(id==="ball"?0:2,id==="ball"?1:0,{id:"baseline",q:prompt(id),opts:options});
+ const preferences=id==="putter"?list.filter(q=>["aim","head","feel"].includes(q.id)):[];
+ if(preferences.length){
+   list.splice(list.indexOf(preferences[0]),preferences.length,{id:"preferences",q:"Any preferences for your next putter?",opts:[]});
+ }
+ const review=list.length,results=review+1;
+ const answers={},pool=pools[id];
+ function setPreferences(source){
+   for(const {id:key,opts} of preferences)answers[key]=opts.includes(source?.[key])?source[key]:key==="aim"?"Not sure":"No preference";
+   if(preferences.length)answers.preferences=true;
+ }
+ setPreferences(saved);
+ for(const {id:key,opts} of list)if(opts.includes(saved?.[key]))answers[key]=saved[key];
+ {
+   answers.brands=pool.filter(b=>Array.isArray(saved?.brands)&&saved.brands.includes(b));
+   if(!eligibleBrands(answers,pool).length)delete answers.brandMode;
+ }
+ if(saved&&!answers.baseline)answers.baseline=options.find(x=>x===saved.currentBall||x.endsWith(" "+saved.currentBall))||other;
+ if(!saved){
+   const bag=formLoad()?.bag||{};
+   const entry=id==="fairway"&&!bag.fairway?.model?bag.hybrid:bag[({ball:"balls",putter:"putters"})[id]||id];
+   const label=entry?.brand+" "+entry?.model;
+   const name=id==="fairway"?longClubLabel(label,entry===bag.hybrid?"hybrid":"fairway"):label;
+   if(options.includes(name))answers.baseline=name;
+ }
+ answers.feedback=answers.baseline===none?{}:clean(id,saved?.feedback);
+ // The interview's main concern is the only improvement goal.
+ function syncGoal(){
+   if(id!=="putter")return;
+   const f=answers.feedback;
+   delete f.change;
+   if(answers.baseline===none)return;
+   const goal=({"Short putts":"Short putts","Start line":"Start line","Long putts":"Pace on long putts","Speed control":"Pace on long putts"})[answers.miss];
+   if(goal){
+     f.change=goal;
+     if(f.keep===goal)delete f.keep;
+   }
+ }
+ function syncShape(){
+   if(id!=="putter")return;
+   const shape=putterShape(answers.baseline);
+   if(shape)answers.feedback.shape=shape;
+   else if(answers.baseline!==other)delete answers.feedback.shape;
+   syncGoal();
+ }
+ syncShape();
+ let index=saved?list.findIndex(q=>!answers[q.id]):0;
+ if(index<0)index=results;
+ let editing=false,previous,returnTo;
+ // Older saved wedge reports have no brand choice. Preserve the other answers.
+ let legacy=!!saved&&id==="wedges"&&!answers.brandMode&&list.every(q=>q.id==="brandMode"||answers[q.id]);
+ const count=n=>String(n).padStart(2,'0');
+ function report(){
+  const empty=answers.baseline===none;
+  const known=!empty&&answers.baseline!==other;
+  if(id==="ball")answers.currentBall=known?answers.baseline:"Other / not sure";
+  let {models,reason,test,extra}=guide(id,answers);
+  const [lead,...others]=models;
+  const task=firstTest(id,answers);
+  if(empty)extra=extra.replace("Keep your putter if another head does not improve starts or pace.","Start with the head that gives you the most repeatable starts and pace.").replace("Measure your current wedge distances first.","Measure your shortest iron first.");
+  const own=models.find(m=>m.model===answers.baseline);
+  let reference=own;
+  const maker=pool.find(b=>answers.baseline.startsWith(b+" "));
+  if(!own&&known&&maker){
+    const scope={...answers,brands:[maker],brandMode:modes[3][0]};
+    reference=guide(id,scope).models.find(m=>m.model===answers.baseline);
+  }
+  if(id==="putter"&&!empty){
+    const shape=answers.feedback.shape;
+    if(shape&&shape!=="Not sure"){
+      reference={model:answers.baseline,factors:{...reference?.factors,Shape:{value:shape}}};
+    }
+  }
+  if(own)own.current=true;
+  if(own)own.why="You already use this model. "+own.why.replace("You already play this ball. Keep it as the baseline. ","");
+  const heading=empty?"Establish a baseline":known?answers.baseline:"Your current equipment";
+  const advice=empty?"Use the first option as a reference and repeat the same test with each alternative.":plan(id,answers.feedback,id!=="putter");
+  const feedbackLine=empty?"":summary(answers.feedback);
+  const hiddenTie=id==="wedges"&&!own&&reference&&eligibleBrands(answers,pool).includes(maker)&&reference.score===lead.score;
+  const signals=id==="putter"?Object.keys(lead.factors).filter(k=>lead.factors[k].weight!=null):[];
+  const openFit=id==="putter"&&!signals.length;
+  const groups=id==="ball"?spinTests(answers,eligibleBrands(answers,pool)):[];
+  const ballControl=id==="ball"&&testBallNames.includes(answers.baseline)?"This edition is a separate pitch-test reference. Its full-game fit is unknown. Compare it on your own shots.":id==="ball"&&known&&!own?
+    !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
+    reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
+    "Your current ball is outside your filters. Test it against the leading option before switching.":"";
+  const verdict=ballControl||(openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. The table shows one grind per brand and breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
+  const trial=empty?test.replace("Alternate with your current putter","Alternate two demo putters").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
+  if(!task[1])task[1]=trial;
+  if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
+  const tied=lead.score!=null?others.filter(m=>m.score===lead.score):[];
+  const wedgeNote=id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
+  const field=eligibleBrands(answers,pool);
+  const tiedModels=[lead,...tied].map(m=>m.model);
+  const limit=id==="ball"&&models.length===1?"Only one tested ball matches your filters. Widen your brand selection to compare.":models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
+  const caveat=({
+    putter:answers.evidence==="Gate or measured data"?"You checked the start line. Verify the suggested neck at your playing length.":"A measured start line would make this comparison more reliable.",
+    ball:answers.priority==="Feel"&&answers.feel==="No preference"?"You ranked feel first but left it open. Choose a firmness to include feel in the ranking.":"Test the same edition if possible. A shared name can span several generations.",
+    wedges:answers.loft==="Not sure"?"Confirm your pitching wedge loft before choosing gaps.":"Check carry gaps and available lofts before choosing your set.",
+    fairway:answers.gap==="Not sure"?"Measure the two clubs either side of the gap first.":"Use actual carry distances to choose loft.",
+    bags:"Weights and pocket counts reflect the linked versions. Compare the bags fully loaded.",
+    gloves:"Confirm fit and grip with the hand you selected.",
+    apparel:"These are men’s shoe references. Sole type is a starting point. Fit and comfort need an in-person check."
+  })[id];
+  const savedTitle=tied.length?(tiedModels.length>3?tiedModels.length+" equal matches":"Tied · "+tiedModels.join(" / ")):lead.model;
+  const titleLine=tied.length?tiedModels.length>2?tiedModels.length+" options to compare":tiedModels.join(" and "):lead.model;
+  function tieBreak(){
+    switch(id){
+     case "bags":return "Pack the same clubs and layers in both bags. Compare how easily your grips slide past one another and whether you can reach your gear.";
+     case "apparel":return "Try both in the same socks. Compare heel lift on a slope, traction through a turn and pressure after walking.";
+     case "fairway":return lead.profile===tied[0].profile?"Both match the same club shape. Test similar lofts from your usual lie and compare the carry of your less centered strikes.":"Compare the wood and hybrid at similar lofts. Check which fills your gap more often from your usual lie.";
+     case "gloves":return "Try both with the same grip. Check fingertip space, palm bunching and wear after practice.";
+     case "ball":return "The overall ratings are level. Alternate these balls on the same shots and compare "+answers.priority.toLowerCase()+" first.";
+     case "wedges":return "Test the same loft from your usual lie. Compare your typical miss and how the sole moves through the turf.";
+    }
+  }
+  const leadText=tied.length?tiedModels.length>2?"Your answers leave several options level. Open the model rows to compare their tradeoffs.":tieBreak():lead.why;
+  const longRead=id==="fairway"?(()=>{
+    const group=[lead,...tied];
+    const same=group.every(m=>m.profile===lead.profile);
+    const first=same?(lead.profile==="Hybrid"?"Start with a hybrid":"Start with a fairway wood"):"Test both shapes";
+    const action=answers.gap==="Under 15 yd"?"Check for overlap first":answers.gap==="Not sure"?"Measure the gap first":first;
+    const note=answers.gap==="Under 15 yd"?"With less than 15 yards between clubs, a new one needs to earn a place through a better lie or landing angle.":
+      answers.gap==="Not sure"?"Record the typical carry of the clubs on either side before choosing a loft.":
+      same?"Compare the top picks from your usual lie and keep the one that fills the gap most consistently.":"Use similar lofts and alternate shots from your usual lie.";
+    return `<div class="longRead"><div class="eyebrow">Your fitting plan</div><h2>${action}</h2><p>${note}</p>
+     <dl>${[["Carry gap",answers.gap],["Usual lie",answers.lie],["Flight",answers.flight]].map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join("")}</dl></div>`;
+  })():"";
+  if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
+    <style>
+    #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
+    .putterReport .report100Hero{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:end;border-bottom:1px solid var(--rule);padding:22px 0}
+    #ironRoot .putterReport h1{font:400 clamp(34px,4vw,46px)/1.05 Georgia,serif;letter-spacing:-.035em;margin:8px 0 12px}
+    #ironRoot .putterReport h2{font:400 clamp(25px,3vw,34px)/1.12 Georgia,serif;margin:7px 0 12px}
+    #ironRoot .putterReport p{font:400 15px/1.55 system-ui;color:#45584f;margin:6px 0 12px}
+    .putterReport .report100Lead{border-left:1px solid var(--rule);padding-left:24px}
+    .putterReport .report100Lead strong{display:block;font:400 28px/1.15 Georgia,serif;margin:6px 0}
+    .putterReport .report100Signal{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;background:#f7f9f5;padding:18px;border:1px solid var(--rule);margin:18px 0}
+    .putterReport .report100Signal b{display:block;font:600 15px/1.4 system-ui;margin-top:5px}
+    .putterReport .putterTabs{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0}
+    #ironRoot .putterTabs button{padding:10px 14px;min-height:42px;border-radius:25px;border:1px solid var(--rule);background:white;color:var(--ink);font:600 13px system-ui;cursor:pointer}
+    #ironRoot .putterTabs button[aria-pressed=true]{background:var(--ink);color:white}
+    .putterReport .report100Read{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0 5px}
+    .putterReport .report100Read section{border-top:1px solid var(--rule);padding-top:12px}
+    .putterReport .putterMetric{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font:13px/1.4 system-ui}
+    .putterReport .putterMetric strong{text-align:right}
+    @media(max-width:680px){
+     .putterReport .report100Hero,.putterReport .report100Read{grid-template-columns:1fr;gap:10px}
+     .putterReport .report100Lead{padding-left:14px;border-left:3px solid var(--ink)}
+     .putterReport .report100Signal{grid-template-columns:1fr;gap:8px;padding:14px}
+     .putterReport .report100Signal div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+     .putterReport .report100Signal b{margin:0;text-align:right}
+    }
+    </style>
+    <div class="report100Hero"><div><div class="eyebrow">Personalized putter fit</div><h1 tabindex="-1">Your FORM report.</h1><p>${reason}</p></div>
+    <div class="report100Lead"><div class="eyebrow">${tied.length?"Equal matches":"First to test"}</div><strong>${titleLine}</strong><p>${limit}</p></div></div>
+    <div class="report100Signal"><div><span class="eyebrow">Eligible putters</span><b>${models.length}</b></div><div><span class="eyebrow">Start line</span><b>${answers.start}</b></div><div><span class="eyebrow">Long putts</span><b>${answers.pace}</b></div></div>
+    <div class="report100Read" data-putter-plan>
+      <section><div class="eyebrow">What shaped the order</div><h2>${openFit?"Open comparison":signals.join(" · ")}</h2>
+      <p>${openFit?"No stroke, shape, aim or feel preference separates these heads. The list is alphabetical.":signals.length===1?"Only one trait went into this comparison. Use the test to check the rest.":"Only the listed traits affect the order. Your main concern sets the test below."}</p>
+      <p>${caveat}</p></section>
+      <section><div class="eyebrow">Your first test</div><h2>${putterTask(answers).title}</h2><p>${trial}</p></section>
+    </div>
+    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>What FORM sees</h2>${models.length>1?`<p>${putterContrast(models)}</p>`:""}<p>${extra}</p></section>
+    <section class="reportBlock"><div data-explorer></div></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div></section>
+    </div>`};
+  return {models,reference,task,groups,lead:savedTitle,html:`<div id="ironReviewPanel">
+    <div class="ironHero"><div class="eyebrow">${title} ${id==="ball"?"· 2025 full-game test ":""}· ${tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
+    <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
+    ${id==="ball"?spinPanel(groups,answers.baseline):""}
+    ${longRead}
+    <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p><div data-reference></div></section>
+    <section class="reportBlock"><div data-explorer></div>
+    <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Robot test bands are relative to all 62 balls. Brand filters only change the shortlist.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
+ }
+ function buttons(key,label,opts,selected,disabled){
+   return `<div role="group" aria-label="${label}" style="margin-top:20px"><h2>${label}</h2>
+   <div class="options">${opts.map(v=>`<button type="button" class="opt${selected===v?" on":""}" data-putt="${key}" value="${v}" aria-pressed="${selected===v}" ${disabled===v?'disabled style="opacity:.42"':""}>${v==="Not sure"&&key==="aim"?"No preference":v}</button>`).join("")}</div></div>`;
+ }
+ function currentPutter(){
+   if(!answers.baseline||answers.baseline===none)return "";
+   const f=answers.feedback,options=choices("putter");
+   const shape=answers.baseline===other?buttons("shape","What shape is your current putter?",options.shape,f.shape):
+     f.shape?`<p class="fine">Current shape · ${f.shape}</p>`:
+     '<p class="fine">This series includes multiple head shapes. Choose a specific model if listed, or continue without a shape assumption.</p>';
+   return shape+buttons("impact","How does it feel at impact? (optional)",options.impact,f.impact);
+ }
+ function render(focus){
+   const q=list[index],done=index===results,check=index===review;
+   const output=done?report():null;
+   const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
+   const optionText=(v,key=q.id)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,summary(id==="putter"?{shape:answers.feedback.shape,impact:answers.feedback.impact}:answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const hints={
+    handedness:"Choose the hand you play with.",
+    start:"Think about the first foot of roll, before the break.",
+    evidence:"Choose your best source. It’s fine if you haven’t measured it.",
+    stroke:"Use your usual putting stroke. If you haven’t checked it, choose Not sure.",
+    gap:"Compare typical carry distances, excluding rollout.",
+    delivery:"Think about the depth of the divot you usually take.",
+    loft:"Use the loft stamped on the club or listed in its specifications.",
+    driverSpin:"Use a monitor reading if available. Choose No idea if you’re unsure. A guess carries less weight.",
+    speed:id==="ball"?"Choose your usual swing speed. FORM uses the nearest test group for your range.":"Use a normal swing, excluding your fastest attempts.",
+    rain:"Think about rounds you finish in wet conditions.",
+    side:"Pick the hand you wear the glove on.",
+    width:"Think about pressure points after walking several holes."
+   };
+   const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">One last look before FORM builds your fit.</h1>
+   <p class="lead">Tap Edit on any section if something looks wrong.</p>
+   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
+   <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
+   ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
+   `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
+   <label>Current model<select id="baseline"><option value="">Select a model</option>${[none,other,...options.slice(0,-2)].map(v=>`<option ${v===answers.baseline?"selected":""}>${v}</option>`).join("")}</select></label>
+   ${id==="putter"?currentPutter():feedback(id,answers.feedback,!answers.baseline||answers.baseline===none)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
+   `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
+   <p class="lead">${hints[q.id]||(index===0?fitSchemas[id]?.intro:"")||"Choose the closest match for a typical round."}</p>
+   <div class="options">${q.opts.map((v,i)=>`<button class="opt${answers[q.id]===v?" on":""}" aria-pressed="${answers[q.id]===v}" data-index="${i}">${optionText(v)}</button>`).join("")}</div>`;
+   const strength=id==="putter"&&q?.id==="miss"&&answers.baseline!==none?
+     buttons("keep","What works best with your current putter? (optional)",choices("putter").keep,answers.feedback.keep,answers.feedback.change):"";
+   const n=Math.min(index+1,results);
+   root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*n/results}%"></i></div><div class="stepCount">${count(n)} / ${count(results)}</div></div><div class="headerMeta">${title}</div></div>
+   <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}${strength}</div></section>
+   <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
+   <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
+
+   if(q?.id==="baseline"){
+    const menu=root.querySelector("#baseline");
+    modelFinder(menu.closest("label"),options.slice(0,-2),name=>{
+      if(menu.value===name){menu.focus();return}
+      menu.value=name;
+      menu.dispatchEvent(new Event("change"));
+    });
+    menu.onchange=e=>{
+      if(answers.baseline===e.target.value)return;
+      answers.baseline=e.target.value;
+      answers.feedback={};
+      syncShape();
+      render("#baseline");
+    };
+    if(id!=="putter")bindFeedback(root,answers.feedback);
+   }
+   if(done&&["wedges","putter","fairway","ball"].includes(id)){
+     const host=document.createElement("div");
+     host.dataset.clubTest=id;
+     root.querySelector(".currentIron").after(host);
+     const names=output.models.map(m=>m.model);
+     if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
+     const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):answers.baseline;
+     const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
+     mountTest(host,id,reference,names,goal);
+   }
+   if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models);
+   if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
+   if(done)saveReport(root,id,title,answers,output.lead,!saved);
+   if(focus){root.querySelector(focus).focus({preventScroll:true});return}
+   if(check&&returnTo!=null){
+     const b=root.querySelector('[data-edit="'+returnTo+'"]');
+     returnTo=null;
+     b.focus({preventScroll:true});b.closest('.reviewGroup').scrollIntoView({block:"center"});return;
+   }
+   root.querySelector('h1').focus({preventScroll:true});
+   window.scrollTo(0,0);
+ }
+ root.onclick=e=>{
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(b.dataset.mode!=null){
+     const name=modes[b.dataset.mode][0];
+     if(answers.brandMode!==name){answers.brandMode=name;answers.brands=[]}
+     render('[data-mode="'+b.dataset.mode+'"]');return;
+   }
+   if(b.dataset.brand!=null){
+     const name=pool[b.dataset.brand],picks=answers.brands;
+     answers.brands=answers.brandMode===modes[3][0]?[name]:picks.includes(name)?picks.filter(x=>x!==name):[...picks,name];
+     render('[data-brand="'+b.dataset.brand+'"]');return;
+   }
+   if(b.dataset.putt){
+     const key=b.dataset.putt;
+     const target=preferences.some(q=>q.id===key)?answers:answers.feedback;
+     if(target!==answers&&target[key]===b.value)delete target[key];
+     else target[key]=b.value;
+     render('[data-putt="'+key+'"][value="'+b.value+'"]');
+     return;
+   }
+   if(b.dataset.index!=null){
+     const q=list[index];
+     answers[q.id]=q.opts[Number(b.dataset.index)];
+     if(id==="putter"&&q.id==="miss"){
+       syncGoal();render('[data-index="'+b.dataset.index+'"]');return;
+     }
+     for(const x of root.querySelectorAll('.opt')){
+       x.classList.toggle("on",x===b);
+       x.setAttribute("aria-pressed",String(x===b));
+     }
+     root.querySelector("#forward").disabled=false;return;
+   }
+   if(b.dataset.edit!=null){index=Number(b.dataset.edit);returnTo=index;editing=true;previous=structuredClone(answers)}
+   else if(b.id==="back"){
+     if(editing){for(const key of Object.keys(answers))delete answers[key];Object.assign(answers,previous);editing=false;index=review}
+     else if(!index){showPage("fittings");return}
+     else index--;
+   }else if(b.id==="forward"){
+     if(editing||legacy&&index===1){legacy=false;editing=false;index=review}
+     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};setPreferences();index=0}
+     else {index++;if(index===results)saved=null}
+   }else return;
+   render();
+ };
+ render();
+}

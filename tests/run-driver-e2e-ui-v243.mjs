@@ -65,6 +65,36 @@ try {
   if ((await page.locator('#results').innerText()).trim().length < 200) throw new Error('Results narrative did not render');
   const explorerCount = await page.locator('.formCompare197').count();
   if (!explorerCount) throw new Error('Dynamic results explorer did not render');
+  const card=page.locator('#results [data-club-test="driver"]');
+  await card.locator('summary').click({timeout:6000});
+  await card.locator('#left').fill('6');
+  await card.locator('#right').fill('6');
+  if(!(await card.locator('output').innerText()).includes('Even in this round'))throw Error("Driver tie advice failed");
+  await card.locator('button').click();
+  if(!(await card.locator('small[role=status]').innerText()).includes('Saved on this browser'))throw Error("Driver test save failed");
+  const pairKey=JSON.stringify(["driver",await card.locator("#reference").inputValue(),await card.locator("#challenger").inputValue(),await card.locator("#target").inputValue()]);
+  const recorded=await page.evaluate(key=>formLoad().clubTests?.[key],pairKey);
+  if(recorded?.a!==6||recorded?.b!==6)throw Error("Driver counts missing from saved pairing");
+  const saved=await page.evaluate(()=>formLoad().fits.driver);
+  if(!saved?.driverReportV1?.finalists?.length)throw Error('Missing saved Driver shortlist');
+  const actualNames=await page.locator('#results .report100Card h2').allTextContents();
+  if(JSON.stringify(saved.driverReportV1.finalists.map(x=>x.model))!==JSON.stringify(actualNames.map(x=>x.trim())))throw Error('Saved driver order differs from results');
+  await page.locator('#results [data-driver-fits]').click({timeout:6000});
+  await page.locator('[data-view-driver]').waitFor({timeout:6000});
+  await page.reload({waitUntil:'networkidle'});
+  if(new URL(page.url()).hash!=='#resultsHub')throw Error('Driver reload lost My Fits');
+  await page.locator('[data-view-driver]').click({timeout:6000});
+  const savedRoot=page.locator('#page-guide #ironRoot:visible');
+  await savedRoot.locator('h1').waitFor({timeout:6000});
+  if(await savedRoot.locator('h1').innerText()!==saved.topMatch)throw Error('Driver leader changed after reopening');
+  if(await savedRoot.locator('[data-row]').count()!==actualNames.length)throw Error('Finalists lost after reload');
+  const trial=savedRoot.locator('[data-club-test="driver"]');
+  await trial.locator('summary').click();
+  if(await trial.locator('#left').inputValue()!=='6')throw Error('Driver trial lost after reload');
+  if(await page.evaluate(()=>formLoad().fits.driver.savedAt)!==saved.savedAt)throw Error('Viewing a Driver result changed its timestamp');
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Saved Driver overflow');
+  await savedRoot.getByRole('button',{name:'My Fits →'}).click();
+  await page.locator('[data-view-driver]').waitFor({timeout:6000});
   const unexpectedErrors = consoleErrors.filter(e => !/^FORM integrity:/.test(e.text) && e.text !== 'renderBagIntel is not defined');
   if (unexpectedErrors.length) throw new Error(`Unexpected console/page errors: ${JSON.stringify(unexpectedErrors)}`);
   if (consoleErrors.length) console.log('Known legacy/stale diagnostics observed:', JSON.stringify(consoleErrors));
@@ -73,3 +103,4 @@ try {
 } finally {
   await browser.close();
 }
+

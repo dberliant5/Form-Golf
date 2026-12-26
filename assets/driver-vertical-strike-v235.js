@@ -5,14 +5,38 @@
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r1=v=>Math.round((Number(v)||0)*10)/10;
-const key=p=>`${p?.brand||''}|${p?.model||''}`;
+const modelName=value=>String(value||'').trim().replace(/\s*\(20\d{2}\)$/,'').trim();
+function key(p){
+  const model=modelName(p?.model);
+  if(p?.brand==='PING'&&/^G(400|440) max$/i.test(model))return 'PING|'+model.toUpperCase();
+  return `${p?.brand||''}|${model}`;
+}
 
 // Directly comparable 95-mph Golf Laboratories toe-zone carry data.
 // Values are test inputs, not FORM scores. No inferred/imputed cells.
+const tm="https://www.golfdigest.com/story/taylormade-qi4d-driver-robotic-testing-analysis";
+const callaway="https://www.golfdigest.com/story/callaway-driver-robotic-testing-forgiveness-analysis";
+function measured(sourceUrl,center,high,middle,low){
+  return {sourceUrl,center,toe:{high,middle,low},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'};
+}
+const ping="https://www.golfdigest.com/story/ping-g400-driver-cult-classics-robotic-testing";
 const ZONES={
-  'TaylorMade|Qi4D':{center:222.2,toe:{high:223.6,middle:225.8,low:211.3},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'},
-  'PING|G440 K':{center:224.4,toe:{high:223.6,middle:228.3,low:213.6},source:'Golf Digest / Golf Laboratories 95-mph robot toe-zone testing'},
-  'Cobra|OPTM MAX-K':{center:221.4,toe:{high:208.5,middle:203.7,low:199.9},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'}
+  'PING|G400':measured(ping,221.1,218.5,217.2,206.3),
+  'PING|G400 MAX':measured(ping,224.1,220.2,221.2,210.9),
+  'PING|G440 MAX':measured(ping,227.9,224.7,225.9,216.1),
+  'TaylorMade|Qi10':measured(tm,220.9,221.8,215.8,208.8),
+  'TaylorMade|Qi35':measured(tm,226.9,218.3,221,211.3),
+  'TaylorMade|Qi4D':measured(tm,222.2,223.6,225.8,211.3),
+  'TaylorMade|Qi10 LS':measured(tm,224,228.3,226.7,208.8),
+  'TaylorMade|Qi35 LS':measured(tm,228.4,216.1,219.8,214.9),
+  'TaylorMade|Qi4D LS':measured(tm,222.8,206.6,218.6,207.4),
+  'TaylorMade|Qi10 Max':measured(tm,221,222.5,214.5,201.2),
+  'TaylorMade|Qi35 Max':measured(tm,225.9,217.5,221.3,212.4),
+  'TaylorMade|Qi4D Max':measured(tm,220,214.3,218.2,210.6),
+  'Callaway|Ai Smoke Max':measured(callaway,224.6,217.1,220.3,212.8),
+  'Callaway|Elyte':measured(callaway,228.6,225.7,227.2,214.2),
+  'PING|G440 K':{sourceUrl:"https://www.golfdigest.com/story/ping-g400-driver-cult-classics-robotic-testing",center:226.7,toe:{high:223.6,middle:228.3,low:213.6},source:'Golf Digest / Golf Laboratories 95-mph robot toe-zone testing'},
+  'Cobra|OPTM MAX-K':{sourceUrl:"https://www.golfdigest.com/story/cobra-optm-driver-testing-robotic-analysis-2026",center:221.4,toe:{high:208.5,middle:203.7,low:199.9},source:'Golf Digest / Golf Laboratories 95-mph 9-zone robot testing'}
 };
 
 function consistencyScale(g){
@@ -34,7 +58,7 @@ function rawAdjustment(delta){
 function verticalEvidence(p,g){
   const horizontal=String(g?.strike||'').toLowerCase();
   const vertical=String(g?.strikeVertical||'').toLowerCase();
-  const scale=consistencyScale(g);
+  const scale=consistencyScale(g)*(g?.strikeSource==='confirmed'?1:g?.strikeSource==='repeated' ? .72 : 0);
   if(horizontal!=='toe'||!['high','middle','low'].includes(vertical)||scale<=0){
     return {eligible:false,adjustment:0,reason:'No exact toe-zone vertical adjustment applies.'};
   }
@@ -58,19 +82,29 @@ function verticalEvidence(p,g){
     centerCarry:evidence.center,
     deltaYards:delta,
     source:evidence.source,
+    sourceUrl:evidence.sourceUrl,
     zone:`${vertical} toe`,
-    reason:adjustment>0?'Direct robot testing shows strong carry retention at this strike location.':adjustment<0?'Direct robot testing shows weaker carry retention at this strike location.':'Measured performance is effectively neutral at this strike location.'
+    reason:`At 95 mph, the robot carried the ball ${zone} yards on a ${vertical} toe strike and ${evidence.center} yards at center. ${delta===0?'Carry matched center.':Math.abs(delta)+' yards '+(delta>0?'longer':'shorter')+' than center.'} Compare that pattern with your own strikes.`
   };
 }
 
 function apply(detail,p,g){
-  if(!detail||typeof detail!=='object')return detail;
+  if(!detail||typeof detail!=='object'||detail.verticalStrikeEvidence)return detail;
   const ev=verticalEvidence(p,g);
   if(!ev.eligible||!ev.adjustment)return {...detail,verticalStrikeEvidence:ev};
   const overall=r1(clamp((+detail.overall||0)+ev.adjustment,45,99.2));
   return {...detail,overall,verticalStrikeEvidence:ev};
 }
 
+// The base engine calls its public scoring functions internally. Apply the
+// evidence only to the completed outer result, after other calibration.
+let depth=0;
+function baseline(fn){
+  return (...args)=>{
+    depth++;
+    try{return fn(...args)}finally{depth--}
+  };
+}
 function install(){
   const ENG=window.FORM_DRIVER_ENGINE_V80;
   if(!ENG||typeof ENG.winners!=='function'||typeof ENG.scoreOne!=='function'||typeof ENG.currentScore!=='function')return false;
@@ -85,16 +119,17 @@ function install(){
   };
 
   if(ENG.scoreOne!==api.wrappedScore){
-    const priorScore=ENG.scoreOne.bind(ENG);
-    const wrappedScore=(p,g)=>apply(priorScore(p,g),p,g);
+    const priorScore=baseline(ENG.scoreOne.bind(ENG));
+    const wrappedScore=(p,g)=>depth?priorScore(p,g):apply(priorScore(p,g),p,g);
     api.priorScore=priorScore;
     api.wrappedScore=wrappedScore;
     ENG.scoreOne=wrappedScore;
   }
 
   if(ENG.winners!==api.wrappedWinners){
-    const priorWinners=ENG.winners.bind(ENG);
+    const priorWinners=baseline(ENG.winners.bind(ENG));
     const wrappedWinners=g=>{
+      if(depth)return priorWinners(g);
       const rows=priorWinners(g).map(row=>({...row,s:apply(row.s,row.p,g)}));
       rows.sort((a,b)=>b.s.overall-a.s.overall);
       return rows;
@@ -105,12 +140,12 @@ function install(){
   }
 
   if(ENG.currentScore!==api.wrappedCurrent){
-    const priorCurrent=ENG.currentScore.bind(ENG);
+    const priorCurrent=baseline(ENG.currentScore.bind(ENG));
     const wrappedCurrent=g=>{
       const out=priorCurrent(g);
-      if(!out?.detail)return out;
+      if(depth||!out?.detail)return out;
       const brand=g?.currentClub?.brand||'';
-      const model=String(g?.currentClub?.model||'').replace(/\\s*\\(20\\d{2}\\)\\s*/,'').trim();
+      const model=g?.currentClub?.model;
       const detail=apply(out.detail,{brand,model},g);
       return {...out,score:detail.overall,detail};
     };
