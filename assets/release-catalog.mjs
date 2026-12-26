@@ -5,7 +5,10 @@ export const checked="2026-12-26";
 export const additions={
  driver:[["PING","G440 K (2026)",["9°","10.5°","12°"],"https://ping.com/en-us/golf-clubs/drivers/g440-k-driver"]],
  irons:[["Titleist","T250 Launch Spec","https://mediacenter.titleist.com/en-US/251760-titleist-launches-new-t-series-iron-lineup/"]],
- fairway:[["TaylorMade Qi4D Max Fairway",false,false,false,
+ fairway:[
+  ["Titleist GTS2 Fairway",false,true,false,"Titleist designed GTS2 for a shallower delivery. Try it off a tight lie and check launch.","Compare contact from grass and a tee before choosing a loft.","https://www.titleist.com/golf-clubs/fairways"],
+  ["Titleist GTS3 Fairway",false,true,false,"Titleist designed GTS3 for a steeper delivery. Compare launch and contact from grass.","Your miss alone cannot establish delivery. Compare with GTS2 at the same loft.","https://www.titleist.com/golf-clubs/fairways"],
+  ["TaylorMade Qi4D Max Fairway",false,false,false,
   "The 200 cc 3-wood puts weight around the perimeter. Compare off-center contact from a tee and the fairway.",
   "Make sure the larger head still feels comfortable off short grass.","https://www.taylormadegolf.com/Qi4D-Max-Fairway/DW-TC455.html"]],
  wedges:[["Titleist","Vokey SM11","T","firm open","The 4° T grind at 58° and 60° is a tight-lie option. Try opening the face and check for digging on soft ground.","https://www.titleist.com/product/vokey-sm11/MASTER-SM11.html"]],

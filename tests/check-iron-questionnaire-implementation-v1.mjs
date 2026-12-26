@@ -180,9 +180,9 @@ for(const id of Object.keys(pools)){
 const defaultsFor=id=>Object.fromEntries(questions(id,schemas).map(q=>[q.id,q.opts[0]]));
 const sample=(id,opts)=>guide(id,{...defaultsFor(id),...opts}).models;
 const ambiguous=sample('fairway',{role:'Not sure',look:'No preference',lie:'Fairway',flight:'Too low'});
-assert.deepEqual(ambiguous.map(x=>x.score),[1,1,1,1,1,0,0,0,0]);
+assert.deepEqual(ambiguous.map(x=>x.score),[1,1,1,1,1,1,1,0,0,0,0]);
 assert.deepEqual(new Set(ambiguous.filter(x=>x.score===1).map(x=>x.model)),new Set([
- "TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue","Callaway Elyte X Fairway","Titleist GT1 Fairway","Titleist GT2 Hybrid"
+ "TaylorMade Qi35 Max Fairway","TaylorMade Qi35 Max Rescue","Callaway Elyte X Fairway","Titleist GT1 Fairway","Titleist GT2 Hybrid","Titleist GTS2 Fairway","Titleist GTS3 Fairway"
 ]));
 assert.ok(sample("fairway",{role:"Not sure",look:"No preference",lie:"Fairway",flight:"About right"}).every(x=>x.score===0));
 assert.match(sample('fairway',{role:'Replace a long iron',lie:'Rough'})[0].profile,/Hybrid/);
@@ -335,3 +335,18 @@ for(const id of ["putter","bags","apparel","gloves","fairway"]){
  for(const [name] of additions[id])assert.ok(sample(id,{}).some(m=>m.model===name),name);
 }
 console.log("PASS release validation, cohort separation and coverage");
+
+{
+ const {review,sources}=await import("../tools/review-releases.mjs");
+ assert.deepEqual(Object.keys(sources).sort(),Object.keys(additions).sort());
+ const fixture=async url=>({ok:true,url,text:async()=>'<a href="/product/item">Model</a>'});
+ const initialScan=await review({},fixture);
+ assert.equal(initialScan.review.length,9);
+ assert.equal((await review(initialScan,fixture)).review.length,0);
+ const changed=await review(initialScan,async url=>({ok:true,url,text:async()=>'<a href="/product/item">Updated</a><a href="/product/new">New</a><a href="https://example.com/product/test">External</a>'}));
+ assert.equal(changed.review.length,18);
+ const badScan=await review(initialScan,async()=>({ok:false,status:503}));
+ assert.equal(badScan.errors.length,9);
+ assert.deepEqual(badScan.listings,initialScan.listings);
+ console.log("PASS release discovery and failure recovery");
+}
