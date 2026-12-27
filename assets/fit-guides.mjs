@@ -105,7 +105,10 @@ function baseGuide(id,a,balls,allowed,target){
      risk:fixed?"The set locks you into four-degree steps after 52°. Check for duplicates in your bag.":turf==="Soft"?"Extra sole support can raise the leading edge on firm ground.":turf==="Firm"?"A firmer-lie sole can dig in soft sand or on steep swings.":"A general-purpose sole may give up help on your most extreme lies.",
      drill:a.shots==="Bunkers"?"Alternate with your current wedge from "+focus+". Count first attempts that clear the lip and stay on the green.":"Compare "+focus+" with your current wedge from the same lie. Check both carry and rollout."};
   });
-  reason=`${a.delivery==="Not sure"?"Since your delivery is uncertain, start with the turf you play.":"Your delivery is "+a.delivery.toLowerCase()+"."} Your usual turf is ${a.conditions.toLowerCase()}. Start with ${a.shots.toLowerCase()} and repeat the shot from a tight lie.`;
+  const delivery=({"Shallow / picker":"You tend to brush the turf","Steep / digger":"You tend to take deeper divots",Neutral:"You describe a neutral delivery"})[a.delivery];
+  const ground=({"Firm / tight":"firm, tight lies","Soft / lush":"soft turf",Neutral:"typical fairway lies",Mixed:"a mix of lies"})[a.conditions]||"your usual turf";
+  const trial=a.shots==="Bunkers"?"Start in a bunker like yours, then check how the sole moves through grass.":a.shots==="All-around versatility"?"Compare square and open faces from several lies.":"Start with "+a.shots.toLowerCase()+" from your usual lie, then try a different surface.";
+  reason=(delivery?delivery+" and usually play on "+ground+". ":"Start on "+ground+" while you check your delivery. ")+trial;
   if(models[0].factors.Shots.weight===0){
    const alternative=models.find(m=>m.factors.Shots.weight>0);
    reason+=" The first option has no specific match for "+a.shots.toLowerCase()+". "+(alternative?"Test "+alternative.model+" alongside it on that shot.":"None of the options shown specifically matches that shot. Test it before switching.");

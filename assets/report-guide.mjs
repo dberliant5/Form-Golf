@@ -43,10 +43,11 @@ export function reportGuide(root,hero,targets){
   };
   guide.append(button);
   target.classList.add("fitDestination");
+  if(!target.hasAttribute("aria-label"))target.setAttribute("aria-label",label);
   const back=document.createElement("button");
   back.type="button";back.className="fitReturn";
   back.textContent="Back to overview ↑";
-  back.onclick=event=>{event.stopPropagation();jump(button)};
+  back.onclick=event=>{event.stopPropagation();button.focus({preventScroll:true});hero.scrollIntoView({block:"start",behavior:"instant"})};
   target.after(back);
  }
  if(guide.childElementCount)hero.append(guide);

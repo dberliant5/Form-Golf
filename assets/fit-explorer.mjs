@@ -48,8 +48,8 @@ export function explorer(host,models,category,task){
    const better=trade.find(([k,v])=>v.weight>leader.factors[k].weight);
    const worse=trade.find(([k,v])=>v.weight<leader.factors[k].weight);
    const comparison=m.i===0||!better&&!worse?"":`<b>Compared with ${escape(leader.model)}</b><p>${[better,worse].filter(Boolean).map(([k,v])=>escape(k)+" · "+escape(v.value)+" vs "+escape(leader.factors[k].value)).join("<br>")}</p>`;
-   const open=opened.has(m.i),profile=keys.includes(key)?m.factors?.[key]?.value??"—":traits.slice(0,2).map(([k,v])=>k+" · "+v.value).join(" / ")||m.profile;
-   return `<tr>${unranked?"":"<td>#"+m.rank+"</td>"}<td><button type="button" data-row="${m.i}" aria-expanded="${open}">${escape(m.model)} ${open?"−":"+"}</button>${m.current?'<span class="owned">Your model</span>':""}</td><td>${escape(profile)}</td></tr>
+   const open=opened.has(m.i),profile=keys.includes(key)?m.factors?.[key]?.value??"—":traits.filter(([,v])=>v.value!=null&&v.value!=="Unspecified").slice(0,2).map(([k,v])=>k+" · "+v.value).join(" / ")||m.profile||"Check details";
+   return `<tr>${unranked?"":"<td>#"+m.rank+"</td>"}<td><button type="button" data-row="${m.i}" aria-expanded="${open}">${escape(m.model)} ${open?"−":"+"}</button>${m.current?'<span class="owned">Your model</span>':""}<span class="fitMini">${keys.includes(key)?escape(key)+" · ":""}${escape(profile)}</span></td><td>${escape(profile)}</td></tr>
    <tr class="fitStory" ${open?"":"hidden"}><td colspan="${unranked?2:3}">
    ${putter?`<div class="eyebrow">#${m.rank} · ${m.rank===1?"FORM fit":"Alternative"}</div>
    <h2>${escape(m.model)}</h2>

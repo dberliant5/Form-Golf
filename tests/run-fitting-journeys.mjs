@@ -29,6 +29,13 @@ async function checkOverview(root){
  await root.locator(".fitDestination:focus + .fitReturn").click();
  assert.ok(await compare.evaluate(el=>el.getRootNode().activeElement===el));
  assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+ const cover=root.locator(".fitCover");
+ assert.ok(await cover.evaluate(el=>el.getBoundingClientRect().top>=50));
+ for(const item of await nav.locator("button").all()){
+  assert.ok(await item.evaluate(el=>el.getBoundingClientRect().height>=44));
+ }
+ const short=root.locator(".fitMini").first();
+ if(await short.count())assert.equal(await short.isVisible(),await short.evaluate(el=>innerWidth<=540));
 }
 async function checkPair(root){
  const panel=root.locator('[data-pair-compare]');

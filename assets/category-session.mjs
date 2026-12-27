@@ -207,7 +207,7 @@ export function mountCategory(host,id,saved){
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
     ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
-    <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>Why these models</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
+    <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>${warning||lead.unscored?"What to check":tied.length?"What separates the options":"Why this fits"}</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>What to do next</b><p>${limit} ${caveat}</p></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Robot test bands are relative to all 62 balls. Brand filters only change the shortlist.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};

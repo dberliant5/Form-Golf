@@ -21,7 +21,12 @@ const drills={
  gloves:["Compare grip pressure with a damp handle.","Compare thickness around the same grip.","Check fingertip and palm bunching at full grip.","Compare palm wear after the same number of practice sessions."],
  irons:["Compare the spread of ten carries, including mishits.","Compare median carry at similar lofts.","Check rollout on the same green.","Compare the width of each shot group.","Compare divot depth and heavy strikes from grass.","Use the same ball for center and off-center contact."]
 };
-export const prompt=id=>"Which "+topics[id][0]+" do you use now?";
+export const prompt=id=>({
+ wedges:"Which wedge do you use most often?",
+ apparel:"Which golf shoes do you wear?",
+ bags:"Which golf bag do you use?",
+ irons:"Which irons do you play?"
+})[id]||"Which "+topics[id][0]+" do you use now?";
 export function longClubLabel(name,type){
  if(/ (Hybrid|Rescue|Fairway)$/i.test(name))return name;
  return (name==="PING G440 Max"?"PING G440 MAX":name)+(type==="hybrid"?" Hybrid":" Fairway");

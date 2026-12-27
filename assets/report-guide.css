@@ -76,3 +76,16 @@
  #ironRoot.formRead .fitDestination{scroll-margin-top:84px}
 }
 @media print{.formRead :is(.fitReturn,[data-report-guide],.fitReceipt){display:none!important}}
+
+.formRead .fitCover{scroll-margin-top:88px}
+#ironRoot .fitMini{display:none}
+@media(max-width:540px){
+ #ironRoot.formRead .fitList tr:not(.fitStory)>:last-child{display:none}
+ #ironRoot.formRead .fitList th:first-child:has(+th:last-child){width:auto}
+ #ironRoot.formRead .fitList tr:not(.fitStory) td{vertical-align:top}
+ #ironRoot.formRead .fitList tr:not(.fitStory) td:first-child:not(:has(button)){padding-top:22px;font-size:14px;font-weight:600;color:#4a6958}
+ #ironRoot.formRead .fitList .fitMini{display:block;color:#4e6558;font:400 14px/1.45 system-ui;padding:0 6px 4px 0}
+ #ironRoot.formRead .fitList button[data-row]{padding:6px 0;font:600 17px/1.35 system-ui}
+ #ironRoot.formRead .fitList .owned{margin:0 0 5px}
+ #ironRoot.formRead .fitList .fitStory td{overflow-wrap:anywhere}
+}
