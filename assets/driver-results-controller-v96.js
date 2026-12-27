@@ -64,8 +64,14 @@ function init(){
     return {notes,restore:()=>Object.keys(saved).forEach(k=>metrics[k]=saved[k])};
   }
   function golferNow(){return golfer();}
-  function evidenceCopy(s){const e=V81.recommendationEvidence(s);return `${e.label} · ${Math.round(clamp(Number(e.combined)||0,0,100))}%`;}
-  function configFor(row){return {loft:V81.loftFit(row.p),shaft:V81.shaftFit(),evidence:V81.recommendationEvidence(row.s)};}
+  function supportedEvidence(s){
+    try{
+      const e=V81.recommendationEvidence?.(s);
+      return Number.isFinite(e?.combined)&&e.combined>=0&&e.combined<=100?e:null;
+    }catch{return null}
+  }
+  function evidenceCopy(s){const e=supportedEvidence(s);if(!e)return 'Support unavailable';return `${e.label||"Evidence"} · ${Math.round(clamp(Number(e.combined)||0,0,100))}%`;}
+  function configFor(row){return {loft:V81.loftFit(row.p),shaft:V81.shaftFit(),evidence:supportedEvidence(row.s)};}
   function compMap(row){return Object.fromEntries((row?.s?.components||[]).map(x=>[x.key,x]));}
   function categoryRows(row){const m=compMap(row);return KEYS.map(k=>({k,x:m[k],meta:META[k]}));}
   function avg(rows,key,skip){const a=rows.filter((_,i)=>i!==skip).map(r=>compMap(r)[key]?.score).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}
@@ -99,26 +105,27 @@ function init(){
   function scoreGrid(row){return categoryRows(row).map(v=>{const x=v.x;if(!x)return `<div class="report100Metric"><span>${esc(v.meta.label)}</span><b>—</b><small>${esc(v.meta.short)}</small></div>`;return `<div class="report100Metric"><span>${esc(v.meta.label)}</span><b>${Math.round(x.score)}/100</b><em>${Math.round(x.normalizedWeight||0)}% weight</em><small>${esc(v.meta.short)}</small></div>`;}).join('');}
   function recommendation(best,current){
     if(!best)return {level:'No recommendation',text:'No eligible current-generation driver remained after the fitting constraints.'};
-    if(current.score==null)return {level:'Test before replacing',text:'FORM can rank new drivers, but the current driver does not have enough product evidence for a defensible upgrade claim.'};
+    if(!Number.isFinite(current?.score)||!Number.isFinite(best.s?.overall))return {level:'Test before replacing',text:'FORM can rank new drivers, but the current driver does not have enough product evidence for a defensible upgrade claim.'};
     const gap=r1(best.s.overall-current.score);
     if(gap<=0){
       const lead=gap===0?'Your current driver and the top alternative tie on modeled fit.':
         `Your current driver leads the top alternative by ${Math.abs(gap).toFixed(1)} fit points.`;
-      if(!current.exact)return {level:'Test before replacing',text:lead+' Your current score is an estimate. Compare both drivers on the same target before deciding.'};
+      if(current.exact!==true)return {level:'Test before replacing',text:lead+' Your current score is an estimate. Compare both drivers on the same target before deciding.'};
       return {level:'Keep your current driver',text:lead+' Keep it unless another head repeatedly improves your usual miss without costing you carry or control.'};
     }
-    if(current.exact===false)return {level:'Test before replacing',text:`FORM models the best new fit ${gap.toFixed(1)} points ahead, but your current-driver benchmark is inferred rather than directly evidenced. Use the gap to prioritize a side-by-side test; do not treat it as a purchase claim without measured validation.`};
+    if(current.exact!==true)return {level:'Test before replacing',text:`FORM models the best new fit ${gap.toFixed(1)} points ahead, but your current-driver benchmark is inferred rather than directly evidenced. Use the gap to prioritize a side-by-side test; do not treat it as a purchase claim without measured validation.`};
     const diff=current.detail?ENG.compare(best.s,current.detail):[],wins=diff.filter(x=>x.delta>=4);
     if(gap<2.5||!wins.length)return {level:'No clear equipment upgrade',text:`The best new fit is ${gap.toFixed(1)} points ahead, but FORM does not see enough meaningful category improvement to justify replacement.`};
     let ev=null;try{ev=V81.recommendationEvidence?.(best.s);}catch(e){}
-    if(ev&&Number(ev.combined)<72)return {level:'Worth a side-by-side test',text:`The best new fit is ${gap.toFixed(1)} points ahead, but recommendation support is ${Math.round(Number(ev.combined)||0)}%. FORM will use the result to prioritize testing; developing product evidence is not strong enough for a purchase-level upgrade claim on score separation alone.`};
+    if(!Number.isFinite(ev?.combined)||ev.combined<0||ev.combined>100)return {level:'Worth a side-by-side test',text:'The modeled gap favors the challenger, but support for that estimate is unavailable. Compare both drivers on the same target before deciding.'};
+    if(ev.combined<72)return {level:'Worth a side-by-side test',text:`The best new fit is ${gap.toFixed(1)} points ahead, but recommendation support is ${Math.round(Number(ev.combined)||0)}%. FORM will use the result to prioritize testing; developing product evidence is not strong enough for a purchase-level upgrade claim on score separation alone.`};
     if(gap<6)return {level:'Worth a side-by-side test',text:`The modeled fit advantage is ${gap.toFixed(1)} points, led by ${wins.slice(0,2).map(x=>x.label.toLowerCase()).join(' and ')||'several smaller gains'}.`};
     return {level:'Strong upgrade candidate',text:`FORM sees a ${gap.toFixed(1)}-point fit advantage, led by ${wins.slice(0,3).map(x=>x.label.toLowerCase()).join(', ')||'multiple weighted categories'}.`};
   }
   function currentContext(g){const labels={great:'Very well',good:'Pretty well',mixed:'Mixed',poor:'Not well'};const bits=[];if(labels[g?.current])bits.push(`On-course report: ${labels[g.current]}`);(g?.currentClub?.problems||[]).slice(0,3).forEach(x=>bits.push(String(x).replace(/_/g,' ')));return bits;}
   function sharedSetup(rows,configs){
     const first=rows[0],c=configs[0];if(!first||!c)return'';
-    const loft=c.loft,shaft=c.shaft,ev=c.evidence;const conf=ev?`${esc(ev.label)} · ${Math.round(clamp(Number(ev.combined)||0,0,100))}%`:'Developing';
+    const loft=c.loft,shaft=c.shaft,ev=c.evidence;const conf=ev?`${esc(ev.label||"Evidence")} · ${Math.round(clamp(Number(ev.combined)||0,0,100))}%`:'Developing';
     return `<section class="report100Setup"><div class="report100SetupHead"><div><span class="report100Label">Shared test setup</span><h3>Start every finalist from the same baseline.</h3></div><p>Loft and shaft are fitting starting points, not reasons one head ranks above another.</p></div><div class="report100SetupGrid"><div><span>Starting loft</span><b>${Number(loft.loft).toFixed(1)}°</b><small>Test ${esc(loft.range)}. ${esc(loft.reason||'Use this as the common baseline before head-specific fine tuning.')}</small></div><div><span>Shaft starting point</span><b>${esc(shaft.flex)}${shaft.weight&&!String(shaft.weight).startsWith('No ')?` · ${esc(shaft.weight)}`:''}</b><small>${esc(shaft.note||'Use this profile and weight window as the common comparison starting point.')}</small></div><div><span>Recommendation confidence</span><b>${conf}</b><small>Confidence in the leading recommendation based on your inputs and available product evidence. It does not change FORM Fit Score.</small></div></div></section>`;
   }
   function buildSnapshot(){
@@ -157,7 +164,7 @@ function init(){
       const why=rankWhy(rows,i);
       finalists.push({model:row.p.brand+' '+row.p.model,score:row.s.overall,why,pros:pc.pros,cons:pc.cons,factors});
       return `<article class="report100Card"><div class="report100Top"><div><div class="report100Rank">${i===0?'#1 FORM FIT':'#'+(i+1)+' ALTERNATIVE'}</div><h2>${esc(row.p.brand)} ${esc(row.p.model)}</h2></div><div class="report100Score">${row.s.overall.toFixed(1)}<small>FORM Fit Score</small></div></div><div class="report100Why"><b>${i===0?'Why it leads':'Why it ranks here'}:</b> ${esc(why)}</div><div class="report100Metrics">${scoreGrid(row)}</div><div class="report100Read"><section><h4>Pros</h4><ul>${pc.pros.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section><section><h4>Cons</h4><ul>${pc.cons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section></div></article>`;}).join('');
-    const curScore=current.score==null?'—':`${current.exact?current.score.toFixed(1):'≈'+Math.round(current.score)}`,context=currentContext(g);
+    const curScore=!Number.isFinite(current.score)?'—':`${current.exact===true?current.score.toFixed(1):'≈'+Math.round(current.score)}`,context=currentContext(g);
     results.innerHTML=`<div class="report100Hero"><div><span class="report100Kicker">PERSONALIZED DRIVER FIT</span><h1>Your FORM report.</h1><p>New-driver Fit Scores are calculated from your golfer profile and product evidence only. Your current driver is benchmarked separately below to determine whether changing equipment is actually justified.</p></div><div class="report100Lead"><span>Top modeled fit</span><b>${best?esc(best.p.brand+' '+best.p.model):'No eligible fit'}</b><small>${best?best.s.overall.toFixed(1)+' / 100 · '+esc(sep.label):'Review your constraints'}</small></div></div><div class="report100Signal"><div><span class="report100Label">Ranking separation</span><b>${esc(sep.label)}</b><small>${esc(sep.text)}</small></div><div><span class="report100Label">Eligible finalists</span><b>${rows.length}</b><small>One top model per manufacturer.</small></div><div><span class="report100Label">Input consistency</span><b>${guardNotes.length?'Adjusted':'Passed'}</b><small>${guardNotes.length?esc(guardNotes.join(' ')):'No implausible speed/ball-speed/carry conflict detected.'}</small></div></div>${sharedSetup(rows,configs)}<div class="report100Grid"><main class="report100Rankings">${cards||'<div class="report100Panel"><h3>No eligible models</h3><p>Broaden brand scope or revisit hard constraints.</p></div>'}</main><aside class="report100Aside"><section class="report100Panel"><span class="report100Label">Your fitting read</span><h3>What FORM sees</h3>${insights.length?`<ul>${insights.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>No unusually strong interaction signal was identified; the ranking is being driven by the weighted component scores.</p>'}</section><section class="report100Panel"><span class="report100Label">Current driver — separate benchmark</span><h3>${esc(currentName)}</h3><div class="report100CurrentScore">${curScore} <small>/ 100</small></div><p>${esc(current.note||current.label||'Current-driver benchmark.')}</p>${context.length?`<div class="report100Guard">Reported experience · context only: ${esc(context.join(' · '))}. This does not alter any new-driver FORM Fit Score.</div>`:''}<div class="report100Upgrade"><span class="report100Label">Upgrade advice</span><b>${esc(upgrade.level)}</b><p>${esc(upgrade.text)}</p></div></section><section class="report100Panel"><span class="report100Label">Method</span><h3>Fit first. Upgrade second.</h3><p>FORM ranks current-generation heads against the same golfer need profile, preserves small score differences, and treats near-ties as the same testing tier. Purchase advice is a separate comparison against the current-driver benchmark.</p></section></aside></div>`;
     document.querySelectorAll('#driverExperience .step').forEach(x=>{if(x!==results)x.classList.add('hidden');});results.classList.remove('hidden');
     const nav=document.getElementById('flowNav');if(nav)nav.style.display='none';const bar=document.getElementById('progressBar');if(bar)bar.style.width='100%';const count=document.getElementById('stepCount');if(count)count.textContent='FIT COMPLETE';if(typeof step!=='undefined')step=10;

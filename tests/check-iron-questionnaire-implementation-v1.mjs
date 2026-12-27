@@ -419,3 +419,5 @@ console.log("PASS release validation, cohort separation and coverage");
 }
 
 await import("./stress-fittings.mjs");
+
+await import("./quality-scenarios.mjs");

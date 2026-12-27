@@ -56,6 +56,14 @@ export function guide(id,a,balls=[],target){
  const result=baseGuide(id,a,balls,allowed,target);
  result.models=result.models.filter(m=>allowed.includes(m.brand||m.model.split(" ")[0]));
  if(!result.models.length)throw Error("No available models");
+ const rows=result.models;
+ if(id==="bags"&&a.mode==="Carry"&&rows.every(m=>m.factors.Use.value==="Cart"))
+  result.warning="No carry or hybrid bag matches your filters. Widen your brand selection before buying a bag for walking.";
+ if(id==="apparel"&&a.shoe==="Waterproofing"&&rows.every(m=>m.factors.Rain.value!=="Waterproof"))
+  result.warning="No verified waterproof option matches your filters. Check the exact shoe or widen your brand selection.";
+ if(id==="gloves"&&(a.weather==="Wet"||a.material==="Wet-weather grip")&&!rows.some(m=>m.profile==="Rain"))
+  result.warning="No dedicated rain glove matches your filters. Widen your brand selection for wet conditions.";
+ if(result.warning)result.reason=result.warning+" "+result.reason;
  return result;
 }
 function baseGuide(id,a,balls,allowed,target){

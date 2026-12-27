@@ -96,5 +96,11 @@ export function wedgePicks(a){
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"?(a.handedness==="Left-handed"?" TaylorMade lists a left-handed 60° HB with 12° of bounce. Check left-handed HB availability at other lofts before testing.":a.handedness==="Right-handed"?" TaylorMade lists a 56° HB with 14° of bounce and a 60° HB with 12°. Choose the loft that fills your carry gap.":""):""),
    traits:tags.split(" "),factors:factors(tags.split(" ")),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
   }))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
- return allowed.length===1?ranked:ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);
+ if(allowed.length===1)return ranked;
+ const shortlist=ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);
+ // A turf/delivery winner can hide the only sole suited to the requested shot.
+ // Include the highest scoring direct match without boosting its score.
+ if(shortlist.some(m=>m.factors.Shots.weight>0))return shortlist;
+ const trial=ranked.find(m=>m.factors.Shots.weight>0);
+ return trial?ranked.filter(m=>shortlist.includes(m)||m===trial):shortlist;
 }

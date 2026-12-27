@@ -9,7 +9,7 @@ export function explorer(host,models,category,task){
  const escape=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
  const rows=models.map((m,i)=>({...m,i,rank:m.score==null?i+1:1+models.findIndex(x=>x.score===m.score)}));
  const current=rows.find(m=>m.current);
- const unranked=category==="ball"&&rows.every(m=>m.unscored);
+ const unranked=rows.every(m=>m.unscored);
  const putter=category==="putter";
  host.innerHTML=(putter?`<div class="eyebrow">Compare putters</div><h2>See where every head stands</h2>
  <p>Choose a trait to sort by fit. The rank beside each putter stays tied to your overall fit.</p>
