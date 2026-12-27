@@ -112,7 +112,20 @@ for(let mask=0;mask<2**wedgeBrands.length;mask++){
   if(!expected.length){assert.throws(()=>wedgePicks(a));continue}
   const picks=guide("wedges",a).models;
   assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
-  assert.equal(new Set(picks.map(x=>x.model)).size,expected.length===1?({Titleist:6,Kirkland:1}[expected[0]]??3):expected.length);
+  assert.equal(new Set(picks.map(x=>x.model)).size,picks.length);
+  if(expected.length===1){
+   assert.equal(picks.length,({Titleist:6,Kirkland:1}[expected[0]]??3));
+  }else{
+   // Each brand keeps its winner. Only allow a second sole when every
+   // brand winner misses the shot and an eligible shot match exists.
+   const groups=expected.map(brand=>wedgePicks({...a,brands:[brand],brandMode:modes[3][0]}));
+   const leaders=groups.map(g=>g[0]);
+   const matches=x=>x.factors.Shots.weight>0;
+   const bestShot=groups.flat().filter(matches).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model))[0];
+   if(!leaders.some(matches)&&bestShot)leaders.push(bestShot);
+   const identity=rows=>rows.map(x=>[x.model,x.score]).sort((a,b)=>a[0].localeCompare(b[0]));
+   assert.deepEqual(identity(picks),identity(leaders));
+  }
  }
 }
 assert.notEqual(wedgePicks(defaults)[0].model,wedgePicks({...defaults,shots:"Bunkers",bunker:"Soft / fluffy"})[0].model);
