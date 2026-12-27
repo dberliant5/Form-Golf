@@ -1,3 +1,4 @@
+import {reportGuide} from "./report-guide.mjs";
 import {firstTest} from "./fit-decisions.mjs";
 import {impactReport} from "./driver-impact-report.mjs";
 import {fittingRoot} from "./fit-shell.mjs";
@@ -47,7 +48,11 @@ export function openSavedDriver(host,record){
   test.dataset.clubTest="driver";
   const task=firstTest("driver",report);
   mountTest(test,"driver",record.currentClub,rows.map(r=>r.model),task[0]);
-  explorer(add(section,"div",null,"reportBlock"),rows,"driver",task);
+  const list=add(section,"div",null,"reportBlock");
+  explorer(list,rows,"driver",task);
+  reportGuide(root,root.querySelector(".openingQuestion"),[
+   ["Compare","Compare",list],["Current","Baseline",summary],["Test","Test plan",test],["Setup","Setup",setup]
+  ]);
  }
  const back=add(section,"button","My Fits →","btn ghost");
  back.type="button";

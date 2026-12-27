@@ -1,3 +1,4 @@
+import {reportGuide} from "./report-guide.mjs";
 import {additions} from "./release-catalog.mjs";
 import {firstTest} from "./fit-decisions.mjs";
 import {comparePair} from "./fit-explorer.mjs";
@@ -33,6 +34,24 @@ function sync(){
  hub.textContent="My Fits →";
  hub.onclick=()=>showPage("resultsHub");
  anchor.before(hub);
+ const hero=report.querySelector(".report100Hero");
+ if(hero){
+  const first=report.formFinalists?.[0];
+  const result=document.createElement("div");
+  result.className="driverPick";
+  const name=document.createElement("strong");
+  name.textContent=names[0];
+  const note=document.createElement("span");
+  note.textContent=(first&&Number.isFinite(first.score)?first.score.toFixed(1)+" / 100 · ":"")+names.length+(names.length===1?" finalist":" finalists");
+  result.append(name,note);
+  hero.append(result);
+  reportGuide(report,hero,[
+   ["Compare","Compare",report.querySelector(".formCompare197")||anchor],
+   ["Current","Baseline",report.querySelector(".report100CurrentScore")?.closest("section")],
+   ["Test","Test plan",host],
+   ["Setup","Setup",report.querySelector(".report100Setup")]
+  ]);
+ }
  if(extras.hasOffers)for(const card of anchor.querySelectorAll(".report100Card")){
   extras.attach(card,"driver",card.querySelector("h2")?.textContent.trim());
  }

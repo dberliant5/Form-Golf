@@ -198,7 +198,7 @@ export function mountCategory(host,id,saved){
       <p>${caveat}</p></section>
       <section><div class="eyebrow">Your first test</div><h2>${putterTask(answers).title}</h2><p>${trial}</p></section>
     </div>
-    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>What FORM sees</h2>${models.length>1?`<p>${putterContrast(models)}</p>`:""}<p>${extra}</p></section>
+    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>How the options differ</h2>${models.length>1?`<p>${putterContrast(models)}</p>`:""}<p>${extra}</p></section>
     <section class="reportBlock"><div data-explorer></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     </div>`};
@@ -207,8 +207,8 @@ export function mountCategory(host,id,saved){
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
     ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
-    <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
-    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"What you use now"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
+    <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>Why these models</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>How to use this result</b><p>${limit} ${caveat}</p></div></section>
+    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Robot test bands are relative to all 62 balls. Brand filters only change the shortlist.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
@@ -243,8 +243,8 @@ export function mountCategory(host,id,saved){
     side:"Pick the hand you wear the glove on.",
     width:"Think about pressure points after walking several holes."
    };
-   const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">One last look before FORM builds your fit.</h1>
-   <p class="lead">Tap Edit on any section if something looks wrong.</p>
+   const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">Review your answers</h1>
+   <p class="lead">Edit any answer before generating your fit.</p>
    <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
    <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
    ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
@@ -257,6 +257,7 @@ export function mountCategory(host,id,saved){
    const strength=id==="putter"&&q?.id==="miss"&&answers.baseline!==none?
      buttons("keep","What works best with your current putter? (optional)",choices("putter").keep,answers.feedback.keep,answers.feedback.change):"";
    const n=Math.min(index+1,results);
+   root.classList.toggle("formRead",done);
    root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*n/results}%"></i></div><div class="stepCount">${count(n)} / ${count(results)}</div></div><div class="headerMeta">${title}</div></div>
    <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}${strength}</div></section>
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>

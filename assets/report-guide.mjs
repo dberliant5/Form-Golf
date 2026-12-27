@@ -1,0 +1,53 @@
+// One local navigation pattern for live and saved reports, including shadow roots.
+export function reportGuide(root,hero,targets){
+ if(!hero||hero.querySelector("[data-report-guide]"))return;
+ const tree=root.getRootNode();
+ if(!tree.querySelector("link[data-report-style]")){
+  const link=document.createElement("link");
+  link.rel="stylesheet";
+  link.href=new URL("./report-guide.css",import.meta.url).href;
+  link.dataset.reportStyle="";
+  (tree.head||tree).append(link);
+ }
+ root.classList.add("formRead");
+ hero.classList.add("fitCover");
+ const guide=document.createElement("nav");
+ guide.dataset.reportGuide="";
+ guide.setAttribute("aria-label","In this report");
+ const icons={
+  Compare:"M4 19V9m8 10V4m8 15v-7",
+  Current:"M20 11a8 8 0 1 1-8-8m-3 9 3 3 9-10",
+  Test:"M6 21V3l13 4-13 5",
+  Setup:"M4 7h6m4 0h6M4 17h10m4 0h2M10 4v6m6 4v6",
+  Evidence:"M4 5h16v14H4zM8 9h8m-8 5h5"
+ };
+ const jump=(node)=>{
+  if(!node.hasAttribute("tabindex"))node.tabIndex=-1;
+  node.focus({preventScroll:true});
+  node.scrollIntoView({block:"start",behavior:"instant"});
+ };
+ for(const [key,label,target] of targets){
+  if(!target)continue;
+  const button=document.createElement("button");
+  button.type="button";
+  button.dataset.jump=key;
+  button.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[key]+'"/></svg>';
+  button.append(label);
+  button.onclick=event=>{
+   event.stopPropagation();
+   if(key==="Test"){
+    const test=target.shadowRoot?.querySelector("details");
+    if(test)test.open=true;
+   }
+   jump(target);
+  };
+  guide.append(button);
+  target.classList.add("fitDestination");
+  const back=document.createElement("button");
+  back.type="button";back.className="fitReturn";
+  back.textContent="Back to overview ↑";
+  back.onclick=event=>{event.stopPropagation();jump(button)};
+  target.after(back);
+ }
+ if(guide.childElementCount)hero.append(guide);
+}

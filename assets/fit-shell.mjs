@@ -1,3 +1,4 @@
+import {reportGuide} from "./report-guide.mjs";
 // Keep global Driver selectors and event handlers outside each new interview.
 export function fittingRoot(host){
  const mount=document.createElement("div");
@@ -30,5 +31,17 @@ export function saveReport(root,category,title,answers,topMatch,generated=false)
  hub.className="btn ghost";hub.textContent="My Fits →";
  hub.onclick=e=>{e.stopPropagation();showPage("resultsHub")};
  box.append(status,hub);
- root.querySelector("main").append(box);
+ box.className="fitReceipt";
+ const panel=root.querySelector("#ironReviewPanel");
+ panel.before(box);
+ const owned=panel.querySelector(".currentIron");
+ const compare=panel.querySelector("[data-explorer]")?.closest("section");
+ const test=panel.querySelector("[data-club-test]");
+ const evidence=panel.querySelector("[data-spin-test]");
+ reportGuide(root,panel.querySelector(".ironHero,.report100Hero"),[
+  ["Compare","Compare",compare],
+  ["Current","Baseline",owned],
+  ["Test","Test plan",test],
+  ["Evidence","Spin data",evidence]
+ ]);
 }

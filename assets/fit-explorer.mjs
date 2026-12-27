@@ -15,7 +15,7 @@ export function explorer(host,models,category,task){
  <p>Choose a trait to sort by fit. The rank beside each putter stays tied to your overall fit.</p>
  <div class="putterTabs" role="group" aria-label="Compare by trait">${["",...keys].map(k=>`<button type="button" data-sort="${escape(k)}" aria-pressed="${!k}">${escape(k||"Overall fit")}</button>`).join("")}</div>`:'<div class="eyebrow">Your shortlist</div><h2>Compare your options</h2>')+`
  <div class="fields" ${models.length===1?"hidden":""}><label ${unranked?"hidden":""}>Sort by<select><option value="">${unranked?"Alphabetical":"Overall fit"}</option>${keys.map(k=>`<option>${escape(k)}</option>`).join("")}${unranked?"":"<option>Model name</option>"}</select></label>
- <label>Find a model<input type="search" placeholder="Brand or model"></label></div>
+ <label>Find a model<input type="search" placeholder="Brand or model" autocomplete="off" enterkeyhint="search"></label></div>
  <div class="fields" ${models.length===1?"hidden":""}>
   ${current?'<button class="btn ghost" type="button" data-find-owned>Find my model</button>':""}
   <button class="btn ghost" type="button" data-reset-list hidden>Reset list</button>
@@ -29,7 +29,7 @@ export function explorer(host,models,category,task){
  function render(reset=false){
   const key=select.value,term=search.value.trim().toLowerCase();
   for(const b of host.querySelectorAll("[data-sort]"))b.setAttribute("aria-pressed",String(b.dataset.sort===key));
-  const compact=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const compact=s=>s.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g,"");
   const filtered=mineOnly?[current]:rows.filter(x=>term.split(/\s+/).every(word=>compact(x.model).includes(compact(word))));
   host.querySelector("[data-reset-list]").hidden=!term&&!key&&!all;
   const weight=m=>m.factors?.[key]?.weight??-Infinity;
@@ -37,7 +37,7 @@ export function explorer(host,models,category,task){
   const limit=category==="ball"||key||term?5:Math.max(5,filtered.filter(m=>m.rank===1).length);
   const visible=all?filtered:filtered.slice(0,limit);
   if(reset)opened=new Set(visible.length?[visible[0].i]:[]);
-  host.querySelector('[role=status]').textContent=models.length===1?"Only one model matches your filters.":filtered.length?`Showing ${visible.length} of ${filtered.length}. ${unranked?"Unranked list. ":key?"Ranks show overall fit. ":""}Tap a model to see its tradeoffs.`:"No matches. Try another name.";
+  host.querySelector('[role=status]').textContent=models.length===1?"Only one model matches your filters.":filtered.length?`Showing ${visible.length} of ${filtered.length}. ${unranked?"Unranked list. ":key?"Ranks show overall fit. ":""}Tap a model to see its tradeoffs.`:"No matches in this list. Try a shorter name or reset the list.";
   host.querySelector('th:last-child').textContent=keys.includes(key)?key:"Profile";
   more.hidden=filtered.length<=limit;
   more.textContent=all?"Show fewer":"Show all "+filtered.length;
@@ -99,6 +99,10 @@ export function explorer(host,models,category,task){
    b.setAttribute("aria-expanded",String(opened.has(i)));
    b.textContent=models[i].model+(opened.has(i)?" −":" +");
    b.closest("tr").nextElementSibling.hidden=!opened.has(i);
+ };
+ search.onkeydown=e=>{
+  if(e.key==="Escape"&&search.value){e.preventDefault();search.value="";search.oninput()}
+  if(e.key==="Enter"){e.preventDefault();body.querySelector("[data-row]")?.focus()}
  };
  search.oninput=()=>{mineOnly=false;all=false;render(true)};
  select.onchange=()=>{all=false;render(true)};

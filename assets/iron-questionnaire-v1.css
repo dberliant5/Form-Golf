@@ -118,3 +118,18 @@
 #ironRoot .longRead dt{font:13px/1.4 system-ui}
 #ironRoot .longRead dd{font:600 16px/1.35 system-ui;margin:4px 0 0}
 @media(max-width:520px){#ironRoot .longRead dl{grid-template-columns:1fr}#ironRoot .longRead dl>div{display:flex;align-items:baseline;justify-content:space-between}#ironRoot .longRead dd{margin:0}}
+
+/* Interview and review controls stay usable at phone widths. */
+#ironRoot :is(button,input,select,summary,a):focus-visible{outline:2px solid #36755e;outline-offset:3px}
+#ironRoot .reviewGroup{padding:18px 0;border-bottom:1px solid #d8e0d9}
+#ironRoot .reviewHead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#ironRoot .reviewHead .edit{border:1px solid #b4c8b9;background:#f7f9f6;color:#224e39;border-radius:8px;min-width:58px;min-height:44px}
+#ironRoot .reviewGroup>b{display:block;overflow-wrap:anywhere;line-height:1.5}
+#ironRoot .modelFinder summary{min-height:44px;padding-block:12px}
+#ironRoot .finderMatches button{min-height:46px}
+#ironRoot .opt{min-height:48px;line-height:1.4}
+@media(max-width:620px){
+ #ironRoot .reviewGrid{grid-template-columns:minmax(0,1fr)}
+ #ironRoot .flowNav{padding-bottom:env(safe-area-inset-bottom,0)}
+ #ironRoot .modelFinder input{width:100%;box-sizing:border-box}
+}

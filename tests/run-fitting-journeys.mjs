@@ -18,6 +18,18 @@ const narrow=sampleHead("Narrow","4 yd",0),wide=sampleHead("Wide","6 yd",-1);
 assert.match(contrast("irons",wide,narrow,[]),/tie.*Spread favors Narrow/);
 assert.doesNotMatch(contrast("irons",wide,{model:"Missing"},[]),/favors|undefined/);
 assert.doesNotMatch(contrast("wedges",narrow,sampleHead("Unknown","Unknown",null),[]),/closer/);
+async function checkOverview(root){
+ const nav=root.locator('[data-report-guide]');
+ await nav.waitFor({timeout:6000});
+ assert.equal(await nav.count(),1);
+ const compare=nav.locator('[data-jump="Compare"]');
+ await compare.click();
+ assert.ok(await root.locator(".fitDestination:focus").count());
+ assert.ok(await root.locator(".fitDestination:focus").evaluate(el=>el.getBoundingClientRect().top>=50));
+ await root.locator(".fitDestination:focus + .fitReturn").click();
+ assert.ok(await compare.evaluate(el=>el.getRootNode().activeElement===el));
+ assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+}
 async function checkPair(root){
  const panel=root.locator('[data-pair-compare]');
  const toggle=panel.locator('summary').first();
@@ -235,6 +247,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   const table=root.locator('[data-explorer]');
   const rows=table.locator('[data-row]');
   await rows.first().waitFor();
+  await checkOverview(root);
   if(await table.locator('[data-find-owned]').isVisible()){
    await table.locator('[data-find-owned]').click();
    assert.equal(await rows.count(),1);
@@ -489,6 +502,7 @@ for(const mobile of [true,false]){
   await pick('#step9 .readyBox button');
   await driver.locator('#results .report100Card h2').first().waitFor();
   await driver.locator('#results .formCompare197').first().waitFor();
+  await checkOverview(driver.locator('#results'));
   const names=await driver.locator('#results .report100Card h2').allTextContents();
   assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
   assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);
