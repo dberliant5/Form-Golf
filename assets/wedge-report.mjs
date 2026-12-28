@@ -1,3 +1,4 @@
+import {decision,comparisonNote} from "./wedge-decision.mjs";
 import {soleSpecs,soleAdvice,soleSummary} from "./wedge-sole.mjs";
 import {comparePair} from "./fit-explorer.mjs";
 
@@ -9,6 +10,13 @@ export function grade(m){
 const keys=["Shots","Turf","Delivery"];
 const signal=f=>f.weight==null?"Open":["Different","Close","Match"][f.weight];
 const css=`
+#ironRoot.formRead .wReport .confidence{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font:550 14px/1.4 system-ui;color:white}
+#ironRoot.formRead .wReport .confidence meter{height:16px;width:84px;accent-color:#b8e9c4}
+#ironRoot.formRead .wReport .confidence meter::-webkit-meter-bar{background:#ffffff33;border:0}
+#ironRoot.formRead .wReport .confidence meter::-webkit-meter-optimum-value{background:#b8e9c4}
+#ironRoot.formRead .wReport .fitCover .basis{font-size:14px;color:#dbece2;margin:4px 0}
+#ironRoot.formRead .wReport .wDecision{font:500 16px/1.5 system-ui;color:#1c4034}
+
 #ironRoot.formRead .wReport{
  --report-font:system-ui,-apple-system,"Segoe UI",sans-serif;
  --report-radius:10px;
@@ -64,26 +72,29 @@ const css=`
  #ironRoot .wTable button{font-weight:550}
 }
 `;
-export function wedgeLayout({a,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote}){
- const lead=models[0],s=soleSummary(a);
- const headline=tied.length?tied.length+1+" wedges tied for first":titleLine;
- const summary=lead.factors.Shots.weight===0?"The top fit has no direct match for "+a.shots.toLowerCase()+". Test that shot before switching.":
-  (tied.length?"Start with the tied rows. ": "This sole matches your focus on "+a.shots.toLowerCase()+". ")+
-  (tied.length?"Compare contact at the same loft on "+a.shots.toLowerCase()+".":lead.risk);
+export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extra,wedgeNote}){
+ const d=decision(a),s=soleSummary(a),label=["","Limited","Moderate","Strong"][d.level];
+ const challenger=models.find(m=>!m.current);
+ const compare=challenger?comparisonNote(a,challenger,reference):"";
  return `<div id="ironReviewPanel" class="wReport"><style>${css}</style>
- <div class="ironHero"><div class="eyebrow">${a.role?a.role+" · "+a.targetLofts.map(n=>n+"°").join(" / "):"Wedges"} · Grade ${grade(lead)} · ${tied.length?"Equal matches":lead.current?"Keep as your benchmark":"First to test"}</div>
- <h1 tabindex="-1">${headline}</h1><p>${summary}</p></div>
+ <div class="ironHero"><div class="eyebrow">${a.role?a.role+" · "+a.targetLofts.map(n=>n+"°").join(" / "):"Wedges"} · Your decision</div>
+ <h1 tabindex="-1">${d.title}</h1><p>${d.reason}</p>
+ <div class="confidence"><meter aria-label="Decision confidence" min="0" max="3" value="${d.level}" aria-valuetext="${label}"></meter>Decision confidence · ${label}</div>
+ <p class="basis">${d.basis}</p></div>
  <section class="reportBlock"><div data-explorer></div></section>
  <section class="reportBlock currentIron"><div class="eyebrow">Your baseline</div><h2>${heading}</h2>
- ${s?'<p class="fine">'+s+'</p>':""}<p>${verdict} ${soleAdvice(a)||advice}</p>
- <details><summary>Carry gaps and test plan</summary><p>${extra}</p><p>${feedbackLine} ${soleAdvice(a)?advice:""}</p><p class="fine">${wedgeNote}</p></details>
+ ${s?'<p class="fine">'+s+'</p>':""}
+ ${compare?'<p><b>Against '+challenger.model+'</b> · '+compare+'</p>':""}
+ ${d.plan?'<p>'+d.plan+'</p>':""}
+ ${d.issues?.length>1?'<p class="fine">Also check · '+d.issues.slice(1).join(" / ")+'</p>':""}
+ <details><summary>Carry gaps and test plan</summary><p>${extra}</p><p>${feedbackLine} ${advice}</p><p>${soleAdvice(a)}</p><p class="fine">${wedgeNote}</p></details>
  </section></div>`;
 }
 export function wedgeTable(host,models,a,task,reference){
  const rows=models.map((m,i)=>({...m,i,spec:soleSpecs(a,m).lines,rank:1+models.findIndex(x=>x.score===m.score)}));
  const multi=rows.length>1;
  host.innerHTML=`<div class="eyebrow">Loft, grind and bounce</div>
- <p class="fine">Select a wedge for the tradeoff and drill. Grades reflect your answers. Rank stays fixed when sorting.</p>
+ <p class="fine">Grades describe shot, turf and delivery fit. They don’t predict improvement or spin. Select a wedge for the comparison.</p>
  ${multi?'<div class="wControls"><select aria-label="Sort wedge matches"><option value="">Overall fit</option><option>Shots</option><option>Turf</option><option>Delivery</option><option>Model name</option></select><input aria-label="Find a wedge" type="search" placeholder="Find a wedge"></div>':""}
  <table class="wTable" aria-label="Wedge fit grades"><thead><tr><th>Fit</th><th>Wedge</th><th>Loft → bounce</th>${keys.map(k=>'<th class="wWide">'+k+'</th>').join("")}</tr></thead><tbody></tbody></table>
  <div role="status"></div>
@@ -106,7 +117,7 @@ export function wedgeTable(host,models,a,task,reference){
     <tr class="fitStory" id="whyWedge${m.i}" ${open?"":"hidden"}><td colspan="6">
      <b>${m.score} of ${m.possible} fit points</b>
      <p class="wCompact">${keys.map(key=>key+" · "+signal(f[key])+" ("+f[key].value+")").join("<br>")}</p>
-     <p>${m.why}</p><b>Where it could fall short</b><p>${m.risk}</p><b>Your test</b><p>${m.drill}</p>
+     <p>${m.why}</p>${comparisonNote(a,m,reference)?`<b>Compared with yours</b><p>${comparisonNote(a,m,reference)}</p>`:""}<b>Where it could fall short</b><p>${m.risk}</p><b>Your test</b><p>${m.drill}</p>
      <a data-source href="${m.url}" target="_blank" rel="noopener noreferrer">Manufacturer specs ↗</a>
     </td></tr>`;
   }).join("");

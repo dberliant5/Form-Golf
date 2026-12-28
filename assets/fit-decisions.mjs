@@ -15,6 +15,8 @@ export function firstTest(id,a={}){
  case "wedges":
   if(a.shots==="Bunkers")return [1,"From "+({"Soft / fluffy":"soft sand","Firm / shallow sand":"firm sand"}[a.bunker]||"your usual bunker")+", count first attempts that clear the lip and stay on the green. Compare the same loft where possible.","Shots","Turf","Delivery"];
   if(a.shots==="Full swings")return [2,"Pick a carry window between your neighboring clubs. Count full swings landing inside it, then check for overlap.","Shots","Delivery","Turf"];
+  if(["Rolls too far","Stops too soon","Unpredictable"].includes(a.play?.reaction))
+   return [3,"Use the same ball and landing spot. Mark a finish window and count pitches that land on target and stop inside it.","Shots","Turf","Delivery"];
   return [0,"Mark a circle around the hole. Compare finishes "+(a.shots==="Open-face shots"?"with the face open":"on pitches")+" from "+({"Firm / tight":"tight lies","Soft / lush":"soft turf"}[a.conditions]||"your usual lies")+". Count heavy and thin misses too.","Shots","Turf","Delivery"];
  case "fairway":
   if(a.role==="Hold more greens")return [1,"Hit the same approach with each club. Count balls that remain on the green after rollout.","Flight","Shape"];

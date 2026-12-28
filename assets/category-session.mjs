@@ -1,3 +1,4 @@
+import {cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
 import {wedgePicks} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
@@ -111,7 +112,7 @@ export function mountCategory(host,id,saved){
    const steps=selected.flatMap(role=>{
      const old=session[role]||{};
      const baseline=options.includes(old.baseline)?old.baseline:"";
-     session[role]={baseline,handedness:session.handedness,shots:shot.opts.includes(old.shots)?old.shots:"",
+     session[role]={baseline,play:cleanPlay({...old,baseline}),handedness:session.handedness,shots:shot.opts.includes(old.shots)?old.shots:"",
        feedback:baseline===none?{}:clean(id,old.feedback),
        sole:baseline===none?{}:cleanSole({...old,baseline,handedness:session.handedness})};
      return [{...shot,role,q:"Which shots matter most with your "+role+"?"}];
@@ -220,7 +221,7 @@ export function mountCategory(host,id,saved){
     return `<div class="longRead"><div class="eyebrow">Your fitting plan</div><h2>${action}</h2><p>${note}</p>
      <dl>${[["Carry gap",answers.gap],["Usual lie",answers.lie],["Flight",answers.flight]].map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join("")}</dl></div>`;
   })():"";
-  if(id==="wedges")return {models,reference,task,lead:savedTitle,html:wedgeLayout({a:answers,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote})};
+  if(id==="wedges")return {models,reference,task,lead:decision(answers).title,html:wedgeLayout({a:answers,reference,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote})};
   if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
     <style>
     #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
@@ -292,7 +293,7 @@ export function mountCategory(host,id,saved){
    if(q?.role)answers.handedness=session.handedness;
    const output=done?report(answers):null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
-   const optionText=(v,key=q.id,entry=answers)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(entry),summary(id==="putter"?{shape:entry.feedback.shape,impact:entry.feedback.impact}:entry.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const optionText=(v,key=q.id,entry=answers)=>key==="shots"&&planned&&check?[v,playSummary(entry)].filter(Boolean).join(" · "):key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(entry),summary(id==="putter"?{shape:entry.feedback.shape,impact:entry.feedback.impact}:entry.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
@@ -322,12 +323,13 @@ export function mountCategory(host,id,saved){
    `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
    <p class="lead">${hints[q.id]||(index===0?fitSchemas[id]?.intro:"")||"Choose the closest match for a typical round."}</p>
    <div class="options">${q.opts.map((v,i)=>`<button class="opt${answers[q.id]===v?" on":""}" aria-pressed="${answers[q.id]===v}" data-index="${i}">${optionText(v)}</button>`).join("")}</div>`;
+   const play=q?.role&&q.id==="shots"?playQuestions(answers,q.role):"";
    const strength=id==="putter"&&q?.id==="miss"&&answers.baseline!==none?
      buttons("keep","What works best with your current putter? (optional)",choices("putter").keep,answers.feedback.keep,answers.feedback.change):"";
    const n=Math.min(index+1,results);
    root.classList.toggle("formRead",done);
    root.innerHTML=`<div class="topline"><div class="progressWrap"><div class="progress"><i style="width:${100*n/results}%"></i></div><div class="stepCount">${count(n)} / ${count(results)}</div></div><div class="headerMeta">${title}</div></div>
-   <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}${strength}</div></section>
+   <div class="fitStage"><main class="mainPane"><section class="step" id="${check?"step9":done?"results":"step"+n}"><div class="openingQuestion">${body}${play}${strength}</div></section>
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
 
@@ -350,6 +352,7 @@ export function mountCategory(host,id,saved){
        if(club.baseline!==menu.value){
          club.baseline=menu.value;
          club.sole={};club.feedback={};
+         club.play={spin:club.play?.spin,chip:club.play?.chip};
        }
        detail=k;
        updateModels();
@@ -424,6 +427,12 @@ export function mountCategory(host,id,saved){
  }
  root.onclick=e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(b.dataset.play){
+     const club=record(list[index]),key=b.dataset.play;
+     if(club.play[key]===b.value)delete club.play[key];else club.play[key]=b.value;
+     for(const control of root.querySelectorAll('[data-play="'+key+'"]'))control.setAttribute("aria-pressed",String(club.play[key]===control.value));
+     return;
+   }
    if(b.dataset.detail){
      detail=b.dataset.detail;
      render('[data-detail="'+detail+'"]');
@@ -463,7 +472,12 @@ export function mountCategory(host,id,saved){
    }
    if(b.dataset.index!=null){
      const q=list[index];
-     record(q)[q.id]=q.opts[Number(b.dataset.index)];
+     const next=q.opts[Number(b.dataset.index)];
+     if(q.role&&q.id==="shots"&&record(q).shots!==next){
+       delete record(q).play.results;
+       root.querySelectorAll('[data-play="results"]').forEach(el=>el.setAttribute("aria-pressed","false"));
+     }
+     record(q)[q.id]=next;
      if(id==="wedges"&&q.id==="handedness"){if(planned)rebuild();else answers.sole=cleanSole(answers)}
      if(id==="putter"&&q.id==="miss"){
        syncGoal();render('[data-index="'+b.dataset.index+'"]');return;

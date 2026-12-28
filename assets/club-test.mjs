@@ -4,7 +4,7 @@ const goals={
  ball:["Finish inside a fairway-width target","Finish on the green with the same approach club","Finish a chip inside a chosen circle","Carry past a chosen landmark and stay in play"],
  driver:["Finish inside a fairway-width target","Carry past a chosen landmark and stay in play"],
  irons:["Land inside a target window with a 7-iron","Finish on the green after rollout"],
- wedges:["Finish inside a chosen circle from grass","Escape the bunker onto the green","Carry into a chosen landing zone"],
+ wedges:["Finish inside a chosen circle from grass","Escape the bunker onto the green","Carry into a chosen landing zone","Land on target and finish in the rollout window"],
  putter:["Start through a gate from six feet","Finish within three feet from 25 feet","Hole a straight six-footer"]
 };
 const keyFor=(category,a,b,goal)=>JSON.stringify([category,a,b,goal]);

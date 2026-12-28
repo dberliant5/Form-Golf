@@ -505,3 +505,21 @@ for(let mask=1;mask<16;mask++){
  for(const k of wp.fitting(setup))assert.ok(markup.includes("Current "+k+" model"));
 }
 console.log("PASS wedge model fields and SM11 S bounce");
+
+const wd=await import("../assets/wedge-decision.mjs");
+const wdGoal=(await import("../assets/fit-decisions.mjs")).firstTest;
+const reliable={role:"SW",shots:"Bunkers",baseline:"Titleist Vokey SM11",sole:{stamp:"56° · D grind · 12° bounce",sand:"Clean exit"},play:{results:"Most of the time",reaction:"As intended",chip:"Use the bounce",spin:"More check"}};
+assert.equal(wd.decision(reliable).title,"Keep your SW");
+assert.equal(wd.decision(reliable).level,3);
+assert.match(wd.decision(reliable).plan,/normal release.*rollout/);
+assert.equal(wd.decision({...reliable,play:{}}).level,1);
+assert.equal(wd.decision({...reliable,baseline:"I don’t have one"}).title,"Find your first SW");
+const running={...reliable,shots:"Standard pitches",play:{reaction:"Rolls too far",chip:"Handle forward"}};
+assert.equal(wdGoal("wedges",running)[0],3);
+assert.equal(wdGoal("wedges",{...running,shots:"Bunkers"})[0],1);
+assert.match(wd.decision(running).reason,/rolls too far.*clean bunker exits/);
+assert.match(wd.decision(running).plan,/forward lean/);
+assert.equal(wd.decision({...reliable,feedback:{change:"Open-face shots"}}).title,"Test before switching");
+assert.deepEqual(wd.cleanPlay({play:{spin:"<b>fake</b>"}}),{});
+assert.match(wd.comparisonNote({...reliable,sole:{...reliable.sole,sand:"Digs and stays short"}},{model:"Titleist Vokey SM11 F"}),/higher bounce/);
+console.log("PASS wedge decisions and confidence");
