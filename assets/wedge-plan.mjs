@@ -69,7 +69,7 @@ export function planBar(plan,active){
  <p class="fine">${brief(plan)}</p>
  ${!plan[active].loft?'<p class="fine">The '+active+' lofts below are starting points. Compare carry distances with your neighboring clubs before choosing one.</p>':""}
  ${gap.length?'<p class="fine">Loft gaps · '+gap.join(" / ")+'</p>':""}
- <div role="group" aria-label="Wedge reports" style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>`<button type="button" class="btn ${active===k?"primary":"ghost"}" style="padding:10px 15px;min-height:44px" data-report-slot="${k}" aria-pressed="${active===k}">${k}</button>`).join("")}</div></div>`;
+ <div role="group" aria-label="Wedge reports" style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>`<button type="button" class="wSlotTab" data-report-slot="${k}" aria-pressed="${active===k}">${k}</button>`).join("")}</div></div>`;
 }
 
 export function modelGrid(plan,models,entries,details,selected){

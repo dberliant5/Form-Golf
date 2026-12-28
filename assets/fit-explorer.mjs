@@ -172,7 +172,7 @@ export function comparePair(anchor,models,category,task){
  root.innerHTML=`<style>
  :host{display:block;margin:18px 0;font:15px/1.45 system-ui;color:#223f34;min-width:0}
  *{box-sizing:border-box}details{border:1px solid #cbd8ce;padding:0 15px}
- summary{font:23px/1.25 Georgia,serif;padding:15px 0;cursor:pointer}
+ summary{font:var(--report-toggle,23px/1.25 Georgia,serif);padding:15px 0;cursor:pointer}
  .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
  label{font-weight:600;font-size:14px;min-width:0}
  select{display:block;margin-top:5px;font:16px system-ui;color:inherit;width:100%;height:46px;background:white;border:1px solid #a5b7ac;border-radius:5px;text-overflow:ellipsis}
@@ -181,7 +181,7 @@ export function comparePair(anchor,models,category,task){
  th:first-child{width:29%}tbody tr.different{background:#eff5ef}
  p{margin:12px 0}small{display:block;margin:14px 0 18px}input{width:18px;height:18px;vertical-align:middle;accent-color:#244639}
   .read{padding:16px;background:#f4f7f4;border-left:3px solid #365745;overflow-wrap:anywhere}
- .read b{display:block;font:22px/1.25 Georgia,serif}
+ .read b{display:block;font:var(--report-toggle,22px/1.25 Georgia,serif)}
  .read span{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:700}
  .read p{margin:8px 0 0}
  .quote{min-width:0;overflow-wrap:anywhere}
@@ -189,6 +189,7 @@ export function comparePair(anchor,models,category,task){
  .quote input{display:block;font:16px system-ui;width:100%;height:44px;border:1px solid #a5b7ac;padding:8px;color:inherit;margin:4px 0 0}
  [data-prices]{margin:12px 0;overflow-wrap:anywhere}
  [data-prices] summary{font-size:18px}
+ details{border-radius:var(--report-radius,0)}
  </style><section class="read" hidden data-decision aria-live="polite"><span>Head to head</span><b></b><p></p></section>
  <details><summary>Compare two models</summary>
  <div class="pair"><label>First model<select></select></label><label>Second model<select></select></label></div>

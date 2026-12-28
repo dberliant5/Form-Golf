@@ -9,27 +9,44 @@ export function grade(m){
 const keys=["Shots","Turf","Delivery"];
 const signal=f=>f.weight==null?"Open":["Different","Close","Match"][f.weight];
 const css=`
-#ironRoot .wReport .reportBlock{padding:10px 0}
-#ironRoot .wReport .fitCover{padding:18px 22px;margin-bottom:6px}
-#ironRoot .wReport .fitCover h1{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:6px 0}
-#ironRoot .wReport .fitCover p{font:400 15px/1.42 system-ui;margin:6px 0}
-#ironRoot .wReport .fitCover nav{margin-top:12px;padding-top:10px}
-#ironRoot .wReport p.fine,#ironRoot .wReport .wExplain{font:400 14px/1.45 system-ui;margin:6px 0;color:#465d52}
+#ironRoot.formRead .wReport{
+ --report-font:system-ui,-apple-system,"Segoe UI",sans-serif;
+ --report-radius:10px;
+ --report-toggle:550 16px/1.4 var(--report-font);
+ font:400 16px/1.5 var(--report-font);letter-spacing:normal;color:#183c30;
+ font-variant-numeric:tabular-nums;
+}
+#ironRoot.formRead .wReport .eyebrow{font:600 12px/1.5 var(--report-font);letter-spacing:.085em;color:#426050}
+#ironRoot.formRead .wReport .wSlotTab{border:1px solid #c6d4cc;border-radius:9px;min-height:44px;flex:0 1 74px;min-width:48px;background:white;color:#294f40;font:600 15px var(--report-font);cursor:pointer}
+#ironRoot.formRead .wReport .wSlotTab[aria-pressed=true]{color:white;background:#1e4537;border-color:#1e4537}
+#ironRoot.formRead .wReport .reportBlock{padding:10px 0}
+#ironRoot.formRead .wReport .currentIron{padding:clamp(16px,3vw,24px);border-radius:12px;margin-top:4px}
+#ironRoot.formRead .wReport h2{font:550 clamp(21px,3vw,26px)/1.24 var(--report-font);letter-spacing:-.018em;margin:5px 0 8px}
+#ironRoot.formRead .wReport .fitCover{border:0;border-radius:14px;padding:clamp(17px,3vw,26px);margin-bottom:10px}
+#ironRoot.formRead .wReport .fitCover .eyebrow{color:#d1e5cc}
+#ironRoot.formRead .wReport .fitCover h1{font:550 clamp(27px,3.6vw,36px)/1.16 var(--report-font);letter-spacing:-.024em;margin:7px 0;text-wrap:balance}
+#ironRoot.formRead .wReport .fitCover p{font:400 16px/1.48 var(--report-font);margin:6px 0;max-width:64ch}
+#ironRoot.formRead .wReport .fitCover nav{display:flex;margin:16px 0 -6px;padding:7px 0 0;border-top:1px solid #ffffff38}
+#ironRoot.formRead .wReport nav button{display:flex;align-items:center;justify-content:center;flex:1;gap:6px;min-height:46px;cursor:pointer;background:transparent;border:0;color:white;font:500 14px/1.35 var(--report-font);padding:6px 0}
+#ironRoot.formRead .wReport nav button:is(:hover,:focus-visible){background:#ffffff14}
+#ironRoot.formRead .wReport .fitReturn{display:block;margin:0 0 4px auto;background:transparent;border:0;min-height:44px;color:#3b6051;font:500 14px var(--report-font);cursor:pointer}
+#ironRoot.formRead .wReport p.fine,#ironRoot .wReport .wExplain{font:400 15px/1.48 system-ui;margin:6px 0 12px;color:#465d52}
+#ironRoot.formRead .wReport summary{font:var(--report-toggle)}
 #ironRoot .wReport .wControls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 #ironRoot .wReport .wControls>*{width:100%;height:44px;box-sizing:border-box;border:1px solid #b6c9bf;background:white;color:#15392d;border-radius:6px;font:16px system-ui;margin:0;padding:0 10px;min-width:0}
-#ironRoot .wTable{border-collapse:collapse;width:100%;table-layout:fixed;font:14px/1.35 system-ui;text-align:left;color:#15392d;overflow-wrap:anywhere}
+#ironRoot .wTable{border-collapse:collapse;width:100%;table-layout:fixed;font:400 15px/1.42 system-ui;font-variant-numeric:tabular-nums;text-align:left;color:#15392d;overflow-wrap:anywhere}
 #ironRoot .wTable :is(th,td){text-align:left;padding:9px 5px;border-bottom:1px solid #d9e2db}
-#ironRoot .wTable th{background:#eef3ed;font:600 13px/1.3 system-ui}
-#ironRoot .wTable button{color:inherit;background:none;cursor:pointer;border:0;text-align:left;padding:3px 0;min-height:44px;font:600 14px/1.3 system-ui;width:100%}
+#ironRoot .wTable th{background:#eef3ed;font:550 14px/1.4 system-ui}
+#ironRoot .wTable button{color:inherit;background:none;cursor:pointer;border:0;text-align:left;padding:3px 0;min-height:44px;font:550 15px/1.4 system-ui;letter-spacing:-.01em;width:100%}
 #ironRoot .wTable th:first-child{width:46px}
 #ironRoot .wTable th:nth-child(2){width:26%}
 #ironRoot .wTable th:nth-child(3){width:24%}
 #ironRoot .wTable [data-grade]{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#edf0ea;font:600 16px system-ui}
 #ironRoot .wTable [data-grade=A]{background:#174433;color:white}
 #ironRoot .wTable [data-grade=B]{background:#d3e9d6;color:#214430}
-#ironRoot .wTable [data-match="2"]{color:#185237;font-weight:650}
+#ironRoot .wTable [data-match="2"]{color:#185237;font-weight:550}
 #ironRoot .wTable [data-match="0"]{color:#854824}
-#ironRoot .wTable small{display:block;font:13px/1.4 system-ui;color:#4d6056}
+#ironRoot .wTable small{display:block;font:400 14px/1.4 system-ui;color:#4d6056}
 #ironRoot .wTable .wCompact{display:none}
 #ironRoot .wTable .fitStory td{padding:14px;background:#f1f6f1}
 #ironRoot .wReport .wTable .fitStory p{font:15px/1.45 system-ui;margin:4px 0 9px}
@@ -40,9 +57,11 @@ const css=`
  #ironRoot .wTable .wCompact{display:block}
  #ironRoot .wTable th:nth-child(2){width:auto}
  #ironRoot .wTable th:nth-child(3){width:35%}
- #ironRoot .wTable :is(th,td){padding:7px 3px;font-size:13px}
+ #ironRoot .wTable :is(th,td){padding:8px 3px;font-size:14px}
  #ironRoot .wTable th:first-child{width:38px}
- #ironRoot .wReport .fitCover{padding:15px}
+ #ironRoot.formRead .wReport nav button{font-size:13px;flex-direction:column}
+ #ironRoot .wTable small{font-size:13px}
+ #ironRoot .wTable button{font-weight:550}
 }
 `;
 export function wedgeLayout({a,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote}){

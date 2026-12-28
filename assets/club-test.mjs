@@ -61,15 +61,16 @@ export function mountTest(host,id,current,models,preferred=0){
  root.innerHTML=`<style>
  :host{display:block;clear:both;margin:22px 0;color:#213e33;font:16px/1.45 system-ui;min-width:0}
  *{box-sizing:border-box}details{background:#f2f5f1;border:1px solid #ccdbd0;padding:16px}
- summary{cursor:pointer;font:normal 23px/1.2 Georgia;padding:8px 0}p{margin:12px 0;font-size:15px}
+ summary{cursor:pointer;font:var(--report-toggle,normal 23px/1.2 Georgia);padding:8px 0}p{margin:12px 0;font-size:15px}
  label{display:block;font-size:14px;font-weight:600;margin-top:12px}
  select,input,button{display:block;margin-top:6px;border:1px solid #879c91;border-radius:4px;background:white;color:inherit;font:16px system-ui;width:100%;height:46px;padding:8px}
  button{cursor:pointer;background:#284e3e;color:white;font-weight:600}button:disabled{opacity:.55;cursor:default}
  .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
  .scores label{min-width:0}small{display:block;margin-top:10px}output{display:block;font-weight:600;margin:12px 0}
  [data-decision]{padding:15px 16px;border-left:3px solid #39745b;background:#f2f5f1;overflow-wrap:anywhere}
- [data-decision] strong{display:block;font:normal 22px/1.2 Georgia}
+ [data-decision] strong{display:block;font:var(--report-toggle,normal 22px/1.2 Georgia)}
  [data-decision] p{margin:6px 0 0}
+ :host([data-club-test="wedges"]) details{border-radius:10px;padding:10px 15px}
  </style><section data-decision hidden aria-live="polite"><strong></strong><small></small><p></p></section><details><summary>Test two ${id==="ball"?"balls":"clubs"} side by side</summary>
  <p>Choose one goal.  ${id==="ball"?"Alternate balls for ten shots each with the same club, lie and target.":"Alternate clubs for ten shots each using the same ball and conditions."} Count every attempt, including misses.</p>
  <label>Reference<select id="reference"></select></label>

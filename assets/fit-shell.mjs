@@ -1,4 +1,4 @@
-import {reportGuide} from "./report-guide.mjs";
+import {reportGuide,prepareReportStyles} from "./report-guide.mjs";
 // Keep global Driver selectors and event handlers outside each new interview.
 export function fittingRoot(host){
  const mount=document.createElement("div");
@@ -9,6 +9,7 @@ export function fittingRoot(host){
  css.rel="stylesheet";
  css.href="assets/iron-questionnaire-v1.css";
  shadow.append(css);
+ prepareReportStyles(shadow);
  const page=document.createElement("div");
  page.id="driverExperience";
  page.className="page active";

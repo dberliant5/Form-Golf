@@ -1,7 +1,4 @@
-// One local navigation pattern for live and saved reports, including shadow roots.
-export function reportGuide(root,hero,targets){
- if(!hero||hero.querySelector("[data-report-guide]"))return;
- const tree=root.getRootNode();
+export function prepareReportStyles(tree){
  if(!tree.querySelector("link[data-report-style]")){
   const link=document.createElement("link");
   link.rel="stylesheet";
@@ -9,6 +6,12 @@ export function reportGuide(root,hero,targets){
   link.dataset.reportStyle="";
   (tree.head||tree).append(link);
  }
+}
+// One local navigation pattern for live and saved reports, including shadow roots.
+export function reportGuide(root,hero,targets){
+ if(!hero||hero.querySelector("[data-report-guide]"))return;
+ const tree=root.getRootNode();
+ prepareReportStyles(tree);
  root.classList.add("formRead");
  hero.classList.add("fitCover");
  const guide=document.createElement("nav");

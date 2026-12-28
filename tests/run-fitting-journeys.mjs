@@ -314,6 +314,22 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await rows.first().waitFor();
   if(id==="wedges"){
    assert.equal(await root.locator("[data-report-slot]").count(),mobile?3:2);
+   const styleOf=loc=>loc.first().evaluate(el=>{
+    const s=getComputedStyle(el);
+    return {family:s.fontFamily,size:parseFloat(s.fontSize),border:s.borderTopWidth,display:s.display};
+   });
+   const heading=await styleOf(root.locator(".fitCover h1"));
+   assert.ok(heading.size>=27&&heading.size<=36);
+   assert.match(heading.family,/system-ui/);
+   for(const sel of ["[data-pair-compare] summary","[data-club-test] summary"]){
+    const section=await styleOf(root.locator(sel));
+    assert.equal(section.family,heading.family);
+    assert.equal(section.size,16);
+   }
+   assert.equal((await styleOf(root.locator(".fitReceipt"))).display,"flex");
+   assert.equal((await styleOf(root.locator(".fitReturn"))).border,"0px");
+   assert.equal((await styleOf(root.locator("[data-report-guide] button"))).border,"0px");
+   assert.ok((await styleOf(root.locator(".wTable [data-row]"))).size>=15);
    await root.locator('[data-report-slot="LW"]').click();
    assert.match(await root.innerText(),/60° · K grind · 6° bounce/);
    assert.ok((await table.locator(".wTable tbody tr:not(.fitStory) td:nth-child(3)").allTextContents()).every(x=>x.includes("60°")&&!x.includes("56°")));
