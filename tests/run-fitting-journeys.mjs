@@ -188,6 +188,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       if(state==="Fit"){
        const loft=root.locator('[data-loft="'+k+'"]');
        assert.equal(await loft.locator('option:checked').textContent(),"Not sure");
+       if(k==="LW")assert.equal(await loft.locator('option[value="64"]').count(),mobile?0:1);
        if(k==="SW"){
         await loft.selectOption("54");
         await loft.selectOption("0");

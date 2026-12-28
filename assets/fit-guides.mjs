@@ -102,7 +102,7 @@ function baseGuide(id,a,balls,allowed,target){
     const focus=a.shots==="Bunkers"?(a.bunker==="Firm / shallow sand"?"firm sand":a.bunker==="Soft / fluffy"?"soft sand":"a bunker like yours"):a.shots.toLowerCase();
     return {...m,
      why:m.why+(m.factors.Shots.weight===0?" This option has no specific match for "+focus+". Test that shot before changing wedges.":""),
-     risk:fixed?"The set locks you into four-degree steps after 52°. Check for duplicates in your bag.":turf==="Soft"?"Extra sole support can raise the leading edge on firm ground.":turf==="Firm"?"A firmer-lie sole can dig in soft sand or on steep swings.":"A general-purpose sole may give up help on your most extreme lies.",
+     risk:m.model==="Cleveland RTZ 2 ADAPT"?"Check whether opening the face helps enough to justify a change. Compare square shots from your usual turf too.":fixed?"The set locks you into four-degree steps after 52°. Check for duplicates in your bag.":turf==="Soft"?"Extra sole support can raise the leading edge on firm ground.":turf==="Firm"?"A firmer-lie sole can dig in soft sand or on steep swings.":"A general-purpose sole may give up help on your most extreme lies.",
      drill:a.shots==="Bunkers"?"Alternate with your current wedge from "+focus+". Count first attempts that clear the lip and stay on the green.":"Compare "+focus+" with your current wedge from the same lie. Check both carry and rollout."};
   });
   const delivery=({"Shallow / picker":"You tend to brush the turf","Steep / digger":"You tend to take deeper divots",Neutral:"You describe a neutral delivery"})[a.delivery];

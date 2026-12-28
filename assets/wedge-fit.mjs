@@ -9,6 +9,7 @@ const catalog=[
  ["Cleveland","RTZ 2","https://us.dunlopsports.com/cleveland-golf/clubs/wedges/rtz-2-set-builder/rtz-2-wedge-set-builder/rtz2-wedge-set.html",[
   ["MID","standard versatile mixed","The V-shaped sole is a useful reference across different lies."],
   ["FULL","soft steep sand full","The higher-bounce sole supports full shots and bunker play. Test it off short grass too."],
+  ["ADAPT","open versatile","The ADAPT sole has heel, toe and trailing-edge relief with full-face grooves. Compare open-face shots and check your landing spot with a square face."],
   ["LOW","firm shallow tight","Test the low leading edge on tightly cut grass and firmer sand, then check your heavier misses."]]],
  ["Kirkland","Signature Gen 3 Forged","https://www.costco.com/p/-/kirkland-signature-gen-3-forged-wedge-set/4201019747",[
   ["Wedge Set","standard versatile full mixed","Sold together at 52°, 56° and 60°. Test the 52° against your shortest full-swing iron. You cannot choose a separate sole grind."]]],
@@ -107,4 +108,17 @@ export function wedgePicks(a){
  if(shortlist.some(m=>m.factors.Shots.weight>0))return shortlist;
  const trial=ranked.find(m=>m.factors.Shots.weight>0);
  return trial?ranked.filter(m=>shortlist.includes(m)||m===trial):shortlist;
+}
+
+export function availableLofts(a){
+ const brands=eligibleBrands(a);
+ const lofts=new Set();
+ for(const [brand,line,,soles] of catalog){
+  if(!brands.includes(brand))continue;
+  const names=soles.map(([sole])=>[brand,line,sole].join(" "));
+  for(const row of stamps(wedgeFamily(names[0]),a.handedness)){
+   if(names.includes(row.model))lofts.add(row.loft);
+  }
+ }
+ return lofts;
 }

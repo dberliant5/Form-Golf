@@ -34,7 +34,11 @@ export function problem(plan){
 export function brief(plan){
  return roles.filter(k=>plan[k].state!=="Skip").map(k=>k+(plan[k].loft?" "+plan[k].loft+"°":"")+" · "+(plan[k].state==="Keep"?"Keeping":plan[k].loft?"Fitting":"Loft open")).join(" / ");
 }
-export function scopeForm(plan){
+export function scopeWarning(plan,available){
+ const blocked=fitting(plan).filter(k=>!targets(plan,k).some(n=>available.has(n)));
+ return blocked.length?"No graded option for "+blocked.join(" or ")+" with this hand, loft and brand selection. Review your loft or brands.":"";
+}
+export function scopeForm(plan,available=new Set(lofts)){
  const count=fitting(plan).length;
  return `<h1 tabindex="-1">Which wedges do you want to fit?</h1>
  <p class="lead">Choose “Fit a new one” to add or replace a wedge. Choose “Keep mine” to use its loft when checking gaps. Leave out any wedge you won’t carry.</p>
@@ -49,14 +53,14 @@ export function scopeForm(plan){
  </style>
  ${roles.map(k=>{
   const {state,loft}=plan[k],fit=state==="Fit";
-  const options=fit&&!loft?targets(plan,k):[];
-  const choices=fit?lofts.filter(n=>n>=44&&n<=64&&n%2===0):lofts;
+  const options=fit&&!loft?targets(plan,k).filter(n=>available.has(n)):[];
+  const choices=fit?lofts.filter(n=>available.has(n)||n===loft):lofts;
   return `<fieldset class="wSlot"><legend>${slots[k]} wedge · ${k}</legend>
   <div class="wActions">${Object.entries(actions).map(([value,label])=>`<button type="button" data-slot="${k}" value="${value}" aria-pressed="${state===value}">${label}</button>`).join("")}</div>
-  ${state==="Skip"?"":`<label>${fit?"Target loft (optional)":"Current loft"}<select data-loft="${k}" aria-label="${k} ${fit?"target":"current"} loft" ${options.length?`aria-describedby="loftHint${k}"`:""}><option value="0">Not sure</option>${choices.map(n=>'<option value="'+n+'"'+(loft===n?' selected':'')+'>'+n+'°</option>').join("")}</select></label>`}
-  ${options.length?`<p class="fine" id="loftHint${k}">FORM will check ${options.map(n=>n+"°").join(", ")} based on the wedge type and any lofts you entered.</p>`:""}</fieldset>`;
+  ${state==="Skip"?"":`<label>${fit?"Target loft (optional)":"Current loft"}<select data-loft="${k}" aria-label="${k} ${fit?"target":"current"} loft" ${options.length?`aria-describedby="loftHint${k}"`:""}><option value="0">Not sure</option>${choices.map(n=>'<option value="'+n+'"'+(loft===n?' selected':'')+'>'+n+'°'+(fit&&!available.has(n)?' · unavailable':'')+'</option>').join("")}</select></label>`}
+  ${options.length?`<p class="fine" id="loftHint${k}">FORM will check ${options.map(n=>n+"°").join(", ")} for your selected brands, hand and setup.</p>`:""}</fieldset>`;
  }).join("")}
- <p role="status">${problem(plan)||(count?brief(plan):"Choose at least one wedge to fit.")}</p>`;
+ <p role="status">${problem(plan)||scopeWarning(plan,available)||(count?brief(plan):"Choose at least one wedge to fit.")}</p>`;
 }
 export function planBar(plan,active){
  const keys=fitting(plan);

@@ -114,7 +114,7 @@ for(let mask=0;mask<2**wedgeBrands.length;mask++){
   assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
   assert.equal(new Set(picks.map(x=>x.model)).size,picks.length);
   if(expected.length===1){
-   assert.equal(picks.length,({Titleist:7,Kirkland:1}[expected[0]]??3));
+   assert.equal(picks.length,({Titleist:7,Cleveland:4,Kirkland:1}[expected[0]]??3));
   }else{
    // Each brand keeps its winner. Only allow a second sole when every
    // brand winner misses the shot and an eligible shot match exists.
@@ -558,3 +558,19 @@ assert.equal(wd.decision({...reliable,shots:"Full swings",play:{}}).title,"Estab
 assert.equal(wd.decision({...reliable,play:{results:"Most of the time"}}).level,3);
 assert.equal(wd.cleanPlay({sole:{chips:"Clean contact"},play:{chip:"I don’t chip with it"}}).chip,undefined);
 console.log("PASS priorities and contradictory chip inputs");
+
+const {availableLofts:availableWedgeLofts}=await import("../assets/wedge-fit.mjs");
+const adaptCase={...defaults,brandMode:modes[3][0],brands:["Cleveland"],shots:"Open-face shots",targetLofts:[64]};
+assert.deepEqual(wedgePicks({...adaptCase,handedness:"Right-handed"}).map(m=>m.model),["Cleveland RTZ 2 ADAPT"]);
+assert.equal(wedgePicks({...adaptCase,handedness:"Left-handed"}).length,0);
+for(const hand of ["Left-handed","Right-handed"]){
+ for(const brand of [...new Set(soleModels.map(m=>m.split(" ")[0]))]){
+  const q={...adaptCase,brands:[brand],handedness:hand};
+  const available=availableWedgeLofts(q);
+  for(let loft=44;loft<=64;loft+=2){
+   assert.equal(available.has(loft),wedgePicks({...q,targetLofts:[loft]}).length>0);
+  }
+ }
+}
+assert.match(wp.scopeWarning(wp.cleanPlan({LW:{state:"Fit",loft:64}}),new Set([60])),/No graded option for LW/);
+console.log("PASS verified loft options by hand and brand");

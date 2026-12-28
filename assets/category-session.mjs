@@ -1,7 +1,7 @@
 import {distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
 import {cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
-import {slots,cleanPlan,fitting,targets,problem,brief,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
-import {wedgePicks} from "./wedge-fit.mjs";
+import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
+import {wedgePicks,availableLofts} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
 import {wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
@@ -136,7 +136,9 @@ export function mountCategory(host,id,saved){
  function profile(){
    const pw=session.setup.PW;
    const loft=pw.state==="Skip"||!pw.loft?"Not sure":pw.loft<44?"Under 44°":pw.loft<=46?"44–46°":"47° or more";
-   return {...session,...session[active],role:active,targetLofts:targets(session.setup,active),loft};
+   const desired=targets(session.setup,active),available=availableLofts(session);
+   const valid=desired.filter(n=>available.has(n));
+   return {...session,...session[active],role:active,targetLofts:valid.length?valid:desired,loft};
  }
  let index=saved?list.findIndex(q=>!record(q)[q.id]):0;
  if(index<0)index=results;
@@ -316,10 +318,11 @@ export function mountCategory(host,id,saved){
    };
    const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">Review your answers</h1>
    <p class="lead">Edit any answer before generating your fit.</p>
+   ${planned&&scopeWarning(session.setup,availableLofts(session))?'<p role="status">'+scopeWarning(session.setup,availableLofts(session))+'</p>':""}
    <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(record(x)[x.id],x.id,record(x))}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:grid?
    modelGrid(session.setup,[none,other,...options.slice(0,-2)],session,details,detail)+
    (detail?soleForm(session[detail]).replace("Your wedge · Optional",slots[detail]+" wedge · "+detail+" · "+session[detail].baseline+" · Optional"):"")
-   :q.id==="yards"?yardageForm(session):q.id==="scope"?scopeForm(session.setup):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
+   :q.id==="yards"?yardageForm(session):q.id==="scope"?scopeForm(session.setup,availableLofts(session)):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
    <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
    ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
    `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
