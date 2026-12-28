@@ -1,3 +1,4 @@
+import {distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
 import {cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
 import {wedgePicks} from "./wedge-fit.mjs";
@@ -118,10 +119,13 @@ export function mountCategory(host,id,saved){
      return [{...shot,role,q:"Which shots matter most with your "+role+"?"}];
    });
    updateModels();
-   list.splice(0,list.length,...original.slice(0,2),{id:"scope",q:"Which wedges are you fitting?",opts:[]},{id:"currentWedges",q:"Current wedges",opts:[]},...steps,...original.filter(q=>["conditions","delivery","bunker","gapping"].includes(q.id)));
+   session.distances=distances(session);
+   session.yards=true;
+   list.splice(0,list.length,...original.slice(0,2),{id:"scope",q:"Which wedges are you fitting?",opts:[]},{id:"currentWedges",q:"Current wedges",opts:[]},...steps,...original.filter(q=>["conditions","delivery","bunker"].includes(q.id)),{id:"yards",q:"Full-shot distances",opts:[]});
    review=list.length;results=review+1;
  }
  if(planned){
+   session.distances=saved?.distances;
    session.setup=cleanPlan(saved?.setup);
    for(const k of fitting(session.setup))session[k]=saved[k];
    rebuild();
@@ -293,7 +297,7 @@ export function mountCategory(host,id,saved){
    if(q?.role)answers.handedness=session.handedness;
    const output=done?report(answers):null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
-   const optionText=(v,key=q.id,entry=answers)=>key==="shots"&&planned&&check?[v,playSummary(entry)].filter(Boolean).join(" · "):key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(entry),summary(id==="putter"?{shape:entry.feedback.shape,impact:entry.feedback.impact}:entry.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const optionText=(v,key=q.id,entry=answers)=>key==="yards"?distanceSummary(session):key==="shots"&&planned&&check?[v,playSummary(entry)].filter(Boolean).join(" · "):key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(entry),summary(id==="putter"?{shape:entry.feedback.shape,impact:entry.feedback.impact}:entry.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
@@ -312,8 +316,8 @@ export function mountCategory(host,id,saved){
    <p class="lead">Edit any answer before generating your fit.</p>
    <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(record(x)[x.id],x.id,record(x))}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:grid?
    modelGrid(session.setup,[none,other,...options.slice(0,-2)],session,details,detail)+
-   (detail?soleForm(session[detail]).replace("Your wedge · Optional",slots[detail]+" wedge · "+detail+" · "+session[detail].baseline+" · Optional")+feedback(id,session[detail].feedback):"")
-   :q.id==="scope"?scopeForm(session.setup):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
+   (detail?soleForm(session[detail]).replace("Your wedge · Optional",slots[detail]+" wedge · "+detail+" · "+session[detail].baseline+" · Optional"):"")
+   :q.id==="yards"?yardageForm(session):q.id==="scope"?scopeForm(session.setup):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
    <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
    ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
    `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
@@ -333,6 +337,7 @@ export function mountCategory(host,id,saved){
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
 
+   if(q?.id==="yards")bindYards(root,session);
    if(q?.id==="scope"){
     for(const control of root.querySelectorAll("[data-loft]"))control.onchange=()=>{
      const {loft}=control.dataset;
@@ -351,7 +356,7 @@ export function mountCategory(host,id,saved){
      menu.onchange=()=>{
        if(club.baseline!==menu.value){
          club.baseline=menu.value;
-         club.sole={};club.feedback={};
+         club.sole={};club.feedback={};delete session.distances[k];
          club.play={spin:club.play?.spin,chip:club.play?.chip};
        }
        detail=k;
@@ -366,7 +371,7 @@ export function mountCategory(host,id,saved){
       club.sole=cleanSole({...club,sole:{...club.sole,[key]:control.value}});
       if(key==="stamp")render('[data-sole="stamp"]');
      };
-     bindFeedback(root,club.feedback);
+
     }
    }
    if(q?.id==="baseline"){
@@ -412,7 +417,7 @@ export function mountCategory(host,id,saved){
    if(done&&planned){
     root.querySelector(".ironHero").insertAdjacentHTML("beforebegin",planBar(session.setup,active));
     const clubs=fitting(session.setup);
-    const data={setup:session.setup,handedness:session.handedness,brands:session.brands,brandMode:session.brandMode};
+    const data={setup:session.setup,distances:distances(session),handedness:session.handedness,brands:session.brands,brandMode:session.brandMode};
     for(const key of ["conditions","delivery","bunker","gapping",...clubs])data[key]=session[key];
     saveReport(root,id,title,data,clubs.join(" + ")+" · "+(clubs.length===1?output.lead:"Wedge fitting"),!saved);
    }else if(done)saveReport(root,id,title,answers,output.lead,!saved);
@@ -441,6 +446,7 @@ export function mountCategory(host,id,saved){
    if(b.dataset.slot){
      const k=b.dataset.slot;
      if(session.setup[k].state===b.value)return;
+     delete session.distances[k];
      session.setup[k]={state:b.value,loft:0};
      rebuild();
      render('[data-slot="'+k+'"][value="'+b.value+'"]');

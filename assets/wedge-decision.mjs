@@ -1,3 +1,5 @@
+import {gapRead} from "./wedge-performance.mjs";
+import {shotNames} from "./wedge-sole.mjs";
 import {none,other} from "./current-equipment.mjs";
 import {cleanSole,stamps,wedgeFamily} from "./wedge-sole.mjs";
 
@@ -45,16 +47,40 @@ function shotPlan(p){
  const outcome=spin||p.reaction&&p.reaction!=="Not sure"&&"compare the spread of finishing positions";
  return [chip,outcome&&"Use the same ball, green and landing spot, then "+outcome+". Rollout alone can’t establish spin rate."].filter(Boolean).join(" ");
 }
+function shotEvidence(a,s){
+ const priority={"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[a.shots];
+ const keys=Object.keys(shotNames).filter(k=>s[k]);
+ const clean=keys.filter(k=>s[k]==="Clean contact");
+ const misses=keys.filter(k=>!clean.includes(k)).sort((x,y)=>Number(y===priority)-Number(x===priority));
+ const first=misses[0],miss=s[first];
+ const drill={
+  "Digs into turf":"Compare divot depth and count heavy strikes on the same grass. Retest any wider or higher-bounce sole on a tight lie too.",
+  "Skips into the ball":"Count thin strikes on tight turf. Check that a lower leading edge still works from soft grass.",
+  "Inconsistent contact":"Track strike location and heavy versus thin misses before adjusting loft.",
+  "Carry varies":"Use the same ball and compare the shortest and longest normal carries. Check strike consistency before adjusting loft.",
+  "Misses left or right":"Record starts relative to the target and check alignment and dynamic lie before changing the grind.",
+  "Flight too low":"Compare peak flight and stopping distance at the same carry target.",
+  "Flight too high":"Compare flight and carry into the same wind without sacrificing stopping control.",
+  "Misses landing spot":"Mark a landing towel and score first bounces separately from rollout.",
+  "Unpredictable rollout":"Land each chip on the same spot and compare the spread of finishing distances.",
+  "Leading edge sits high":"Open each face by the same amount on a tight lie. Compare leading-edge height and thin strikes.",
+  "Slides under the ball":"Repeat from the same grass height. Count shots that slide under and finish short."
+ }[miss];
+ return {clean:clean.map(k=>"clean "+shotNames[k].toLowerCase()),issues:misses.map(k=>shotNames[k].toLowerCase()+" — "+s[k].toLowerCase()),
+   drill:drill?shotNames[first]+" · "+drill:"",relevant:s[priority]||s.turf,specific:priority==="sand"?s.sand==="Clean exit":priority?s[priority]==="Clean contact":clean.length>=2};
+}
 export function decision(a){
  const p=cleanPlay(a),s=cleanSole(a),f=a.feedback||{},club=a.role||"wedge";
- const plan=shotPlan(p);
+ const evidenceByShot=shotEvidence(a,s),gap=gapRead(a);
+ const shaft=["Carry varies","Misses left or right","Flight too high","Flight too low"].includes(s.full)?"If that pattern repeats on centered strikes, try a shaft comparison with the same head and loft. Change weight first, then flex separately. Compare carry spread and retest touch shots.":"";
+ const plan=[evidenceByShot.drill,shaft,shotPlan(p)].filter(Boolean).join(" ");
  if(a.baseline===none)return {title:"Find your first "+club,level:1,reason:"Use the shortlist to set a benchmark. Compare two options on the same shots.",basis:"No current wedge to compare.",plan};
  const cleanGrass=s.turf==="Clean contact",cleanSand=s.sand==="Clean exit";
- const good=[cleanGrass&&"clean turf contact",cleanSand&&"clean bunker exits",p.reaction==="As intended"&&"the rollout you want"].filter(Boolean);
+ const good=[...evidenceByShot.clean,cleanGrass&&"clean turf contact",cleanSand&&"clean bunker exits",p.reaction==="As intended"&&"the rollout you want"].filter(Boolean);
  const success=p.results==="Most of the time";
  const failed=["Rarely","About half"].includes(p.results);
  const change=f.change&&!["Nothing — just comparing","Not sure"].includes(f.change)?f.change:"";
- const issues=[
+ const issues=[...evidenceByShot.issues,gap.concern,
    failed&&(p.results==="Rarely"?"your priority shot rarely comes off":"your priority shot works about half the time"),
    {"Rolls too far":"the ball rolls too far","Stops too soon":"the ball stops too soon",Unpredictable:"rollout varies"}[p.reaction],
    s.turf&&!cleanGrass&&(({"Digs into turf":"your wedge digs into grass","Skips into the ball":"your wedge skips into the ball"}[s.turf]||"your turf contact varies")),
@@ -65,15 +91,15 @@ export function decision(a){
  const issue=issues.length>0;
  const hold=success||good.length>0||f.change==="Nothing — just comparing";
  const evidence=success||failed;
- const specific=a.shots==="Bunkers"?cleanSand:cleanGrass;
+ const specific=evidenceByShot.specific;
  const level=success&&specific&&p.reaction==="As intended"&&!issue&&s.stamp&&s.stamp!=="Other markings"&&a.baseline!==other?3:
-  evidence||cleanGrass&&cleanSand||issue&&!!(s.sand||s.turf)?2:1;
+  evidence||evidenceByShot.clean.length>=2||cleanGrass&&cleanSand||issue&&!!(s.sand||s.turf)?2:1;
  const basis=level===3?"Your usual result and contact support keeping this identified setup.":
    level===2?"Based on your reported results. A repeat comparison would strengthen the decision.":
    "More detail on your usual results and contact would help.";
  const protect=f.keep&&!["Nothing in particular","Not sure"].includes(f.keep)?f.keep.toLowerCase():"";
  const protection=good.length||protect?" Preserve "+[...good,protect].filter(Boolean).join(" and ")+".":"";
- const title=issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
+ const title=gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
  const reason=issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
    hold?positives+(success?"Your main shot usually works. ":"")+"There’s no clear reason to replace this wedge.":
    "Record how often your current wedge succeeds before judging a replacement.";
@@ -91,7 +117,7 @@ export function comparisonNote(a,m,reference){
  if(alts.length){
   info.push("At "+current.loft+"°, yours has "+current.bounce.toLowerCase()+" and this option lists "+alts.map(r=>r.bounce.toLowerCase()).join(" or ")+".");
  }else if(current)info.push("No listed same-loft comparison here. Check carry before judging the sole.");
- const relevant=a.shots==="Bunkers"?s.sand:s.turf;
+ const relevant=shotEvidence(a,s).relevant;
  if(relevant&&alts.length&&current.grind!=="Fixed"){
   const delta=alts.map(r=>parseInt(r.bounce)-parseInt(current.bounce));
   if(relevant.startsWith("Digs")&&delta.some(n=>n>0))info.push("The higher bounce is worth testing for digging.");

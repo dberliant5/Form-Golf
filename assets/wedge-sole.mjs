@@ -29,7 +29,13 @@ export function stamps(family,hand){
  }).sort((x,y)=>x.loft-y.loft||parseInt(x.bounce)-parseInt(y.bounce));
 }
 const manual="Other markings",range=(start,n)=>Array.from({length:n},(_,i)=>(i+start)+"°");
+export const shotNames={full:"Full swings",pitch:"Pitches",chips:"Chips",open:"Open-face shots"};
+const misses=["Clean contact","Digs into turf","Skips into the ball","Inconsistent contact"];
 const fields={
+ full:["Full swings",[...misses,"Carry varies","Misses left or right","Flight too high","Flight too low"]],
+ pitch:["Pitches",[...misses,"Misses landing spot","Carry varies"]],
+ chips:["Chips",[...misses,"Misses landing spot","Unpredictable rollout"]],
+ open:["Open-face shots",[...misses,"Leading edge sits high","Slides under the ball"]],
  loft:["Loft",range(40,27)],bounce:["Bounce",range(0,21)],
  grind:["Grind","A B C D E F H K L M S T W X Z ADAPT FULL HB LB LOW MID SB SC SX 588".split(" ")],
  turf:["From grass",["Clean contact","Digs into turf","Skips into the ball","Inconsistent"]],
@@ -40,13 +46,14 @@ function choices(a){
  const marks=rows.map(r=>r.label);
  return {...(marks.length?{stamp:["Loft, grind and bounce",[...marks,manual]]}:{}),
   ...(!marks.length||a.sole?.stamp===manual?{loft:fields.loft,grind:fields.grind,bounce:fields.bounce}:{}),
-  turf:fields.turf,sand:fields.sand};
+  ...Object.fromEntries(Object.keys(shotNames).map(k=>[k,fields[k]])),sand:fields.sand};
 }
 export function cleanSole(a){
  const values={};
  for(const [k,[,items]] of Object.entries(choices(a))){
    if(items.includes(a.sole?.[k]))values[k]=a.sole[k];
  }
+ if(!Object.keys(shotNames).some(k=>values[k])&&fields.turf[1].includes(a.sole?.turf))values.turf=a.sole.turf;
  return values;
 }
 export function soleForm(a){
@@ -54,9 +61,10 @@ export function soleForm(a){
  const chart=stamps(a.baseline,a.handedness);
  const groups=[...new Set(chart.map(r=>r.grind))].sort();
  const form=Object.entries(choices(a)).map(([key,[label,items]])=>
+  (key==="full"?'<p class="fine">How does each shot usually turn out? Pick your main miss or clean contact. Leave shots you don’t play blank.</p>':"")+
   '<label>'+label+'<select data-sole="'+key+'"><option value="">Not sure</option>'+
   (key==="stamp"?groups.map(g=>'<optgroup label="'+g+'">'+chart.filter(r=>r.grind===g).map(r=>option(r.label,key)).join("")+'</optgroup>').join("")+option(manual,key):items.map(v=>option(v,key)).join(""))+'</select></label>').join("");
- return '<section class="soleFields"><style>#ironRoot .soleFields{margin:18px 0;border-block:1px solid var(--rule);padding:16px 0}#ironRoot .soleFields label{display:block;margin-top:12px}#ironRoot .soleFields select{display:block;width:100%;min-width:0;min-height:46px;font-size:16px}</style><div class="eyebrow">Your wedge · Optional</div><p class="fine">Check the markings on your wedge. How does it move through your usual lies?</p>'+form+'</section>';
+ return '<section class="soleFields"><style>#ironRoot .soleFields{margin:18px 0;border-block:1px solid var(--rule);padding:16px 0}#ironRoot .soleFields label{display:block;margin-top:12px}#ironRoot .soleFields select{display:block;width:100%;min-width:0;min-height:46px;font-size:16px}</style><div class="eyebrow">Your wedge · Optional</div><p class="fine">Check the markings on your wedge.</p>'+form+'</section>';
 }
 function exact(a){
  return stamps(a.baseline,a.handedness).find(r=>r.label===a.sole?.stamp);
@@ -68,7 +76,7 @@ export function soleSummary(a){
  const s=cleanSole(a);
  const marks=[s.loft,s.grind&&s.grind+" grind",s.bounce&&s.bounce+" bounce"].filter(Boolean).join(" · ");
  return [exact(a)?.label||a.legacyGrind?.slice(a.baseline.length+1)||(marks&&marks+" (self-reported)"),
-  s.turf&&"Grass — "+s.turf,s.sand&&"Sand — "+s.sand].filter(Boolean).join("  /  ");
+  ...Object.entries(shotNames).map(([k,label])=>s[k]&&label+" — "+s[k]),s.turf&&"Grass — "+s.turf,s.sand&&"Sand — "+s.sand].filter(Boolean).join("  /  ");
 }
 function test(value,lie){
  if(!value)return "";

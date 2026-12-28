@@ -523,3 +523,21 @@ assert.equal(wd.decision({...reliable,feedback:{change:"Open-face shots"}}).titl
 assert.deepEqual(wd.cleanPlay({play:{spin:"<b>fake</b>"}}),{});
 assert.match(wd.comparisonNote({...reliable,sole:{...reliable.sole,sand:"Digs and stays short"}},{model:"Titleist Vokey SM11 F"}),/higher bounce/);
 console.log("PASS wedge decisions and confidence");
+
+const perf=await import("../assets/wedge-performance.mjs");
+const gapCase={...reliable,setup:wp.cleanPlan({GW:{state:"Keep",loft:50},SW:{state:"Fit"},LW:{state:"Keep",loft:60}}),
+ SW:reliable,shots:"Full swings",targetLofts:[54,56],sole:{...reliable.sole,full:"Clean contact"},
+ distances:{GW:{carry:115,total:117},SW:{carry:95,total:98},LW:{carry:88}}};
+const optionsForGap=[{model:"Titleist Vokey SM11 D"}];
+assert.equal(perf.gapRead(gapCase).midpoint,101.5);
+assert.match(perf.loftTrial(gapCase,optionsForGap),/54° for more carry/);
+assert.doesNotMatch(perf.loftTrial({...gapCase,targetLofts:[56]},optionsForGap),/54°/);
+assert.equal(perf.gapRead({...gapCase,distances:{GW:{carry:115},SW:{total:95},LW:{carry:88}}}).pairs.length,0);
+assert.match(perf.gapRead({...gapCase,distances:{GW:{carry:95},SW:{carry:95}}}).concern,/same carry/);
+assert.equal(perf.gapRead({...gapCase,distances:{GW:{carry:90},SW:{carry:95}}}).direction,0);
+const mixedShots={...gapCase,sole:{...gapCase.sole,full:"Carry varies",chips:"Clean contact",pitch:"Clean contact"}};
+assert.match(wd.decision(mixedShots).reason,/Full swings.*clean pitches and clean chips/);
+assert.match(wd.decision(mixedShots).plan,/shaft comparison/);
+assert.match(perf.loftTrial(mixedShots,optionsForGap),/Confirm repeatable/);
+assert.doesNotMatch(wd.decision(gapCase).plan,/shaft comparison/);
+console.log("PASS independent wedge shots, distances and loft trials");

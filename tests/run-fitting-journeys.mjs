@@ -217,19 +217,21 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       assert.equal(await menu.locator('option').filter({hasText:"Vokey SM11"}).count(),1);
       await menu.selectOption({label:"Titleist Vokey SM11"});
       await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
-      await root.locator('[data-sole="turf"]').selectOption({label:"Digs into turf"});
+      await root.locator('[data-sole="full"]').selectOption({label:"Digs into turf"});
       await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
-      await exerciseFeedback();
+      await root.locator('[data-sole="pitch"]').selectOption({label:"Clean contact"});
+      await root.locator('[data-sole="chips"]').selectOption({label:"Clean contact"});
+      assert.equal(await root.locator("[data-feedback]").count(),0);
      }
      baseline=await menu.inputValue();
      assert.ok(await root.locator("#forward").isDisabled());
      await root.getByLabel("Current LW model").selectOption({label:"Titleist Vokey SM11"});
-     assert.equal(await root.locator('[data-sole="turf"]').inputValue(),"");
+     assert.equal(await root.locator('[data-sole="full"]').inputValue(),"");
      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
      await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
      if(!mobile){
       await click("SW details");
-      assert.equal(await root.locator('[data-sole="turf"]').inputValue(),"Digs into turf");
+      assert.equal(await root.locator('[data-sole="full"]').inputValue(),"Digs into turf");
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"56° · D grind · 12° bounce");
       await click("LW details");
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"60° · K grind · 6° bounce");
@@ -293,6 +295,22 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     }else if(id==='putter'&&await root.locator('[data-putt="aim"]').count()){
      assert.ok(await root.locator('#forward').isEnabled());
      for(const key of ['aim','head','feel'])await root.locator('[data-putt="'+key+'"]').nth(mobile?1:0).click();
+    }else if(id==="wedges"&&await root.locator("[data-yard]").count()){
+     const yard=(key,kind="carry")=>root.locator('[data-yard="'+key+'"][data-kind="'+kind+'"]');
+     await yard("9i").fill("-4");
+     assert.ok(await root.locator("#forward").isDisabled());
+     await yard("9i").fill("145");
+     if(mobile){
+      assert.equal(await yard("SW").count(),0);
+      await yard("LW","total").fill("80");
+      assert.match(await root.locator("[data-live-gaps]").innerText(),/Add carry/);
+     }else{
+      for(const [key,n] of Object.entries({PW:130,GW:115,SW:95,LW:88}))await yard(key).fill(String(n));
+      await yard("SW","total").fill("98");
+      await yard("GW","total").fill("120");
+      assert.match(await root.locator("[data-live-gaps]").innerText(),/20 yd carry .*22 yd total/);
+     }
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     }else if(id==="wedges"&&await root.locator("[data-play-for]").count()){
      const role=await root.locator("[data-play-for]").getAttribute("data-play-for");
      if(role==="LW"){
@@ -343,6 +361,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await root.locator(".fitCover h1").innerText(),mobile?"Find your first GW":"Test before switching");
    if(!mobile){
     assert.match(await root.innerText(),/forward lean/);
+    assert.match(await root.innerText(),/clean pitches and clean chips/i);
+    assert.match(await root.innerText(),/101.5 yd/);
+    assert.match(await root.innerText(),/Confirm repeatable full-shot contact/);
     assert.match(await root.innerText(),/clean bunker exits/);
    }
    await root.locator('[data-report-slot="LW"]').click();
@@ -556,6 +577,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.match(await root.innerText(),/forward lean/);
    assert.equal(await root.locator(".confidence meter").getAttribute("value"),mobile?"1":"2");
   }
+  if(id==="wedges"&&!mobile)assert.match(await root.innerText(),/20 yd carry .*22 yd total/);
   if(id==="wedges"&&!mobile)assert.match(await root.innerText(),/56° · D grind · 12° bounce/);
   if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
   assert.deepEqual(errors,[]);

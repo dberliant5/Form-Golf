@@ -1,3 +1,4 @@
+import {gapPanel} from "./wedge-performance.mjs";
 import {decision,comparisonNote} from "./wedge-decision.mjs";
 import {soleSpecs,soleAdvice,soleSummary} from "./wedge-sole.mjs";
 import {comparePair} from "./fit-explorer.mjs";
@@ -82,12 +83,13 @@ export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extr
  <div class="confidence"><meter aria-label="Decision confidence" min="0" max="3" value="${d.level}" aria-valuetext="${label}"></meter>Decision confidence · ${label}</div>
  <p class="basis">${d.basis}</p></div>
  <section class="reportBlock"><div data-explorer></div></section>
+ ${gapPanel(a,models)}
  <section class="reportBlock currentIron"><div class="eyebrow">Your baseline</div><h2>${heading}</h2>
  ${s?'<p class="fine">'+s+'</p>':""}
  ${compare?'<p><b>Against '+challenger.model+'</b> · '+compare+'</p>':""}
  ${d.plan?'<p>'+d.plan+'</p>':""}
  ${d.issues?.length>1?'<p class="fine">Also check · '+d.issues.slice(1).join(" / ")+'</p>':""}
- <details><summary>Carry gaps and test plan</summary><p>${extra}</p><p>${feedbackLine} ${advice}</p><p>${soleAdvice(a)}</p><p class="fine">${wedgeNote}</p></details>
+ <details><summary>How to test</summary>${a.setup?"":"<p>"+extra+"</p>"}<p>${feedbackLine} ${advice}</p><p>${soleAdvice(a)}</p><p class="fine">${wedgeNote}</p></details>
  </section></div>`;
 }
 export function wedgeTable(host,models,a,task,reference){
