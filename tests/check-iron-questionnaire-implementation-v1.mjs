@@ -434,3 +434,25 @@ console.log("PASS release validation, cohort separation and coverage");
 await import("./stress-fittings.mjs");
 
 await import("./quality-scenarios.mjs");
+
+const soleTools=await import("../assets/wedge-sole.mjs");
+const {wedgeNames:soleModels}=await import("../assets/wedge-fit.mjs");
+for(const model of soleModels){
+ const family=soleTools.wedgeFamily(model);
+ for(const hand of ["Right-handed","Left-handed"]){
+  const rows=soleTools.stamps(family,hand);
+  assert.ok(rows.some(r=>r.model===model),model+" needs a loft and sole chart");
+  assert.equal(new Set(rows.map(r=>r.label)).size,rows.length);
+  for(const row of rows){
+   const a={baseline:family,handedness:hand,sole:{stamp:row.label,turf:"Digs into turf",sand:"Clean exit"}};
+   assert.equal(soleTools.currentWedge(a),row.model);
+   const html=soleTools.soleReport(a,[{model,url:"#"}]);
+   assert.match(html,/try more bounce.*benchmark/);
+   assert.ok(html.includes(row.label));
+  }
+ }
+}
+assert.deepEqual(soleTools.stamps("TaylorMade MG5","Left-handed").filter(r=>r.grind==="HB").map(r=>r.loft),[60]);
+assert.deepEqual(soleTools.stamps("Titleist Vokey SM11").filter(r=>r.loft===58&&r.grind==="K").map(r=>r.model),["Titleist Vokey SM11 06 K","Titleist Vokey SM11 12 K"]);
+assert.deepEqual(soleTools.cleanSole({baseline:"Other",sole:{loft:"52°",stamp:"untrusted",bounce:"<img>",sand:"Clean exit"}}),{loft:"52°",sand:"Clean exit"});
+console.log("PASS wedge sole charts",soleModels.length);

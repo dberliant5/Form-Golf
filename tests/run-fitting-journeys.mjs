@@ -210,6 +210,24 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       }
       await menu.selectOption({label:mobile?"Vice Pro Junior":"TaylorMade Tour Response Stripe (2026)"});
      }
+     else if(id==="wedges"&&mobile){
+      await menu.selectOption({label:"TaylorMade MG5"});
+      const stamp=root.locator('[data-sole="stamp"]');
+      assert.equal(await stamp.locator("option").filter({hasText:"HB grind"}).count(),1);
+      await stamp.selectOption({label:"Other markings"});
+      await root.locator('[data-sole="loft"]').selectOption({label:"54°"});
+      assert.ok(await root.locator('[data-sole="bounce"]').isVisible());
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      await menu.selectOption({index:1});
+      assert.equal(await root.locator("[data-sole]").count(),0);
+     }
+     else if(id==="wedges"&&!mobile){
+      assert.equal(await menu.locator('option').filter({hasText:"Vokey SM11"}).count(),1);
+      await menu.selectOption({label:"Titleist Vokey SM11"});
+      await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
+      await root.locator('[data-sole="turf"]').selectOption({label:"Digs into turf"});
+      await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
+     }
      else await menu.selectOption({index:mobile?1:3});
      baseline=await menu.locator('option:checked').innerText();
      if(id!=='putter'&&(!mobile||id==='ball')){
@@ -334,6 +352,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.match(await card.locator('[data-decision]').innerText(),/Too close to call/);
   }
   const story=await root.innerText();
+  if(id==="wedges"){
+    assert.match(story,/Loft, grind and bounce/);
+    if(!mobile)assert.match(story,/56° · D grind · 12° bounce.*Digs into turf.*Clean exit/);
+  }
   if(id==='fairway')assert.equal(await root.locator('.longRead dd').count(),3);
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
   if(id==='putter'||id==='ball'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
@@ -428,6 +450,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await card.locator('#right').inputValue(),'8');
    assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*Latest round 6 vs 8/);
   }
+  if(id==="wedges"&&!mobile)assert.match(await root.innerText(),/56° · D grind · 12° bounce/);
   if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
   assert.deepEqual(errors,[]);
   console.log('PASS journey',mobile?'mobile':'desktop',id,names.length,names[0]);

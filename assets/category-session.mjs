@@ -1,3 +1,4 @@
+import {wedgeFamily,currentWedge,soleForm,soleReport,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
 import {additions} from "./release-catalog.mjs";
 import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
@@ -30,7 +31,7 @@ export function mountCategory(host,id,saved){
    gloves:[...additions.gloves.map(row=>row[0]),"FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
    apparel:[...shoes.map(row=>row[0]),"adidas TOUR360"],
    fairway:longClubNames,
-   wedges:[...wedgeNames,"TaylorMade MG5","Titleist Vokey SM11","Cleveland RTZ 2","PING s259","Callaway Opus SP"]
+   wedges:[...new Set(wedgeNames.map(wedgeFamily))]
  };
  const options=equipmentList(id,historicalEquipmentDB,names[id],saved?.baseline);
  list.splice(id==="ball"?0:2,id==="ball"?1:0,{id:"baseline",q:prompt(id),opts:options});
@@ -49,6 +50,14 @@ export function mountCategory(host,id,saved){
  {
    answers.brands=pool.filter(b=>Array.isArray(saved?.brands)&&saved.brands.includes(b));
    if(!eligibleBrands(answers,pool).length)delete answers.brandMode;
+ }
+ if(id==="wedges"&&saved){
+   const old=saved.legacyGrind||saved.baseline;
+   if(wedgeNames.includes(old)&&wedgeFamily(old)!==old){
+    answers.baseline=wedgeFamily(old);
+    answers.legacyGrind=old;
+   }
+   answers.sole=cleanSole({...answers,sole:saved.sole});
  }
  if(saved&&!answers.baseline)answers.baseline=options.find(x=>x===saved.currentBall||x.endsWith(" "+saved.currentBall))||other;
  if(!saved){
@@ -94,12 +103,13 @@ export function mountCategory(host,id,saved){
   const [lead,...others]=models;
   const task=firstTest(id,answers);
   if(empty)extra=extra.replace("Keep your putter if another head does not improve starts or pace.","Start with the head that gives you the most repeatable starts and pace.").replace("Measure your current wedge distances first.","Measure your shortest iron first.");
-  const own=models.find(m=>m.model===answers.baseline);
+  const current=id==="wedges"?currentWedge(answers):answers.baseline;
+  const own=models.find(m=>m.model===current);
   let reference=own;
   const maker=pool.find(b=>answers.baseline.startsWith(b+" "));
   if(!own&&known&&maker){
     const scope={...answers,brands:[maker],brandMode:modes[3][0]};
-    reference=guide(id,scope).models.find(m=>m.model===answers.baseline);
+    reference=guide(id,scope).models.find(m=>m.model===current);
   }
   if(id==="putter"&&!empty){
     const shape=answers.feedback.shape;
@@ -207,6 +217,7 @@ export function mountCategory(host,id,saved){
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
     ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
+    ${id==="wedges"?soleReport(answers,models):""}
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>${warning||lead.unscored?"What to check":tied.length?"What separates the options":"Why this fits"}</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>What to do next</b><p>${limit} ${caveat}</p></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     <section class="reportBlock"><div data-explorer></div>
@@ -228,7 +239,7 @@ export function mountCategory(host,id,saved){
    const q=list[index],done=index===results,check=index===review;
    const output=done?report():null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
-   const optionText=(v,key=q.id)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,summary(id==="putter"?{shape:answers.feedback.shape,impact:answers.feedback.impact}:answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const optionText=(v,key=q.id)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(answers),summary(id==="putter"?{shape:answers.feedback.shape,impact:answers.feedback.impact}:answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
@@ -250,6 +261,7 @@ export function mountCategory(host,id,saved){
    ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
    `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
    <label>Current model<select id="baseline"><option value="">Select a model</option>${[none,other,...options.slice(0,-2)].map(v=>`<option ${v===answers.baseline?"selected":""}>${v}</option>`).join("")}</select></label>
+   ${id==="wedges"&&answers.baseline&&answers.baseline!==none?soleForm(answers):""}
    ${id==="putter"?currentPutter():feedback(id,answers.feedback,!answers.baseline||answers.baseline===none)}`:q.id==="brandMode"?brandQuestion(q,answers,pool):
    `<div class="eyebrow">${q.id==="handedness"?"Golfer DNA":title}</div><h1 tabindex="-1">${q.q}</h1>
    <p class="lead">${hints[q.id]||(index===0?fitSchemas[id]?.intro:"")||"Choose the closest match for a typical round."}</p>
@@ -273,9 +285,19 @@ export function mountCategory(host,id,saved){
     menu.onchange=e=>{
       if(answers.baseline===e.target.value)return;
       answers.baseline=e.target.value;
+      if(id==="wedges"){delete answers.legacyGrind;answers.sole={}}
       answers.feedback={};
       syncShape();
       render("#baseline");
+    };
+    for(const control of root.querySelectorAll("[data-sole]"))control.onchange=()=>{
+     const key=control.dataset.sole;
+     answers.sole={...answers.sole,[key]:control.value};
+     answers.sole=cleanSole(answers);
+     if(key==="stamp"){
+       delete answers.legacyGrind;
+       render('[data-sole="stamp"]');
+     }
     };
     if(id!=="putter")bindFeedback(root,answers.feedback);
    }
@@ -285,7 +307,7 @@ export function mountCategory(host,id,saved){
      root.querySelector(".currentIron").after(host);
      const names=output.models.map(m=>m.model);
      if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
-     const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):answers.baseline;
+     const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):id==="wedges"?currentWedge(answers):answers.baseline;
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
      mountTest(host,id,reference,names,goal);
    }
@@ -324,6 +346,7 @@ export function mountCategory(host,id,saved){
    if(b.dataset.index!=null){
      const q=list[index];
      answers[q.id]=q.opts[Number(b.dataset.index)];
+     if(id==="wedges"&&q.id==="handedness")answers.sole=cleanSole(answers);
      if(id==="putter"&&q.id==="miss"){
        syncGoal();render('[data-index="'+b.dataset.index+'"]');return;
      }
