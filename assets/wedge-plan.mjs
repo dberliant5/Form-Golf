@@ -28,10 +28,11 @@ export function problem(plan){
   if(prev>=loft)return "Lofts should increase from pitching to lob. Check the lofts or leave one open.";
   prev=loft;
  }
- return fitting(plan).some(k=>!targets(plan,k).length)?"Choose a target loft between the clubs you entered.":"";
+ const blocked=fitting(plan).find(k=>!targets(plan,k).length);
+ return blocked?"No standard "+blocked+" loft fits between your entries. Check nearby lofts or set an uncertain one to “Not sure”.":"";
 }
 export function brief(plan){
- return roles.filter(k=>plan[k].state!=="Skip").map(k=>k+(plan[k].loft?" "+plan[k].loft+"°":"")+" · "+(plan[k].state==="Keep"?"Keeping":"Fitting")).join(" / ");
+ return roles.filter(k=>plan[k].state!=="Skip").map(k=>k+(plan[k].loft?" "+plan[k].loft+"°":"")+" · "+(plan[k].state==="Keep"?"Keeping":plan[k].loft?"Fitting":"Loft open")).join(" / ");
 }
 export function scopeForm(plan){
  const count=fitting(plan).length;
@@ -48,10 +49,12 @@ export function scopeForm(plan){
  </style>
  ${roles.map(k=>{
   const {state,loft}=plan[k],fit=state==="Fit";
+  const options=fit&&!loft?targets(plan,k):[];
   const choices=fit?lofts.filter(n=>n>=44&&n<=64&&n%2===0):lofts;
   return `<fieldset class="wSlot"><legend>${slots[k]} wedge · ${k}</legend>
   <div class="wActions">${Object.entries(actions).map(([value,label])=>`<button type="button" data-slot="${k}" value="${value}" aria-pressed="${state===value}">${label}</button>`).join("")}</div>
-  ${state==="Skip"?"":`<label>${fit?"Target":"Current"} loft<select data-loft="${k}"><option value="0">${fit?ranges[k].at(0)+"–"+ranges[k].at(-1)+"°":"Not sure"}</option>${choices.map(n=>'<option value="'+n+'"'+(loft===n?' selected':'')+'>'+n+'°</option>').join("")}</select></label>`}</fieldset>`;
+  ${state==="Skip"?"":`<label>${fit?"Target loft (optional)":"Current loft"}<select data-loft="${k}" aria-label="${k} ${fit?"target":"current"} loft" ${options.length?`aria-describedby="loftHint${k}"`:""}><option value="0">Not sure</option>${choices.map(n=>'<option value="'+n+'"'+(loft===n?' selected':'')+'>'+n+'°</option>').join("")}</select></label>`}
+  ${options.length?`<p class="fine" id="loftHint${k}">FORM will check ${options.map(n=>n+"°").join(", ")} based on the wedge type and any lofts you entered.</p>`:""}</fieldset>`;
  }).join("")}
  <p role="status">${problem(plan)||(count?brief(plan):"Choose at least one wedge to fit.")}</p>`;
 }
@@ -64,6 +67,7 @@ export function planBar(plan,active){
  });
  return `<div style="margin-bottom:12px"><div class="eyebrow">Your wedge setup</div>
  <p class="fine">${brief(plan)}</p>
+ ${!plan[active].loft?'<p class="fine">The '+active+' lofts below are starting points. Compare carry distances with your neighboring clubs before choosing one.</p>':""}
  ${gap.length?'<p class="fine">Loft gaps · '+gap.join(" / ")+'</p>':""}
  <div role="group" aria-label="Wedge reports" style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>`<button type="button" class="btn ${active===k?"primary":"ghost"}" style="padding:10px 15px;min-height:44px" data-report-slot="${k}" aria-pressed="${active===k}">${k}</button>`).join("")}</div></div>`;
 }

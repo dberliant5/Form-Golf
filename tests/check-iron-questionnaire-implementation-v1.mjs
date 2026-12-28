@@ -486,3 +486,12 @@ for(const state of ["Keep from set","Keep other","Keep","Skip"]){
  assert.equal(wp.brief(setup).includes("GW 54° · Keeping"),state!=="Skip");
  assert.doesNotMatch(wp.scopeForm(setup),/Keep from set|Keep other/);
 }
+
+const uncertainPW=wp.cleanPlan({PW:{state:"Fit"}});
+assert.deepEqual(wp.targets(uncertainPW,"PW"),[44,46,48]);
+assert.match(wp.scopeForm(uncertainPW),/FORM will check 44°, 46°, 48°/);
+uncertainPW.GW={state:"Keep",loft:48};
+assert.deepEqual(wp.targets(uncertainPW,"PW"),[44,46]);
+assert.equal(wp.problem(uncertainPW),"");
+assert.match(wp.planBar(uncertainPW,"PW"),/PW · Loft open/);
+assert.doesNotMatch(wp.planBar(uncertainPW,"PW"),/Loft gaps/);

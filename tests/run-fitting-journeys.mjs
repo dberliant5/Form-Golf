@@ -185,6 +185,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       await choices.filter({hasText:{Fit:"Fit a new one",Keep:"Keep mine",Skip:"Don’t carry"}[state]}).click();
       assert.equal(await root.locator('[data-slot="'+k+'"][aria-pressed=true]').getAttribute("value"),state);
       assert.equal(await root.locator('[data-loft="'+k+'"]').count(),state==="Skip"?0:1);
+      if(state==="Fit"){
+       const loft=root.locator('[data-loft="'+k+'"]');
+       assert.equal(await loft.locator('option:checked').textContent(),"Not sure");
+       if(k==="SW"){
+        await loft.selectOption("54");
+        await loft.selectOption("0");
+        assert.match(await root.locator("#loftHintSW").textContent(),/54°, 56°/);
+        continue;
+       }
+      }
       if(state!=="Skip")await root.locator('[data-loft="'+k+'"]').selectOption({PW:"44",GW:"50",SW:"56",LW:"60"}[k]);
      }
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
@@ -494,6 +504,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await card.locator('#right').inputValue(),'8');
    assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*Latest round 6 vs 8/);
   }
+  if(id==="wedges")assert.match(await root.innerText(),/SW · Loft open/i);
   if(id==="wedges"&&!mobile)assert.match(await root.innerText(),/56° · D grind · 12° bounce/);
   if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
   assert.deepEqual(errors,[]);
