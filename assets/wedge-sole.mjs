@@ -75,25 +75,23 @@ function test(value,lie){
   "repeat the same shot and compare your most common miss";
  return "From "+lie+", "+direction+". ";
 }
-export function soleReport(a,models){
- const s=cleanSole(a),loft=exact(a)?.loft||parseInt(s.loft);
+export function soleAdvice(a){
+ const s=cleanSole(a);
  const notes=test(s.turf,"grass")+test(s.sand,"sand");
- const rows=models.map(m=>{
-   const family=wedgeFamily(m.model);
-   const available=stamps(family,a.handedness).filter(r=>r.model===m.model);
-   const match=available.filter(r=>r.loft===loft);
-   const groups=new Map();
-   for(const r of match.length?match:available){
-     if(!groups.has(r.bounce))groups.set(r.bounce,[]);
-     groups.get(r.bounce).push(r.loft+"°");
-   }
-   const lines=Array.from(groups,([b,ls])=>ls.join(", ")+" → "+b).join("<br>");
-   return '<div style="border-top:1px solid var(--rule);padding:12px 0"><b>'+m.model+'</b><br>'+
-     (family.startsWith("Kirkland")?"Fixed sole · ":"")+(loft&&!match.length?"No listed "+loft+"° match<br>":"")+
-     (lines||"Confirm grind and bounce with the manufacturer")+'<br><a class="fine" href="'+m.url+'" target="_blank" rel="noopener noreferrer">Check specs ↗</a></div>';
- }).join("");
- return '<section class="reportBlock" data-sole-report><div class="eyebrow">Sole comparison</div><h2>Loft, grind and bounce</h2>'+
-  (soleSummary(a)?'<p><b>Your wedge</b> · '+soleSummary(a)+'</p>':'')+
-  (notes?'<p>'+notes+'Keep loft and face angle the same. Strike and delivery can also cause these misses.</p>':'')+
-  '<p class="fine">'+(loft?"Showing your loft where listed. ":"")+'Loft → bounce. Sole width and relief affect how the club plays, even at the same bounce. Confirm availability for your hand and finish.</p>'+rows+'</section>';
+ return notes?notes+"Hold loft and face angle constant. Delivery can also cause these misses.":"";
+}
+export function soleSpecs(a,m){
+ const loft=exact(a)?.loft||parseInt(cleanSole(a).loft);
+ const family=wedgeFamily(m.model);
+ const available=stamps(family,a.handedness).filter(r=>r.model===m.model);
+ const match=available.filter(r=>r.loft===loft);
+ const groups=new Map();
+ for(const r of match.length?match:available){
+   if(!groups.has(r.bounce))groups.set(r.bounce,[]);
+   groups.get(r.bounce).push(r.loft+"°");
+ }
+ const lines=Array.from(groups,([b,ls])=>ls.join(", ")+" → "+b);
+ if(family.startsWith("Kirkland"))lines.unshift("Fixed sole");
+ if(loft&&!match.length)lines.unshift("No listed "+loft+"° match");
+ return {lines:lines.length?lines:["Confirm specs with manufacturer"],match:match.length>0};
 }

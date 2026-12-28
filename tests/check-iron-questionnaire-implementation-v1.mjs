@@ -435,6 +435,8 @@ await import("./stress-fittings.mjs");
 
 await import("./quality-scenarios.mjs");
 
+const {grade:wedgeGrade}=await import("../assets/wedge-report.mjs");
+assert.deepEqual([0,1,2,3,4].map(score=>wedgeGrade({score,possible:4})),["D","C","B","A","A"]);
 const soleTools=await import("../assets/wedge-sole.mjs");
 const {wedgeNames:soleModels}=await import("../assets/wedge-fit.mjs");
 for(const model of soleModels){
@@ -446,7 +448,8 @@ for(const model of soleModels){
   for(const row of rows){
    const a={baseline:family,handedness:hand,sole:{stamp:row.label,turf:"Digs into turf",sand:"Clean exit"}};
    assert.equal(soleTools.currentWedge(a),row.model);
-   const html=soleTools.soleReport(a,[{model,url:"#"}]);
+   const html=soleTools.soleAdvice(a)+soleTools.soleSummary(a);
+   assert.ok(soleTools.soleSpecs(a,{model:row.model}).lines.some(line=>line.includes(row.bounce)));
    assert.match(html,/try more bounce.*benchmark/);
    assert.ok(html.includes(row.label));
   }

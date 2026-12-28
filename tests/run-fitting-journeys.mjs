@@ -351,9 +351,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.match(await card.locator('#repeat').innerText(),/Previous round 7 vs 8.*challenger led twice/);
    assert.match(await card.locator('[data-decision]').innerText(),/Too close to call/);
   }
+  if(id==="wedges"){
+   assert.equal(await table.locator("[data-grade]").count(),await rows.count());
+   assert.equal(await table.locator(".fitStory:visible").count(),0);
+   assert.ok(await table.locator("[data-pair-compare]").evaluate(el=>!!el.previousElementSibling));
+   await rows.first().click();
+   assert.equal(await table.locator(".fitStory:visible").count(),1);
+  }
   const story=await root.innerText();
   if(id==="wedges"){
-    assert.match(story,/Loft, grind and bounce/);
+    assert.match(story,/Loft, grind and bounce/i);
     if(!mobile)assert.match(story,/56° · D grind · 12° bounce.*Digs into turf.*Clean exit/);
   }
   if(id==='fairway')assert.equal(await root.locator('.longRead dd').count(),3);
@@ -391,6 +398,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(id==='putter')assert.match(story,mobile?/pull starts right/i:/push starts right/i);
   if(await table.locator('[data-more]').isVisible())await table.locator('[data-more]').click();
   assert.equal(await table.locator('[data-form-offer],a[rel~=sponsored]').count(),0);
+  if(id==="wedges")await rows.first().click();
   const names=await rows.allInnerTexts();
   if(id==='irons'){
    const before=await table.locator('a[data-source]').evaluateAll(links=>links.map(a=>a.href));

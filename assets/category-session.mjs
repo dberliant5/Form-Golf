@@ -1,4 +1,5 @@
-import {wedgeFamily,currentWedge,soleForm,soleReport,soleSummary,cleanSole} from "./wedge-sole.mjs";
+import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
+import {wedgeFamily,currentWedge,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
 import {additions} from "./release-catalog.mjs";
 import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
@@ -173,6 +174,7 @@ export function mountCategory(host,id,saved){
     return `<div class="longRead"><div class="eyebrow">Your fitting plan</div><h2>${action}</h2><p>${note}</p>
      <dl>${[["Carry gap",answers.gap],["Usual lie",answers.lie],["Flight",answers.flight]].map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join("")}</dl></div>`;
   })():"";
+  if(id==="wedges")return {models,reference,task,lead:savedTitle,html:wedgeLayout({a:answers,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote})};
   if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
     <style>
     #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
@@ -217,7 +219,6 @@ export function mountCategory(host,id,saved){
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
     ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
-    ${id==="wedges"?soleReport(answers,models):""}
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>${warning||lead.unscored?"What to check":tied.length?"What separates the options":"Why this fits"}</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>What to do next</b><p>${limit} ${caveat}</p></div></section>
     <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     <section class="reportBlock"><div data-explorer></div>
@@ -312,7 +313,8 @@ export function mountCategory(host,id,saved){
      mountTest(host,id,reference,names,goal);
    }
    if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task);
-   if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
+   if(done&&id==="wedges")wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
+   else if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
    if(done)saveReport(root,id,title,answers,output.lead,!saved);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}
    if(check&&returnTo!=null){

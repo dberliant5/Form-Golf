@@ -194,7 +194,7 @@ export function comparePair(anchor,models,category,task){
  <div class="pair"><label>First model<select></select></label><label>Second model<select></select></label></div>
  <p><label><input type="checkbox"> Show differences only</label></p>
  <div data-pair-table aria-live="polite"></div><small>Shading marks differences, not a winner. A dash means FORM has no comparable value.</small></details>`;
- if(category==="putter")root.querySelector("details").insertBefore(root.querySelector(".read"),root.querySelector(".pair"));
+ if(category==="putter"||category==="wedges")root.querySelector("details").insertBefore(root.querySelector(".read"),root.querySelector(".pair"));
  if(task?.[1]){
    const label=document.createElement("span"),note=document.createElement("p");
    label.textContent="First test";

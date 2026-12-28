@@ -67,6 +67,8 @@ export function wedgePicks(a){
   case "Standard pitches":add("standard",4);break;
   default:add("versatile",4);
  }
+ // Fixed denominator per golfer. Changing the brand pool cannot improve a grade.
+ const possible=Object.values(weights).reduce((total,n)=>total+n,0);
  const setNote={
    "Under 44°":"The gap to 52° exceeds 8°. Check whether you need another club in between.",
    "44–46°":"The first gap is 6–8°. Measure the carry difference before committing.",
@@ -92,7 +94,7 @@ export function wedgePicks(a){
  }
  const ranked=catalog.filter(([brand])=>allowed.includes(brand)).flatMap(([brand,line,url,soles])=>
   soles.map(([sole,tags,why])=>({
-   brand,model:[brand,line,sole].join(" "),url,
+   brand,possible,model:[brand,line,sole].join(" "),url,
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"?(a.handedness==="Left-handed"?" TaylorMade lists a left-handed 60° HB with 12° of bounce. Check left-handed HB availability at other lofts before testing.":a.handedness==="Right-handed"?" TaylorMade lists a 56° HB with 14° of bounce and a 60° HB with 12°. Choose the loft that fills your carry gap.":""):""),
    traits:tags.split(" "),factors:factors(tags.split(" ")),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
   }))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
