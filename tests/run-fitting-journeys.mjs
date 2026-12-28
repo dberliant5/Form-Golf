@@ -431,10 +431,22 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   if(names.length>1){
    await rows.nth(1).click();
    assert.equal(await rows.nth(1).getAttribute('aria-expanded'),'true');
-   await table.locator('select').selectOption({label:'Model name'});
-   await table.locator('input').fill('zzzzz');
+   const sort=id==="wedges"?table.getByLabel("Sort wedge matches"):table.locator('select');
+   const query=id==="wedges"?table.getByLabel("Find a wedge"):table.locator('input');
+   if(id==="wedges"){
+    const grades=()=>table.locator("tr:has([data-row])").evaluateAll(list=>Object.fromEntries(list.map(row=>[
+      row.querySelector("[data-row]").dataset.row,row.querySelector("[data-grade]").textContent
+    ])));
+    const original=await grades();
+    for(const label of ["Shots","Turf","Delivery"]){
+     await sort.selectOption({label});
+     assert.deepEqual(await grades(),original);
+    }
+   }
+   await sort.selectOption({label:'Model name'});
+   await query.fill('zzzzz');
    assert.equal(await rows.count(),0);
-   await table.locator('input').fill('');
+   await query.fill('');
    assert.ok(await rows.count());
    assert.equal(await rows.first().getAttribute('aria-expanded'),'true');
   }
