@@ -478,3 +478,11 @@ for(let mask=1;mask<16;mask++){
 }
 assert.equal(wedgePicks({...defaults,targetLofts:[44],brands:["Kirkland"],brandMode:modes[3][0]}).length,0);
 console.log("PASS all 15 wedge slot combinations");
+
+for(const state of ["Keep from set","Keep other","Keep","Skip"]){
+ const setup=wp.cleanPlan({GW:{state,loft:54},SW:{state:"Fit"}});
+ assert.deepEqual(wp.fitting(setup),["SW"]);
+ assert.deepEqual(wp.targets(setup,"SW"),state==="Skip"?[54,56]:[56]);
+ assert.equal(wp.brief(setup).includes("GW 54° · Keeping"),state!=="Skip");
+ assert.doesNotMatch(wp.scopeForm(setup),/Keep from set|Keep other/);
+}

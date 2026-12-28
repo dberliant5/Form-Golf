@@ -318,12 +318,11 @@ export function mountCategory(host,id,saved){
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
 
    if(q?.id==="scope"){
-    for(const control of root.querySelectorAll("[data-slot],[data-loft]"))control.onchange=()=>{
-     const {slot,loft}=control.dataset;
-     if(slot)session.setup[slot]={state:control.value,loft:0};
-     else session.setup[loft].loft=Number(control.value);
+    for(const control of root.querySelectorAll("[data-loft]"))control.onchange=()=>{
+     const {loft}=control.dataset;
+     session.setup[loft].loft=Number(control.value);
      rebuild();
-     render(slot?'[data-slot="'+slot+'"]':'[data-loft="'+loft+'"]');
+     render('[data-loft="'+loft+'"]');
     };
    }
    if(q?.id==="baseline"){
@@ -384,6 +383,14 @@ export function mountCategory(host,id,saved){
  }
  root.onclick=e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(b.dataset.slot){
+     const k=b.dataset.slot;
+     if(session.setup[k].state===b.value)return;
+     session.setup[k]={state:b.value,loft:0};
+     rebuild();
+     render('[data-slot="'+k+'"][value="'+b.value+'"]');
+     return;
+   }
    if(b.dataset.reportSlot){
      active=b.dataset.reportSlot;
      render('[data-report-slot="'+active+'"]');

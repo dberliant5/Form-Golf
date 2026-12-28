@@ -2,12 +2,14 @@
 export const slots={PW:"Pitching",GW:"Gap",SW:"Sand",LW:"Lob"};
 const ranges={PW:[44,46,48],GW:[50,52],SW:[54,56],LW:[58,60,62,64]};
 const roles=Object.keys(slots);
-const states=["Skip","Fit","Keep from set","Keep other"];
+const actions={Fit:"Fit a new one",Keep:"Keep mine",Skip:"Don’t carry"};
 const lofts=Array.from({length:31},(_,i)=>i+36);
 export function cleanPlan(raw){
  return Object.fromEntries(roles.map(k=>{
-  const {state,loft}=raw?.[k]||{};
-  return [k,{state:states.includes(state)?state:"Skip",loft:lofts.includes(loft)?loft:0}];
+  const {state:old,loft}=raw?.[k]||{};
+  // Both legacy choices kept the same loft in the bag.
+  const state=["Keep from set","Keep other"].includes(old)?"Keep":old;
+  return [k,{state:Object.hasOwn(actions,state)&&typeof state==="string"?state:"Skip",loft:lofts.includes(loft)?loft:0}];
  }));
 }
 export const fitting=plan=>roles.filter(k=>plan?.[k]?.state==="Fit");
@@ -29,20 +31,29 @@ export function problem(plan){
  return fitting(plan).some(k=>!targets(plan,k).length)?"Choose a target loft between the clubs you entered.":"";
 }
 export function brief(plan){
- return roles.filter(k=>plan[k].state!=="Skip").map(k=>k+(plan[k].loft?" "+plan[k].loft+"°":"")+" · "+plan[k].state).join(" / ");
+ return roles.filter(k=>plan[k].state!=="Skip").map(k=>k+(plan[k].loft?" "+plan[k].loft+"°":"")+" · "+(plan[k].state==="Keep"?"Keeping":"Fitting")).join(" / ");
 }
 export function scopeForm(plan){
  const count=fitting(plan).length;
- return `<h1 tabindex="-1">Which wedges are you fitting?</h1>
- <p class="lead">Choose Fit for one to four clubs. Keep any wedges from your iron set. Skip clubs you don’t carry.</p>
- <style>#ironRoot .wSlot{display:grid;grid-template-columns:1.5fr 1fr;gap:10px;margin:14px 0}#ironRoot .wSlot label{min-width:0}#ironRoot .wSlot select{width:100%;padding:9px;font-size:16px;min-height:46px}</style>
+ return `<h1 tabindex="-1">Which wedges do you want to fit?</h1>
+ <p class="lead">Choose “Fit a new one” to add or replace a wedge. Choose “Keep mine” to use its loft when checking gaps. Leave out any wedge you won’t carry.</p>
+ <style>
+ #ironRoot .wSlot{border:0;margin:16px 0;padding:0;min-width:0}
+ #ironRoot .wSlot legend{padding:0;margin:0 0 7px;font:600 16px system-ui;color:#1c4034}
+ #ironRoot .wActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #ironRoot .wActions button{cursor:pointer;min-height:46px;padding:7px 3px;font:600 14px/1.25 system-ui;border:1px solid #b8c9bf;background:white;border-radius:7px;color:#214437}
+ #ironRoot .wActions button[aria-pressed=true]{background:#204537;color:white;border-color:#204537}
+ #ironRoot .wSlot label{display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 14px system-ui;margin-top:7px}
+ #ironRoot .wSlot select{width:48%;margin:0;min-height:44px;padding:8px;font-size:16px}
+ </style>
  ${roles.map(k=>{
   const {state,loft}=plan[k],fit=state==="Fit";
   const choices=fit?lofts.filter(n=>n>=44&&n<=64&&n%2===0):lofts;
-  return `<div class="wSlot"><label>${slots[k]} · ${k}<select data-slot="${k}">${states.map(s=>'<option'+(s===state?' selected':'')+'>'+s+'</option>').join("")}</select></label>
-  ${state==="Skip"?"":`<label>${fit?"Target":"Current"} loft<select data-loft="${k}"><option value="0">${fit?ranges[k].at(0)+"–"+ranges[k].at(-1)+"°":"Not sure"}</option>${choices.map(n=>'<option value="'+n+'"'+(loft===n?' selected':'')+'>'+n+'°</option>').join("")}</select></label>`}</div>`;
+  return `<fieldset class="wSlot"><legend>${slots[k]} wedge · ${k}</legend>
+  <div class="wActions">${Object.entries(actions).map(([value,label])=>`<button type="button" data-slot="${k}" value="${value}" aria-pressed="${state===value}">${label}</button>`).join("")}</div>
+  ${state==="Skip"?"":`<label>${fit?"Target":"Current"} loft<select data-loft="${k}"><option value="0">${fit?ranges[k].at(0)+"–"+ranges[k].at(-1)+"°":"Not sure"}</option>${choices.map(n=>'<option value="'+n+'"'+(loft===n?' selected':'')+'>'+n+'°</option>').join("")}</select></label>`}</fieldset>`;
  }).join("")}
- <p role="status">${problem(plan)||("Fitting "+count+" of 4 wedges")}</p><p class="fine">Leave the suggested ranges open or pick a specific target. Check carry distances before changing lofts.</p>`;
+ <p role="status">${problem(plan)||(count?brief(plan):"Choose at least one wedge to fit.")}</p>`;
 }
 export function planBar(plan,active){
  const keys=fitting(plan);

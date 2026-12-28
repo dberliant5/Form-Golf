@@ -179,10 +179,15 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     if(id==="wedges"&&await root.locator("[data-slot]").count()){
      assert.ok(await root.locator("#forward").isDisabled());
      for(const k of ["PW","GW","SW","LW"]){
-      const state=mobile?(k==="PW"?"Skip":"Fit"):(["SW","LW"].includes(k)?"Fit":"Keep from set");
-      await root.locator('[data-slot="'+k+'"]').selectOption({label:state});
+      const state=mobile?(k==="PW"?"Skip":"Fit"):(["SW","LW"].includes(k)?"Fit":"Keep");
+      const choices=root.locator('[data-slot="'+k+'"]');
+      assert.deepEqual(await choices.allTextContents(),["Fit a new one","Keep mine","Don’t carry"]);
+      await choices.filter({hasText:{Fit:"Fit a new one",Keep:"Keep mine",Skip:"Don’t carry"}[state]}).click();
+      assert.equal(await root.locator('[data-slot="'+k+'"][aria-pressed=true]').getAttribute("value"),state);
+      assert.equal(await root.locator('[data-loft="'+k+'"]').count(),state==="Skip"?0:1);
       if(state!=="Skip")await root.locator('[data-loft="'+k+'"]').selectOption({PW:"44",GW:"50",SW:"56",LW:"60"}[k]);
      }
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     }else if(await root.locator('#baseline').count()){
      const menu=root.locator('#baseline');
      if(id==='fairway'){
