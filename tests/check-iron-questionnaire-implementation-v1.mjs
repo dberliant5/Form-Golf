@@ -541,3 +541,20 @@ assert.match(wd.decision(mixedShots).plan,/shaft comparison/);
 assert.match(perf.loftTrial(mixedShots,optionsForGap),/Confirm repeatable/);
 assert.doesNotMatch(wd.decision(gapCase).plan,/shaft comparison/);
 console.log("PASS independent wedge shots, distances and loft trials");
+
+const changedLoft={...reliable,handedness:"Right-handed",targetLofts:[54]};
+assert.equal(soleTools.isCurrentBuild(changedLoft,"Titleist Vokey SM11 D"),false);
+assert.equal(soleTools.isCurrentBuild({...changedLoft,targetLofts:[54,56]},"Titleist Vokey SM11 D"),true);
+const diffTest=soleTools.wedgeTests(changedLoft,optionsForGap);
+assert.match(diffTest.reference,/56°/);
+assert.equal(diffTest.choices.length,1);
+assert.match(diffTest.choices[0],/54°/);
+assert.notEqual(diffTest.reference,diffTest.choices[0]);
+const bounces=soleTools.wedgeTests({...changedLoft,targetLofts:[50]},[{model:"Titleist Vokey SM11 F"}]);
+assert.equal(new Set(bounces.choices).size,2);
+console.log("PASS distinct loft and bounce scorecards");
+
+assert.equal(wd.decision({...reliable,shots:"Full swings",play:{}}).title,"Establish a baseline");
+assert.equal(wd.decision({...reliable,play:{results:"Most of the time"}}).level,3);
+assert.equal(wd.cleanPlay({sole:{chips:"Clean contact"},play:{chip:"I don’t chip with it"}}).chip,undefined);
+console.log("PASS priorities and contradictory chip inputs");

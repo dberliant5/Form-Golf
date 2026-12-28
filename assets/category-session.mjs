@@ -3,7 +3,7 @@ import {cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
 import {wedgePicks} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
-import {wedgeFamily,currentWedge,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
+import {wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
 import {additions} from "./release-catalog.mjs";
 import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
@@ -96,6 +96,8 @@ export function mountCategory(host,id,saved){
  const session=answers,original=list.slice();
  let planned=id==="wedges"&&(!saved||!!saved.setup);
  let active,detail;
+ const scorecards=new Map();
+ let exactTests=!saved||saved.exactTests===true;
  function updateModels(){
    const keys=fitting(session.setup);
    session.currentWedges=keys.every(k=>session[k].baseline)?keys.map(k=>{
@@ -155,7 +157,7 @@ export function mountCategory(host,id,saved){
   const task=firstTest(id,answers);
   if(empty)extra=extra.replace("Keep your putter if another head does not improve starts or pace.","Start with the head that gives you the most repeatable starts and pace.").replace("Measure your current wedge distances first.","Measure your shortest iron first.");
   const current=id==="wedges"?currentWedge(answers):answers.baseline;
-  const own=models.find(m=>m.model===current);
+  const own=models.find(m=>m.model===current&&(id!=="wedges"||isCurrentBuild(answers,m.model)));
   let reference=own;
   const maker=pool.find(b=>answers.baseline.startsWith(b+" "));
   if(!own&&known&&maker){
@@ -337,6 +339,9 @@ export function mountCategory(host,id,saved){
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
 
+   if(q?.role&&q.id==="shots"){
+     for(const el of root.querySelectorAll('[data-play="results"]'))el.disabled=!answers.shots;
+   }
    if(q?.id==="yards")bindYards(root,session);
    if(q?.id==="scope"){
     for(const control of root.querySelectorAll("[data-loft]"))control.onchange=()=>{
@@ -368,7 +373,21 @@ export function mountCategory(host,id,saved){
      const club=session[detail];
      for(const control of root.querySelectorAll("[data-sole]"))control.onchange=()=>{
       const key=control.dataset.sole;
+      const previous=club.sole[key];
+      const changedSpec=["stamp","loft","bounce","grind"].includes(key)&&previous&&previous!==control.value;
+      if(changedSpec){
+        delete session.distances[detail];
+        club.play={spin:club.play?.spin,chip:club.play?.chip};
+        club.feedback={};
+        club.sole=Object.fromEntries(Object.entries(club.sole).filter(([k])=>["loft","bounce","grind","stamp"].includes(k)));
+      }
+      if(key==="chips"&&control.value&&club.play?.chip==="I don’t chip with it")delete club.play.chip;
       club.sole=cleanSole({...club,sole:{...club.sole,[key]:control.value}});
+      if(changedSpec){
+        render('[data-sole="'+key+'"]');
+        root.querySelector(".soleFields .fine").textContent="Setup changed. Recheck contact, results and distances for "+detail+".";
+        return;
+      }
       if(key==="stamp")render('[data-sole="stamp"]');
      };
 
@@ -400,8 +419,10 @@ export function mountCategory(host,id,saved){
     };
     if(id!=="putter")bindFeedback(root,answers.feedback);
    }
+   if(!done)scorecards.clear();
    if(done&&output.models.length&&["wedges","putter","fairway","ball"].includes(id)){
-     const host=document.createElement("div");
+     const host=planned&&scorecards.get(active)||document.createElement("div");
+     if(planned)scorecards.set(active,host);
      host.dataset.clubTest=id;
      root.querySelector(".currentIron").after(host);
      const names=output.models.map(m=>m.model);
@@ -409,7 +430,11 @@ export function mountCategory(host,id,saved){
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):id==="wedges"?currentWedge(answers):answers.baseline;
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
      const label=name=>id==="wedges"&&answers.role?answers.role+" · "+name:name;
-     mountTest(host,id,label(reference),names.map(label),goal);
+     if(planned&&exactTests){
+       const builds=wedgeTests(answers,output.models);
+       const control=answers.baseline===none?builds.choices[0]:builds.reference;
+       mountTest(host,id,control,builds.choices,goal);
+     }else mountTest(host,id,label(reference),names.map(label),goal);
    }
    if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task);
    if(done&&id==="wedges"&&output.models.length)wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
@@ -417,7 +442,7 @@ export function mountCategory(host,id,saved){
    if(done&&planned){
     root.querySelector(".ironHero").insertAdjacentHTML("beforebegin",planBar(session.setup,active));
     const clubs=fitting(session.setup);
-    const data={setup:session.setup,distances:distances(session),handedness:session.handedness,brands:session.brands,brandMode:session.brandMode};
+    const data={setup:session.setup,exactTests,distances:distances(session),handedness:session.handedness,brands:session.brands,brandMode:session.brandMode};
     for(const key of ["conditions","delivery","bunker","gapping",...clubs])data[key]=session[key];
     saveReport(root,id,title,data,clubs.join(" + ")+" · "+(clubs.length===1?output.lead:"Wedge fitting"),!saved);
    }else if(done)saveReport(root,id,title,answers,output.lead,!saved);
@@ -481,6 +506,7 @@ export function mountCategory(host,id,saved){
      const next=q.opts[Number(b.dataset.index)];
      if(q.role&&q.id==="shots"&&record(q).shots!==next){
        delete record(q).play.results;
+       root.querySelectorAll('[data-play="results"]').forEach(el=>el.disabled=false);
        root.querySelectorAll('[data-play="results"]').forEach(el=>el.setAttribute("aria-pressed","false"));
      }
      record(q)[q.id]=next;
@@ -502,8 +528,8 @@ export function mountCategory(host,id,saved){
    }else if(b.id==="forward"){
      if(editing||legacy&&index===1){legacy=false;editing=false;index=review;
        const missing=list.findIndex(q=>!record(q)[q.id]);if(planned&&missing>=0){index=missing;returnTo=null}}
-     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};setPreferences();if(id==="wedges"){planned=true;rebuild()}index=0}
-     else {index++;if(index===results)saved=null}
+     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};setPreferences();if(id==="wedges"){planned=true;exactTests=true;rebuild()}index=0}
+     else {index++;if(index===results){saved=null;exactTests=true}}
    }else return;
    render();
  };

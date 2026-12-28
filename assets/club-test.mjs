@@ -139,7 +139,8 @@ export function mountTest(host,id,current,models,preferred=0){
  }
  round.onchange=selectRound;
  function pair(){
-  fill(chall,choices.filter(x=>x!==ref.value));
+  const candidates=id==="wedges"&&current?[...new Set([...choices,current])]:choices;
+  fill(chall,candidates.filter(x=>x!==ref.value));
   if(!chall.length)fill(chall,[id==="ball"?"Another ball":"Another demo club"]);
   restore();
  }

@@ -217,6 +217,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       assert.equal(await menu.locator('option').filter({hasText:"Vokey SM11"}).count(),1);
       await menu.selectOption({label:"Titleist Vokey SM11"});
       await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
+      await root.locator('[data-sole="full"]').selectOption({label:"Clean contact"});
+      await root.locator('[data-sole="stamp"]').selectOption({label:"54° · S grind · 10° bounce"});
+      assert.equal(await root.locator('[data-sole="full"]').inputValue(),"");
+      await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
       await root.locator('[data-sole="full"]').selectOption({label:"Digs into turf"});
       await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
       await root.locator('[data-sole="pitch"]').selectOption({label:"Clean contact"});
@@ -314,6 +318,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     }else if(id==="wedges"&&await root.locator("[data-play-for]").count()){
      const role=await root.locator("[data-play-for]").getAttribute("data-play-for");
      if(role==="LW"){
+       assert.ok(await root.locator('[data-play="results"]').first().isDisabled());
        await click("Bunkers","Most of the time","Check then release","As intended","Use the bounce");
      }else{
        await click("Standard pitches","Handle forward","More check");
@@ -419,6 +424,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await card.locator('#right').fill('8');
    assert.ok(await card.locator('button').isDisabled());
    await card.locator('#left').fill('7');
+   if(id==="wedges"){
+    const name=await card.locator("#reference").inputValue();
+    if(!mobile)assert.match(name,/56° · D grind · 12° bounce/);
+    const clubs=await card.locator("#challenger option").allTextContents();
+    assert.ok(clubs.every(item=>item.includes("°")&&item!==name));
+    await root.locator('[data-report-slot="LW"]').click();
+    await root.locator('[data-report-slot="'+(mobile?"GW":"SW")+'"]').click();
+    assert.equal(await card.locator('#left').inputValue(),"7");
+    assert.equal(await card.locator('#right').inputValue(),"8");
+   }
    const goalPicker=card.locator('#target');
    const initialGoal=await goalPicker.inputValue();
    await goalPicker.selectOption({index:initialGoal===(await goalPicker.locator('option').first().textContent())?1:0});

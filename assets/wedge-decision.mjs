@@ -13,6 +13,7 @@ export function cleanPlay(a){
  const out={};
  for(const [key,[, ...opts]] of Object.entries(fields)){
   if(a.baseline===none&&["results","reaction"].includes(key))continue;
+  if(key==="chip"&&a.sole?.chips&&a.play?.chip==="I don’t chip with it")continue;
   if(opts.includes(a.play?.[key]))out[key]=a.play[key];
  }
  return out;
@@ -24,7 +25,7 @@ export function playQuestions(a,role){
  #ironRoot [data-play-for] legend{font:550 16px/1.4 system-ui;margin-bottom:9px}</style>
  <p class="fine">Optional · Think about your ${role}. Tap again to clear.</p>
  ${Object.entries(fields).filter(([k])=>a.baseline!==none||!["results","reaction"].includes(k)).map(([key,[label,...items]])=>
- `<fieldset><legend>${label}</legend><div class="feedbackOptions">${items.map(v=>`<button type="button" data-play="${key}" value="${v}" aria-pressed="${play[key]===v}">${v}</button>`).join("")}</div></fieldset>`).join("")}
+ `<fieldset><legend>${label}</legend><div class="feedbackOptions">${items.filter(v=>!(v==="I don’t chip with it"&&a.sole?.chips)).map(v=>`<button type="button" data-play="${key}" value="${v}" aria-pressed="${play[key]===v}">${v}</button>`).join("")}</div></fieldset>`).join("")}
  </section>`;
 }
 export function playSummary(a){
@@ -89,10 +90,10 @@ export function decision(a){
  ].filter(Boolean);
  const positives=good.length?"You report "+good.join(" and ")+". ":"";
  const issue=issues.length>0;
- const hold=success||good.length>0||f.change==="Nothing — just comparing";
+ const hold=success||evidenceByShot.specific||f.change==="Nothing — just comparing";
  const evidence=success||failed;
  const specific=evidenceByShot.specific;
- const level=success&&specific&&p.reaction==="As intended"&&!issue&&s.stamp&&s.stamp!=="Other markings"&&a.baseline!==other?3:
+ const level=success&&specific&&(a.shots==="Bunkers"||p.reaction==="As intended")&&!issue&&s.stamp&&s.stamp!=="Other markings"&&a.baseline!==other?3:
   evidence||evidenceByShot.clean.length>=2||cleanGrass&&cleanSand||issue&&!!(s.sand||s.turf)?2:1;
  const basis=level===3?"Your usual result and contact support keeping this identified setup.":
    level===2?"Based on your reported results. A repeat comparison would strengthen the decision.":
@@ -102,7 +103,7 @@ export function decision(a){
  const title=gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
  const reason=issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
    hold?positives+(success?"Your main shot usually works. ":"")+"There’s no clear reason to replace this wedge.":
-   "Record how often your current wedge succeeds before judging a replacement.";
+   positives+"Check "+(a.shots||"your priority shot").toLowerCase()+" with your current wedge before judging a replacement.";
  return {title,reason,level,basis,plan,issues};
 }
 

@@ -106,3 +106,25 @@ export function soleSpecs(a,m){
  if(loft&&!match.length)lines.unshift("No listed "+loft+"° match");
  return {lines:lines.length?lines:["Confirm specs with manufacturer"],match:match.length>0};
 }
+
+// A model name alone cannot distinguish two lofts or bounce options.
+export function buildRows(a,model){
+ return stamps(wedgeFamily(model),a.handedness).filter(r=>r.model===model&&(!a.targetLofts||a.targetLofts.includes(r.loft)));
+}
+export function isCurrentBuild(a,model){
+ if(currentWedge(a)!==model)return false;
+ const own=exact(a);
+ return !own||!a.targetLofts||a.targetLofts.includes(own.loft);
+}
+export function actualStamp(a){
+ return exact(a)?.label;
+}
+export function wedgeTests(a,models){
+ const label=(name,mark)=>a.role+" · "+name+(mark?" · "+mark:"");
+ const choices=models.flatMap(m=>buildRows(a,m.model).map(r=>label(m.model,r.label)));
+ const stamp=actualStamp(a);
+ const manual=cleanSole(a);
+ const marks=stamp||[manual.loft,manual.grind,manual.bounce].filter(Boolean).join(" ");
+ const reference=label(a.baseline,marks);
+ return {choices,reference};
+}

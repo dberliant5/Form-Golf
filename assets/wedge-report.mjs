@@ -1,6 +1,6 @@
 import {gapPanel} from "./wedge-performance.mjs";
 import {decision,comparisonNote} from "./wedge-decision.mjs";
-import {soleSpecs,soleAdvice,soleSummary} from "./wedge-sole.mjs";
+import {soleSpecs,soleAdvice,soleSummary,actualStamp} from "./wedge-sole.mjs";
 import {comparePair} from "./fit-explorer.mjs";
 
 export function grade(m){
@@ -82,8 +82,9 @@ export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extr
  <h1 tabindex="-1">${d.title}</h1><p>${d.reason}</p>
  <div class="confidence"><meter aria-label="Decision confidence" min="0" max="3" value="${d.level}" aria-valuetext="${label}"></meter>Decision confidence · ${label}</div>
  <p class="basis">${d.basis}</p></div>
+ ${d.title==="Recheck your carry gaps"?gapPanel(a,models):""}
  <section class="reportBlock"><div data-explorer></div></section>
- ${gapPanel(a,models)}
+ ${d.title!=="Recheck your carry gaps"?gapPanel(a,models):""}
  <section class="reportBlock currentIron"><div class="eyebrow">Your baseline</div><h2>${heading}</h2>
  ${s?'<p class="fine">'+s+'</p>':""}
  ${compare?'<p><b>Against '+challenger.model+'</b> · '+compare+'</p>':""}
@@ -140,8 +141,11 @@ export function wedgeTable(host,models,a,task,reference){
   search.oninput=()=>render(true);
  }
  render();
- const pair=reference?[reference,...rows.filter(m=>m.model!==reference.model)]:rows;
- if(pair.length>1)comparePair(host.querySelector("[data-pair-anchor]"),pair.map(m=>({...m,factors:{...m.factors,
-  "Fit grade":{value:grade(m)},"Loft → bounce":{value:soleSpecs(a,m).lines.join(" · ")}
+ const stamp=actualStamp(a);
+ const control=reference&&{...reference,baseline:true};
+ const pair=control?[control,...rows.filter(m=>!m.current)]:rows;
+ if(pair.length>1)comparePair(host.querySelector("[data-pair-anchor]"),pair.map(m=>({...m,
+  model:m.baseline&&stamp?m.model+" · current "+stamp.split(" · ")[0]:m.model,factors:{...m.factors,
+  "Fit grade":{value:grade(m)},"Loft → bounce":{value:m.baseline&&stamp?stamp:soleSpecs(a,m).lines.join(" · ")}
  }})),"wedges",task);
 }
