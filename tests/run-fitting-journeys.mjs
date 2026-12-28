@@ -174,9 +174,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(await root.locator('#makeup').isHidden());
    await click(next);
   }else{
-   for(let i=0;i<12;i++){
+   for(let i=0;i<16;i++){
     if(await root.locator('[data-edit]').count())break;
-    if(await root.locator('#baseline').count()){
+    if(id==="wedges"&&await root.locator("[data-slot]").count()){
+     assert.ok(await root.locator("#forward").isDisabled());
+     for(const k of ["PW","GW","SW","LW"]){
+      const state=mobile?(k==="PW"?"Skip":"Fit"):(["SW","LW"].includes(k)?"Fit":"Keep from set");
+      await root.locator('[data-slot="'+k+'"]').selectOption({label:state});
+      if(state!=="Skip")await root.locator('[data-loft="'+k+'"]').selectOption({PW:"44",GW:"50",SW:"56",LW:"60"}[k]);
+     }
+    }else if(await root.locator('#baseline').count()){
      const menu=root.locator('#baseline');
      if(id==='fairway'){
       await findModel('elyte x hy','Callaway Elyte X Hybrid');
@@ -209,6 +216,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        assert.ok(await root.locator('#feedback').isHidden());
       }
       await menu.selectOption({label:mobile?"Vice Pro Junior":"TaylorMade Tour Response Stripe (2026)"});
+     }
+     else if(id==="wedges"&&/\(LW\)/.test(await root.locator("h1").innerText())){
+      await menu.selectOption({label:"Titleist Vokey SM11"});
+      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
+      await click(next);continue;
      }
      else if(id==="wedges"&&mobile){
       await menu.selectOption({label:"TaylorMade MG5"});
@@ -272,6 +284,13 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   const table=root.locator('[data-explorer]');
   const rows=table.locator('[data-row]');
   await rows.first().waitFor();
+  if(id==="wedges"){
+   assert.equal(await root.locator("[data-report-slot]").count(),mobile?3:2);
+   await root.locator('[data-report-slot="LW"]').click();
+   assert.match(await root.innerText(),/60° · K grind · 6° bounce/);
+   assert.ok((await table.locator(".wTable tbody tr:not(.fitStory) td:nth-child(3)").allTextContents()).every(x=>x.includes("60°")&&!x.includes("56°")));
+   await root.locator('[data-report-slot="'+(mobile?"GW":"SW")+'"]').click();
+  }
   await checkOverview(root);
   if(await table.locator('[data-find-owned]').isVisible()){
    await table.locator('[data-find-owned]').click();

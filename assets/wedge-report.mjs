@@ -48,11 +48,11 @@ const css=`
 export function wedgeLayout({a,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote}){
  const lead=models[0],s=soleSummary(a);
  const headline=tied.length?tied.length+1+" wedges tied for first":titleLine;
- const summary=lead.factors.Shots.weight===0?"The top fit has no direct match for "+a.shots.toLowerCase()+". Sort by shots and test that lie before switching.":
+ const summary=lead.factors.Shots.weight===0?"The top fit has no direct match for "+a.shots.toLowerCase()+". Test that shot before switching.":
   (tied.length?"Start with the tied rows. ": "This sole matches your focus on "+a.shots.toLowerCase()+". ")+
   (tied.length?"Compare contact at the same loft on "+a.shots.toLowerCase()+".":lead.risk);
  return `<div id="ironReviewPanel" class="wReport"><style>${css}</style>
- <div class="ironHero"><div class="eyebrow">Wedges · Grade ${grade(lead)} · ${tied.length?"Equal matches":lead.current?"Keep as your benchmark":"First to test"}</div>
+ <div class="ironHero"><div class="eyebrow">${a.role?a.role+" · "+a.targetLofts.map(n=>n+"°").join(" / "):"Wedges"} · Grade ${grade(lead)} · ${tied.length?"Equal matches":lead.current?"Keep as your benchmark":"First to test"}</div>
  <h1 tabindex="-1">${headline}</h1><p>${summary}</p></div>
  <section class="reportBlock"><div data-explorer></div></section>
  <section class="reportBlock currentIron"><div class="eyebrow">Your baseline</div><h2>${heading}</h2>
@@ -69,7 +69,7 @@ export function wedgeTable(host,models,a,task,reference){
  <table class="wTable" aria-label="Wedge fit grades"><thead><tr><th>Fit</th><th>Wedge</th><th>Loft → bounce</th>${keys.map(k=>'<th class="wWide">'+k+'</th>').join("")}</tr></thead><tbody></tbody></table>
  <div role="status"></div>
  <details class="wExplain"><summary>How to read your grades</summary>
- Your grade uses the share of available fit points for your preferred shot, turf and delivery. A starts at 75%, B at 50%, C at 25% and D falls below 25%. The fixed set can lose points for gaps. A grade describes a match to your answers, not a performance prediction. Open means we lack a signal. Ties share a rank. Your loft appears when listed. Verify hand and finish before buying.</details><div data-pair-anchor></div>`;
+ Your grade uses the share of available fit points for your preferred shot, turf and delivery. A starts at 75%, B at 50%, C at 25% and D falls below 25%. The fixed set can lose points for gaps. A grade describes a match to your answers, not a performance prediction. Open means we lack a signal. Ties share a rank. The table shows the target lofts for this wedge when selected. Verify hand and finish before buying.</details><div data-pair-anchor></div>`;
  const body=host.querySelector("tbody"),sort=host.querySelector("select"),search=host.querySelector("input");
  function render(openFirst=false){
   const k=sort?.value,needle=search?.value.trim().toLowerCase()||"";

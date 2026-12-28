@@ -1,3 +1,4 @@
+import {stamps,wedgeFamily} from "./wedge-sole.mjs";
 import {additions} from "./release-catalog.mjs";
 // Tags describe test scenarios, not measured performance.
 const catalog=[
@@ -21,6 +22,7 @@ const catalog=[
   ["LB","firm shallow open tight","Try low bounce on a tight lie with a shallow swing. Check how easily the club slips under the ball."]]],
  ["Titleist","Vokey SM11","https://www.titleist.com/product/vokey-sm11/MASTER-SM11.html",[
   ["F","full square standard","The full sole gives you a stable reference on square-faced approaches."],
+  ["S","versatile","The S grind narrows the full sole at the trailing edge. Compare contact as you vary shaft lean."],
   ["D","steep soft open dig","Test the extra bounce on deep divots, then open the face to check versatility."],
   ["06 K","firm tight","Titleist offers the 06 K at 58° and 60° with 6° of bounce. Test the wide sole on tight lies and check that it clears your usual bunker lip."],
   ["12 K","soft sand dig","Titleist offers the 12 K at 58° and 60° with 12° of bounce. Compare how deeply it enters soft sand. Check the carry gap below your next wedge."],
@@ -97,7 +99,7 @@ export function wedgePicks(a){
    brand,possible,model:[brand,line,sole].join(" "),url,
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"?(a.handedness==="Left-handed"?" TaylorMade lists a left-handed 60° HB with 12° of bounce. Check left-handed HB availability at other lofts before testing.":a.handedness==="Right-handed"?" TaylorMade lists a 56° HB with 14° of bounce and a 60° HB with 12°. Choose the loft that fills your carry gap.":""):""),
    traits:tags.split(" "),factors:factors(tags.split(" ")),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
-  }))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
+  }))).filter(m=>!a.targetLofts||stamps(wedgeFamily(m.model),a.handedness).some(r=>r.model===m.model&&a.targetLofts.includes(r.loft))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
  if(allowed.length===1)return ranked;
  const shortlist=ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);
  // A turf/delivery winner can hide the only sole suited to the requested shot.

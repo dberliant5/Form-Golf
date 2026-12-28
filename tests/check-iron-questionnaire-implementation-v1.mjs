@@ -114,7 +114,7 @@ for(let mask=0;mask<2**wedgeBrands.length;mask++){
   assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
   assert.equal(new Set(picks.map(x=>x.model)).size,picks.length);
   if(expected.length===1){
-   assert.equal(picks.length,({Titleist:6,Kirkland:1}[expected[0]]??3));
+   assert.equal(picks.length,({Titleist:7,Kirkland:1}[expected[0]]??3));
   }else{
    // Each brand keeps its winner. Only allow a second sole when every
    // brand winner misses the shot and an eligible shot match exists.
@@ -459,3 +459,22 @@ assert.deepEqual(soleTools.stamps("TaylorMade MG5","Left-handed").filter(r=>r.gr
 assert.deepEqual(soleTools.stamps("Titleist Vokey SM11").filter(r=>r.loft===58&&r.grind==="K").map(r=>r.model),["Titleist Vokey SM11 06 K","Titleist Vokey SM11 12 K"]);
 assert.deepEqual(soleTools.cleanSole({baseline:"Other",sole:{loft:"52°",stamp:"untrusted",bounce:"<img>",sand:"Clean exit"}}),{loft:"52°",sand:"Clean exit"});
 console.log("PASS wedge sole charts",soleModels.length);
+
+const wp=await import("../assets/wedge-plan.mjs");
+const sm11F=soleTools.stamps("Titleist Vokey SM11").filter(r=>r.grind==="F");
+assert.deepEqual(sm11F.map(r=>[r.loft,parseInt(r.bounce)]),[[44,10],[46,10],[48,10],[50,8],[50,12],[52,8],[52,12],[54,14],[56,14]]);
+for(let mask=1;mask<16;mask++){
+ const roles=Object.keys(wp.slots);
+ const setup=wp.cleanPlan(Object.fromEntries(roles.map((k,i)=>[k,{state:mask&(1<<i)?"Fit":"Skip"}])));
+ assert.deepEqual(wp.fitting(setup),roles.filter((k,i)=>mask&(1<<i)));
+ for(const k of wp.fitting(setup)){
+  const targetLofts=wp.targets(setup,k);
+  for(const handedness of ["Left-handed","Right-handed"]){
+   const selected=wedgePicks({...defaults,targetLofts,handedness});
+   assert.ok(selected.length);
+   for(const m of selected)assert.ok(soleTools.stamps(soleTools.wedgeFamily(m.model),handedness).some(r=>r.model===m.model&&targetLofts.includes(r.loft)));
+  }
+ }
+}
+assert.equal(wedgePicks({...defaults,targetLofts:[44],brands:["Kirkland"],brandMode:modes[3][0]}).length,0);
+console.log("PASS all 15 wedge slot combinations");

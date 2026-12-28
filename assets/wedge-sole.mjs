@@ -50,9 +50,12 @@ export function cleanSole(a){
  return values;
 }
 export function soleForm(a){
+ const option=(v,key)=>'<option'+(a.sole?.[key]===v?' selected':'')+'>'+v+'</option>';
+ const chart=stamps(a.baseline,a.handedness);
+ const groups=[...new Set(chart.map(r=>r.grind))].sort();
  const form=Object.entries(choices(a)).map(([key,[label,items]])=>
   '<label>'+label+'<select data-sole="'+key+'"><option value="">Not sure</option>'+
-  items.map(v=>'<option'+(a.sole?.[key]===v?' selected':'')+'>'+v+'</option>').join("")+'</select></label>').join("");
+  (key==="stamp"?groups.map(g=>'<optgroup label="'+g+'">'+chart.filter(r=>r.grind===g).map(r=>option(r.label,key)).join("")+'</optgroup>').join("")+option(manual,key):items.map(v=>option(v,key)).join(""))+'</select></label>').join("");
  return '<section class="soleFields"><style>#ironRoot .soleFields{margin:18px 0;border-block:1px solid var(--rule);padding:16px 0}#ironRoot .soleFields label{display:block;margin-top:12px}#ironRoot .soleFields select{display:block;width:100%;min-width:0;min-height:46px;font-size:16px}</style><div class="eyebrow">Your wedge · Optional</div><p class="fine">Check the markings on your wedge. How does it move through your usual lies?</p>'+form+'</section>';
 }
 function exact(a){
@@ -81,9 +84,9 @@ export function soleAdvice(a){
  return notes?notes+"Hold loft and face angle constant. Delivery can also cause these misses.":"";
 }
 export function soleSpecs(a,m){
- const loft=exact(a)?.loft||parseInt(cleanSole(a).loft);
+ const loft=a.targetLofts?.length===1?a.targetLofts[0]:a.targetLofts?null:exact(a)?.loft||parseInt(cleanSole(a).loft);
  const family=wedgeFamily(m.model);
- const available=stamps(family,a.handedness).filter(r=>r.model===m.model);
+ const available=stamps(family,a.handedness).filter(r=>r.model===m.model&&(!a.targetLofts||a.targetLofts.includes(r.loft)));
  const match=available.filter(r=>r.loft===loft);
  const groups=new Map();
  for(const r of match.length?match:available){

@@ -1,3 +1,5 @@
+import {slots,cleanPlan,fitting,targets,problem,brief,scopeForm,planBar} from "./wedge-plan.mjs";
+import {wedgePicks} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
 import {wedgeFamily,currentWedge,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
@@ -40,7 +42,7 @@ export function mountCategory(host,id,saved){
  if(preferences.length){
    list.splice(list.indexOf(preferences[0]),preferences.length,{id:"preferences",q:"Any preferences for your next putter?",opts:[]});
  }
- const review=list.length,results=review+1;
+ let review=list.length,results=review+1;
  const answers={},pool=pools[id];
  function setPreferences(source){
    for(const {id:key,opts} of preferences)answers[key]=opts.includes(source?.[key])?source[key]:key==="aim"?"Not sure":"No preference";
@@ -89,16 +91,52 @@ export function mountCategory(host,id,saved){
    syncGoal();
  }
  syncShape();
- let index=saved?list.findIndex(q=>!answers[q.id]):0;
+ const session=answers,original=list.slice();
+ let planned=id==="wedges"&&(!saved||!!saved.setup);
+ let active;
+ function rebuild(){
+   if(!planned)return;
+   const plan=session.setup=cleanPlan(session.setup);
+   const selected=fitting(plan);
+   session.scope=selected.length&&!problem(plan)?brief(plan):"";
+   if(!selected.includes(active))active=selected[0];
+   const base=original.find(q=>q.id==="baseline"),shot=original.find(q=>q.id==="shots");
+   const steps=selected.flatMap(role=>{
+     const old=session[role]||{};
+     const baseline=options.includes(old.baseline)?old.baseline:"";
+     session[role]={baseline,shots:shot.opts.includes(old.shots)?old.shots:"",
+       feedback:baseline===none?{}:clean(id,old.feedback),
+       sole:baseline===none?{}:cleanSole({...old,baseline,handedness:session.handedness})};
+     return [{...base,role,q:"What do you use for your "+slots[role].toLowerCase()+" wedge ("+role+")?"},
+      {...shot,role,q:"Which shots matter most with your "+role+"?"}];
+   });
+   list.splice(0,list.length,...original.slice(0,2),{id:"scope",q:"Which wedges are you fitting?",opts:[]},...steps,...original.filter(q=>["conditions","delivery","bunker","gapping"].includes(q.id)));
+   review=list.length;results=review+1;
+ }
+ if(planned){
+   session.setup=cleanPlan(saved?.setup);
+   for(const k of fitting(session.setup))session[k]=saved[k];
+   rebuild();
+ }
+ function record(q){return q?.role?session[q.role]:session}
+ function profile(){
+   const pw=session.setup.PW;
+   const loft=pw.state==="Skip"||!pw.loft?"Not sure":pw.loft<44?"Under 44°":pw.loft<=46?"44–46°":"47° or more";
+   return {...session,...session[active],role:active,targetLofts:targets(session.setup,active),loft};
+ }
+ let index=saved?list.findIndex(q=>!record(q)[q.id]):0;
  if(index<0)index=results;
  let editing=false,previous,returnTo;
  // Older saved wedge reports have no brand choice. Preserve the other answers.
  let legacy=!!saved&&id==="wedges"&&!answers.brandMode&&list.every(q=>q.id==="brandMode"||answers[q.id]);
  const count=n=>String(n).padStart(2,'0');
- function report(){
+ function report(answers){
   const empty=answers.baseline===none;
   const known=!empty&&answers.baseline!==other;
   if(id==="ball")answers.currentBall=known?answers.baseline:"Other / not sure";
+  if(id==="wedges"&&answers.role&&!wedgePicks(answers).length){
+    return {models:[],lead:"Review "+answers.role+" loft or brands",html:`<div id="ironReviewPanel"><div class="ironHero"><h1 tabindex="-1">No listed ${answers.role} match</h1><p>No graded grind covers ${answers.targetLofts.map(n=>n+"°").join(" / ")} with this hand and brand selection. Go back to edit your target loft or brands.</p></div></div>`};
+  }
   let {models,reason,test,extra,warning}=guide(id,answers);
   if(warning)models=models.map(m=>({...m,unscored:true})).sort((a,b)=>a.model.localeCompare(b.model));
   const [lead,...others]=models;
@@ -110,6 +148,7 @@ export function mountCategory(host,id,saved){
   const maker=pool.find(b=>answers.baseline.startsWith(b+" "));
   if(!own&&known&&maker){
     const scope={...answers,brands:[maker],brandMode:modes[3][0]};
+    if(id==="wedges"&&answers.role)delete scope.targetLofts;
     reference=guide(id,scope).models.find(m=>m.model===current);
   }
   if(id==="putter"&&!empty){
@@ -137,7 +176,7 @@ export function mountCategory(host,id,saved){
   if(!task[1])task[1]=trial;
   if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
   const tied=lead.score!=null?others.filter(m=>m.score===lead.score):[];
-  const wedgeNote=id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":models.length>eligibleBrands(answers,pool).length?"One per brand plus a separate option for your requested shot.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
+  const wedgeNote=id==="wedges"&&answers.role?"Showing compatible ranked grinds for this slot. Equal scores share a rank. Kirkland wedges are sold together as a set.":id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":models.length>eligibleBrands(answers,pool).length?"One per brand plus a separate option for your requested shot.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
   const field=eligibleBrands(answers,pool);
   const tiedModels=[lead,...tied].map(m=>m.model);
   const limit=warning?"The models below are references only.":lead.unscored&&models.length>1?"Compare two models on the same shots before deciding.":id==="ball"&&models.length===1?"Only one tested ball matches your filters. Widen your brand selection to compare.":models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
@@ -238,9 +277,11 @@ export function mountCategory(host,id,saved){
  }
  function render(focus){
    const q=list[index],done=index===results,check=index===review;
-   const output=done?report():null;
+   const answers=done&&planned?profile():record(q);
+   if(q?.role)answers.handedness=session.handedness;
+   const output=done?report(answers):null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
-   const optionText=(v,key=q.id)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(answers),summary(id==="putter"?{shape:answers.feedback.shape,impact:answers.feedback.impact}:answers.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
+   const optionText=(v,key=q.id,entry=answers)=>key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(entry),summary(id==="putter"?{shape:entry.feedback.shape,impact:entry.feedback.impact}:entry.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
@@ -257,7 +298,7 @@ export function mountCategory(host,id,saved){
    };
    const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">Review your answers</h1>
    <p class="lead">Edit any answer before generating your fit.</p>
-   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(answers[x.id],x.id)}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
+   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(record(x)[x.id],x.id,record(x))}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="scope"?scopeForm(session.setup):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
    <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
    ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
    `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
@@ -276,6 +317,15 @@ export function mountCategory(host,id,saved){
    <div class="flowNav"><button class="btn ghost" id="back">← ${index||editing?"Back":"All fittings"}</button>
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
 
+   if(q?.id==="scope"){
+    for(const control of root.querySelectorAll("[data-slot],[data-loft]"))control.onchange=()=>{
+     const {slot,loft}=control.dataset;
+     if(slot)session.setup[slot]={state:control.value,loft:0};
+     else session.setup[loft].loft=Number(control.value);
+     rebuild();
+     render(slot?'[data-slot="'+slot+'"]':'[data-loft="'+loft+'"]');
+    };
+   }
    if(q?.id==="baseline"){
     const menu=root.querySelector("#baseline");
     modelFinder(menu.closest("label"),options.slice(0,-2),name=>{
@@ -302,7 +352,7 @@ export function mountCategory(host,id,saved){
     };
     if(id!=="putter")bindFeedback(root,answers.feedback);
    }
-   if(done&&["wedges","putter","fairway","ball"].includes(id)){
+   if(done&&output.models.length&&["wedges","putter","fairway","ball"].includes(id)){
      const host=document.createElement("div");
      host.dataset.clubTest=id;
      root.querySelector(".currentIron").after(host);
@@ -310,12 +360,19 @@ export function mountCategory(host,id,saved){
      if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):id==="wedges"?currentWedge(answers):answers.baseline;
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
-     mountTest(host,id,reference,names,goal);
+     const label=name=>id==="wedges"&&answers.role?answers.role+" · "+name:name;
+     mountTest(host,id,label(reference),names.map(label),goal);
    }
-   if(done)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task);
-   if(done&&id==="wedges")wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
+   if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task);
+   if(done&&id==="wedges"&&output.models.length)wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
    else if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
-   if(done)saveReport(root,id,title,answers,output.lead,!saved);
+   if(done&&planned){
+    root.querySelector(".ironHero").insertAdjacentHTML("beforebegin",planBar(session.setup,active));
+    const clubs=fitting(session.setup);
+    const data={setup:session.setup,handedness:session.handedness,brands:session.brands,brandMode:session.brandMode};
+    for(const key of ["conditions","delivery","bunker","gapping",...clubs])data[key]=session[key];
+    saveReport(root,id,title,data,clubs.join(" + ")+" · "+(clubs.length===1?output.lead:"Wedge fitting"),!saved);
+   }else if(done)saveReport(root,id,title,answers,output.lead,!saved);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}
    if(check&&returnTo!=null){
      const b=root.querySelector('[data-edit="'+returnTo+'"]');
@@ -327,6 +384,12 @@ export function mountCategory(host,id,saved){
  }
  root.onclick=e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(b.dataset.reportSlot){
+     active=b.dataset.reportSlot;
+     render('[data-report-slot="'+active+'"]');
+     root.querySelector('[data-report-slot="'+active+'"]').scrollIntoView({block:"nearest"});
+     return;
+   }
    if(b.dataset.mode!=null){
      const name=modes[b.dataset.mode][0];
      if(answers.brandMode!==name){answers.brandMode=name;answers.brands=[]}
@@ -347,8 +410,8 @@ export function mountCategory(host,id,saved){
    }
    if(b.dataset.index!=null){
      const q=list[index];
-     answers[q.id]=q.opts[Number(b.dataset.index)];
-     if(id==="wedges"&&q.id==="handedness")answers.sole=cleanSole(answers);
+     record(q)[q.id]=q.opts[Number(b.dataset.index)];
+     if(id==="wedges"&&q.id==="handedness"){if(planned)rebuild();else answers.sole=cleanSole(answers)}
      if(id==="putter"&&q.id==="miss"){
        syncGoal();render('[data-index="'+b.dataset.index+'"]');return;
      }
@@ -360,12 +423,13 @@ export function mountCategory(host,id,saved){
    }
    if(b.dataset.edit!=null){index=Number(b.dataset.edit);returnTo=index;editing=true;previous=structuredClone(answers)}
    else if(b.id==="back"){
-     if(editing){for(const key of Object.keys(answers))delete answers[key];Object.assign(answers,previous);editing=false;index=review}
+     if(editing){for(const key of Object.keys(answers))delete answers[key];Object.assign(answers,previous);rebuild();editing=false;index=review}
      else if(!index){showPage("fittings");return}
      else index--;
    }else if(b.id==="forward"){
-     if(editing||legacy&&index===1){legacy=false;editing=false;index=review}
-     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};setPreferences();index=0}
+     if(editing||legacy&&index===1){legacy=false;editing=false;index=review;
+       const missing=list.findIndex(q=>!record(q)[q.id]);if(planned&&missing>=0){index=missing;returnTo=null}}
+     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};setPreferences();if(id==="wedges"){planned=true;rebuild()}index=0}
      else {index++;if(index===results)saved=null}
    }else return;
    render();
