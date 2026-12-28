@@ -198,6 +198,42 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       if(state!=="Skip")await root.locator('[data-loft="'+k+'"]').selectOption({PW:"44",GW:"50",SW:"56",LW:"60"}[k]);
      }
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    }else if(id==="wedges"&&await root.locator("[data-current-wedge]").count()){
+     const menus=root.locator("[data-current-wedge]");
+     assert.deepEqual(await menus.evaluateAll(items=>items.map(x=>x.dataset.currentWedge)),mobile?["GW","SW","LW"]:["SW","LW"]);
+     const menu=root.getByLabel("Current SW model");
+     if(mobile){
+      await root.getByLabel("Current GW model").selectOption({index:1});
+      await menu.selectOption({label:"TaylorMade MG5"});
+      const stamp=root.locator('[data-sole="stamp"]');
+      assert.equal(await stamp.locator("option").filter({hasText:"HB grind"}).count(),1);
+      await stamp.selectOption({label:"Other markings"});
+      await root.locator('[data-sole="loft"]').selectOption({label:"54°"});
+      assert.ok(await root.locator('[data-sole="bounce"]').isVisible());
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      await menu.selectOption({index:1});
+      assert.equal(await root.locator("[data-sole]").count(),0);
+     }else{
+      assert.equal(await menu.locator('option').filter({hasText:"Vokey SM11"}).count(),1);
+      await menu.selectOption({label:"Titleist Vokey SM11"});
+      await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
+      await root.locator('[data-sole="turf"]').selectOption({label:"Digs into turf"});
+      await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
+      await exerciseFeedback();
+     }
+     baseline=await menu.inputValue();
+     assert.ok(await root.locator("#forward").isDisabled());
+     await root.getByLabel("Current LW model").selectOption({label:"Titleist Vokey SM11"});
+     assert.equal(await root.locator('[data-sole="turf"]').inputValue(),"");
+     await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
+     if(!mobile){
+      await click("SW details");
+      assert.equal(await root.locator('[data-sole="turf"]').inputValue(),"Digs into turf");
+      assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"56° · D grind · 12° bounce");
+      await click("LW details");
+      assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"60° · K grind · 6° bounce");
+     }
+     assert.ok(await root.locator("#forward").isEnabled());
     }else if(await root.locator('#baseline').count()){
      const menu=root.locator('#baseline');
      if(id==='fairway'){
@@ -231,29 +267,6 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        assert.ok(await root.locator('#feedback').isHidden());
       }
       await menu.selectOption({label:mobile?"Vice Pro Junior":"TaylorMade Tour Response Stripe (2026)"});
-     }
-     else if(id==="wedges"&&/\(LW\)/.test(await root.locator("h1").innerText())){
-      await menu.selectOption({label:"Titleist Vokey SM11"});
-      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
-      await click(next);continue;
-     }
-     else if(id==="wedges"&&mobile){
-      await menu.selectOption({label:"TaylorMade MG5"});
-      const stamp=root.locator('[data-sole="stamp"]');
-      assert.equal(await stamp.locator("option").filter({hasText:"HB grind"}).count(),1);
-      await stamp.selectOption({label:"Other markings"});
-      await root.locator('[data-sole="loft"]').selectOption({label:"54°"});
-      assert.ok(await root.locator('[data-sole="bounce"]').isVisible());
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-      await menu.selectOption({index:1});
-      assert.equal(await root.locator("[data-sole]").count(),0);
-     }
-     else if(id==="wedges"&&!mobile){
-      assert.equal(await menu.locator('option').filter({hasText:"Vokey SM11"}).count(),1);
-      await menu.selectOption({label:"Titleist Vokey SM11"});
-      await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
-      await root.locator('[data-sole="turf"]').selectOption({label:"Digs into turf"});
-      await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
      }
      else await menu.selectOption({index:mobile?1:3});
      baseline=await menu.locator('option:checked').innerText();

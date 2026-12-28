@@ -1,4 +1,4 @@
-import {slots,cleanPlan,fitting,targets,problem,brief,scopeForm,planBar} from "./wedge-plan.mjs";
+import {slots,cleanPlan,fitting,targets,problem,brief,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
 import {wedgePicks} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
 import {wedgeFamily,currentWedge,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
@@ -93,24 +93,31 @@ export function mountCategory(host,id,saved){
  syncShape();
  const session=answers,original=list.slice();
  let planned=id==="wedges"&&(!saved||!!saved.setup);
- let active;
+ let active,detail;
+ function updateModels(){
+   const keys=fitting(session.setup);
+   session.currentWedges=keys.every(k=>session[k].baseline)?keys.map(k=>{
+    const club=session[k];
+    return [k+" · "+club.baseline,soleSummary(club),summary(club.feedback)].filter(Boolean).join(" · ");
+   }).join(" / "):"";
+ }
  function rebuild(){
    if(!planned)return;
    const plan=session.setup=cleanPlan(session.setup);
    const selected=fitting(plan);
    session.scope=selected.length&&!problem(plan)?brief(plan):"";
    if(!selected.includes(active))active=selected[0];
-   const base=original.find(q=>q.id==="baseline"),shot=original.find(q=>q.id==="shots");
+   const shot=original.find(q=>q.id==="shots");
    const steps=selected.flatMap(role=>{
      const old=session[role]||{};
      const baseline=options.includes(old.baseline)?old.baseline:"";
-     session[role]={baseline,shots:shot.opts.includes(old.shots)?old.shots:"",
+     session[role]={baseline,handedness:session.handedness,shots:shot.opts.includes(old.shots)?old.shots:"",
        feedback:baseline===none?{}:clean(id,old.feedback),
        sole:baseline===none?{}:cleanSole({...old,baseline,handedness:session.handedness})};
-     return [{...base,role,q:"What do you use for your "+slots[role].toLowerCase()+" wedge ("+role+")?"},
-      {...shot,role,q:"Which shots matter most with your "+role+"?"}];
+     return [{...shot,role,q:"Which shots matter most with your "+role+"?"}];
    });
-   list.splice(0,list.length,...original.slice(0,2),{id:"scope",q:"Which wedges are you fitting?",opts:[]},...steps,...original.filter(q=>["conditions","delivery","bunker","gapping"].includes(q.id)));
+   updateModels();
+   list.splice(0,list.length,...original.slice(0,2),{id:"scope",q:"Which wedges are you fitting?",opts:[]},{id:"currentWedges",q:"Current wedges",opts:[]},...steps,...original.filter(q=>["conditions","delivery","bunker","gapping"].includes(q.id)));
    review=list.length;results=review+1;
  }
  if(planned){
@@ -277,6 +284,10 @@ export function mountCategory(host,id,saved){
  }
  function render(focus){
    const q=list[index],done=index===results,check=index===review;
+   const grid=q?.id==="currentWedges";
+   const details=grid?fitting(session.setup).filter(k=>session[k].baseline&&session[k].baseline!==none):[];
+   if(grid&&!details.includes(detail))detail=details[0];
+   if(planned&&check)updateModels();
    const answers=done&&planned?profile():record(q);
    if(q?.role)answers.handedness=session.handedness;
    const output=done?report(answers):null;
@@ -298,7 +309,10 @@ export function mountCategory(host,id,saved){
    };
    const body=done?output.html:check?`<div class="eyebrow">Review My Answers</div><h1 tabindex="-1">Review your answers</h1>
    <p class="lead">Edit any answer before generating your fit.</p>
-   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(record(x)[x.id],x.id,record(x))}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:q.id==="scope"?scopeForm(session.setup):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
+   <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(record(x)[x.id],x.id,record(x))}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:grid?
+   modelGrid(session.setup,[none,other,...options.slice(0,-2)],session,details,detail)+
+   (detail?soleForm(session[detail]).replace("Your wedge · Optional",slots[detail]+" wedge · "+detail+" · "+session[detail].baseline+" · Optional")+feedback(id,session[detail].feedback):"")
+   :q.id==="scope"?scopeForm(session.setup):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
    <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
    ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
    `<h1 tabindex="-1">${q.q}</h1><p class="lead">Your current equipment can be from any brand. Choose Other / not sure if your model isn’t listed.</p>
@@ -324,6 +338,33 @@ export function mountCategory(host,id,saved){
      rebuild();
      render('[data-loft="'+loft+'"]');
     };
+   }
+   if(grid){
+    for(const menu of root.querySelectorAll("[data-current-wedge]")){
+     const k=menu.dataset.currentWedge,club=session[k];
+     modelFinder(menu.closest("label"),options.slice(0,-2),name=>{
+       menu.value=name;
+       menu.dispatchEvent(new Event("change"));
+     });
+     menu.onchange=()=>{
+       if(club.baseline!==menu.value){
+         club.baseline=menu.value;
+         club.sole={};club.feedback={};
+       }
+       detail=k;
+       updateModels();
+       render('[data-current-wedge="'+k+'"]');
+     };
+    }
+    if(detail){
+     const club=session[detail];
+     for(const control of root.querySelectorAll("[data-sole]"))control.onchange=()=>{
+      const key=control.dataset.sole;
+      club.sole=cleanSole({...club,sole:{...club.sole,[key]:control.value}});
+      if(key==="stamp")render('[data-sole="stamp"]');
+     };
+     bindFeedback(root,club.feedback);
+    }
    }
    if(q?.id==="baseline"){
     const menu=root.querySelector("#baseline");
@@ -383,6 +424,11 @@ export function mountCategory(host,id,saved){
  }
  root.onclick=e=>{
    const b=e.target.closest('button');if(!b||b.disabled)return;
+   if(b.dataset.detail){
+     detail=b.dataset.detail;
+     render('[data-detail="'+detail+'"]');
+     return;
+   }
    if(b.dataset.slot){
      const k=b.dataset.slot;
      if(session.setup[k].state===b.value)return;

@@ -495,3 +495,13 @@ assert.deepEqual(wp.targets(uncertainPW,"PW"),[44,46]);
 assert.equal(wp.problem(uncertainPW),"");
 assert.match(wp.planBar(uncertainPW,"PW"),/PW · Loft open/);
 assert.doesNotMatch(wp.planBar(uncertainPW,"PW"),/Loft gaps/);
+
+const sGrind=soleTools.stamps("Titleist Vokey SM11").filter(row=>row.grind==="S");
+assert.deepEqual(sGrind.map(row=>[row.loft,row.bounce]),[54,56,58,60].map(loft=>[loft,"10° bounce"]));
+for(let mask=1;mask<16;mask++){
+ const setup=wp.cleanPlan(Object.fromEntries(Object.keys(wp.slots).map((k,i)=>[k,{state:mask&(1<<i)?"Fit":"Keep"}])));
+ const markup=wp.modelGrid(setup,["Other"],setup,[]);
+ assert.deepEqual([...markup.matchAll(/data-current-wedge="(\w+)"/g)].map(m=>m[1]),wp.fitting(setup));
+ for(const k of wp.fitting(setup))assert.ok(markup.includes("Current "+k+" model"));
+}
+console.log("PASS wedge model fields and SM11 S bounce");
