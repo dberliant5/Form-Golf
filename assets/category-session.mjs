@@ -10,7 +10,7 @@ import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
 import {firstTest} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
-import {compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
+import {ownership,compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
 import {putterNames,putterShape,putterTask,putterContrast} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
@@ -170,7 +170,7 @@ export function mountCategory(host,id,saved){
   if(id==="putter"&&!empty){
     const shape=answers.feedback.shape;
     if(shape&&shape!=="Not sure"){
-      reference={model:answers.baseline,factors:{...reference?.factors,Shape:{value:shape}}};
+      reference={...reference,model:answers.baseline,factors:{...reference?.factors,Shape:{value:shape}}};
     }
   }
   if(own)own.current=true;
@@ -187,7 +187,7 @@ export function mountCategory(host,id,saved){
     !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
     reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
     "Your current ball is outside your filters. Test it against the leading option before switching.":"";
-  const verdict=warning?"This shortlist doesn’t establish an upgrade for your priority.":ballControl||(own&&models.length===1?"Only your model matches these filters. Widen the search before deciding whether to replace it.":openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. Your shot priorities set the test order. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
+  const verdict=empty?"":warning?"This shortlist doesn’t establish an upgrade for your priority.":ballControl||(own&&models.length===1?"Only your model matches these filters. Widen the search before deciding whether to replace it.":openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. Your shot priorities set the test order. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
   const trial=empty?test.replace("Alternate with your current putter","Alternate two demo putters").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
   if(!task[1])task[1]=trial;
   if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
@@ -230,9 +230,7 @@ export function mountCategory(host,id,saved){
      <dl>${[["Carry gap",answers.gap],["Usual lie",answers.lie],["Flight",answers.flight]].map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join("")}</dl></div>`;
   })():"";
   if(id==="wedges")return {models,reference,task,lead:decision(answers).title,html:wedgeLayout({a:answers,reference,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote})};
-  const nextStep=empty?"Establish a baseline":warning?"Review your filters":openFit||lead.unscored?"Compare on your own shots":
-    own&&models.length===1?"Widen your comparison":own&&own.score===lead.score||id==="ball"&&reference?.score>=lead.score?"Keep your current model":
-    !reference?"Benchmark your current equipment":"Test before switching";
+  const {title:nextStep,basis}=ownership(id,answers,{lead,own,reference,warning,openFit,only:models.length===1});
   if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
     <style>
     #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
@@ -270,7 +268,7 @@ export function mountCategory(host,id,saved){
     </div>
     <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>How the options differ</h2>${models.length>1?`<p>${putterContrast(models)}</p>`:""}<p>${extra}</p></section>
     <section class="reportBlock"><div data-explorer></div></section>
-    <section class="reportBlock currentIron" data-decision="${nextStep}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
+    <section class="reportBlock currentIron" data-decision="${nextStep}" data-basis="${basis}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     </div>`};
   return {models,reference,task,groups,lead:savedTitle,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} ${id==="ball"?"· 2025 full-game test ":""}· ${warning?"Limited selection":tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
@@ -278,7 +276,7 @@ export function mountCategory(host,id,saved){
     ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>${warning||lead.unscored?"What to check":tied.length?"What separates the options":"Why this fits"}</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>What to do next</b><p>${limit} ${caveat}</p></div></section>
-    <section class="reportBlock currentIron" data-decision="${nextStep}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
+    <section class="reportBlock currentIron" data-decision="${nextStep}" data-basis="${basis}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Robot test bands are relative to all 62 balls. Brand filters only change the shortlist.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
@@ -443,7 +441,7 @@ export function mountCategory(host,id,saved){
        mountTest(host,id,control,builds.choices,goal);
      }else mountTest(host,id,label(reference),names.map(label),goal);
    }
-   if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task);
+   if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task,answers.feedback);
    if(done&&id==="wedges"&&output.models.length)wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
    else if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
    if(done&&planned){

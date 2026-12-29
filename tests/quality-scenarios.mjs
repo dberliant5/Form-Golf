@@ -8,6 +8,8 @@ import {firstTest} from "../assets/fit-decisions.mjs";
 import {modes} from "../assets/wedge-fit.mjs";
 import {ironReport} from "../assets/iron-comparison-v1.mjs";
 import {putterTask} from "../assets/putter-fit.mjs";
+import {ownership,none,other,choices,changeCase} from "../assets/current-equipment.mjs";
+import {decision as wedgeCall} from "../assets/wedge-decision.mjs";
 const errors=[];
 let count=0;
 function scenario(name,check){
@@ -19,11 +21,11 @@ function fit(id,a,only){
 }
 // Isolate the actual verdict function and supply synthetic score gaps.
 const src=readFileSync(new URL("../assets/driver-results-controller-v96.js",import.meta.url),"utf8");
-function verdict(score,support,exact=true){
+function verdict(score,support,exact=true,g,loss=false){
  const decide=runInNewContext("("+src.slice(src.indexOf("function recommendation("),src.indexOf("function currentContext(")).trim()+")",{
-  r1:v=>Math.round(v*10)/10,ENG:{compare:()=>[{delta:8,label:"Dispersion"}]},V81:{recommendationEvidence:()=>support}
+  r1:v=>Math.round(v*10)/10,ENG:{compare:()=>[{delta:8,label:"Dispersion"},...(loss?[{delta:-5,label:"Carry"}]:[])]},V81:{recommendationEvidence:()=>support}
  });
- return decide({s:{overall:85}},{score,detail:{},exact}).level;
+ return decide({s:{overall:85},p:{brand:"Sample",model:"One"}},{score,detail:{},exact},g).level;
 }
 scenario("Driver · current club ties",()=>assert.match(verdict(85),/Keep/));
 scenario("Driver · large score gap but no evidence",()=>assert.match(verdict(70),/test/i));
@@ -63,5 +65,34 @@ scenario("Shoes · unverified waterproofing under filters",()=>assert.match(fit(
 const glove={weather:"Wet",fit:"Snug",material:"Value",wear:"Average",side:"Left",hand:"No issue"};
 scenario("Glove · rain model excluded",()=>assert.match(fit("gloves",glove,"Titleist").extra,/No dedicated rain/));
 scenario("Glove · budget without prices",()=>assert.match(fit("gloves",{...glove,weather:"Dry"}).reason,/comparable prices/));
+scenario("Driver · successful gamer",()=>assert.match(verdict(70,{combined:90},true,{current:"great",currentClub:{problems:[]}}),/Keep/));
+scenario("Driver · same head",()=>assert.match(verdict(70,{combined:90},true,{currentClub:{brand:"Sample",model:"One"}}),/Keep your current head/));
+scenario("Driver · conflicting categories",()=>assert.match(verdict(70,{combined:90},true,{current:"great",currentClub:{problems:["distance"]}},true),/trade-off/));
+scenario("Wedge · clean grass and sand",()=>{
+ const a={baseline:other,role:"SW",shots:"Standard pitches",sole:{turf:"Clean contact",sand:"Clean exit"}};
+ assert.equal(wedgeCall(a).title,"Keep your SW");
+ assert.equal(wedgeCall({...a,play:{results:"Rarely"}}).title,"Test before switching");
+ assert.equal(wedgeCall({...a,shots:"Full swings"}).title,"Establish a baseline");
+});
+for(const id of ["putter","irons","ball","bags","gloves","apparel","fairway"]){
+ scenario(id+" · purchase decision",()=>{
+  const [keep,change]=choices(id).keep;
+  const a={baseline:other,feedback:{keep,change:"Nothing — just comparing"}};
+  const lead={score:8,factors:{}},reference={score:3,factors:{}};
+  const read=ownership(id,a,{lead,reference});
+  assert.match(read.title,/Keep/);
+  assert.ok(read.basis.includes(keep.toLowerCase()));
+  assert.match(changeCase(id,reference,lead,[],a.feedback).title,/No reason/);
+  assert.match(ownership(id,{...a,baseline:none},{lead}).title,/baseline/);
+  assert.match(ownership(id,a,{lead,warning:true}).title,/filters/);
+  const improve={...a,feedback:{keep,change}};
+  const test=ownership(id,improve,{lead,reference});
+  assert.match(test.title,/Test before switching/);
+  assert.ok(test.basis.includes(keep.toLowerCase())&&test.basis.includes(change.toLowerCase()));
+  assert.match(ownership(id,improve,{lead}).title,/Test yours/);
+  assert.match(ownership(id,improve,{lead,own:lead}).title,/Keep/);
+  assert.match(ownership(id,improve,{lead,openFit:true}).title,/in person/);
+ });
+}
 assert.deepEqual(errors,[]);
 console.log("PASS golfer quality scenarios",count);

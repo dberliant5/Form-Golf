@@ -100,17 +100,44 @@ export function plan(id,v={},showDrill=true){
  return [showDrill?aim:'',protect,feel,decision].filter(Boolean).join(" ");
 }
 
+// Shopping intent and observed use inform the decision, never the product scores.
+export function ownership(id,a,{lead,own,reference,warning,openFit,only=false}){
+ const f=clean(id,a.feedback),traits=topics[id][1];
+ const goal=traits.includes(f.change)?f.change.toLowerCase():"";
+ const strength=traits.includes(f.keep)?f.keep.toLowerCase():"";
+ const target=goal?"improve "+goal:"beat your usual results";
+ const protect=strength?" without sacrificing "+strength:"";
+ const repeat="Switch only if repeat tests "+target+protect+".";
+ const label={putter:"putter",fairway:"club",ball:"ball",apparel:"shoes",bags:"bag",gloves:"glove",irons:"set"}[id];
+ const keep="Keep your current "+label;
+ const read=(title,basis)=>({title,basis});
+ if(warning)return read("Review your filters","The available options don’t meet your priority.");
+ if(a.baseline===none)return read("Establish a baseline","Test one option first and use the same conditions for the rest.");
+ if(f.change==="Nothing — just comparing")return read(keep,"You haven’t identified a problem to solve."+(strength?" Preserve "+strength+".":""));
+ if(id==="fairway"&&["Under 15 yd","Not sure"].includes(a.gap)){
+  return a.gap==="Not sure"?read("Measure the carry gap","Compare both neighboring clubs before choosing another loft."):
+   read("Check for overlap","Keep yours unless another club covers a shot you can’t reliably play today.");
+ }
+ if(only&&own)return read("No alternative to compare","Only your current model matched the filters.");
+ if(openFit||lead?.unscored||!Number.isFinite(lead?.score))return read("Compare in person","The available evidence can’t establish an upgrade. "+repeat);
+ const control=own||reference;
+ if(!Number.isFinite(control?.score)||control.unscored)return read("Test yours first","There’s no direct score for your current "+label+". "+repeat);
+ if(control.score>=lead.score)return read(keep,(control.score===lead.score?"Yours matches the best fit score. ":"Yours scores higher than the shortlist. ")+repeat);
+ return read("Test before switching",repeat);
+}
+
 // Compare only traits available on both sides. A reference is never a candidate.
 // Keep fit evidence separate from the golfer's saved test counts.
-export function changeCase(id,reference,next,task){
+export function changeCase(id,reference,next,task,feedback){
+ const satisfied=id!=="wedges"&&feedback?.change==="Nothing — just comparing";
  const same=reference.score===next.score;
  const rated=[reference,next].every(m=>Number.isFinite(m.score)&&!m.unscored);
- const title=!rated?"Compare in person":same?"No clear upgrade":reference.score>next.score?"Keep your current model":"Test before switching";
+ const title=satisfied&&rated?"No reason to replace yours":!rated?"Compare in person":same?"No clear upgrade":reference.score>next.score?"Keep your current model":"Test before switching";
  const evidence=contrast(id,reference,next,task||[]);
- const action=!rated?"A direct ranking isn’t available.":same?"Keep yours unless the alternative wins on repeat tests.":reference.score>next.score?"Your model has the stronger overall fit on these answers.":"The challenger fits your answers better overall. Switch only if the gain holds up in use.";
+ const action=satisfied&&rated?"You didn’t identify a problem to solve. A different profile alone doesn’t justify a purchase.":!rated?"A direct ranking isn’t available.":same?"Keep yours unless the alternative wins on repeat tests.":reference.score>next.score?"Your model has the stronger overall fit on these answers.":"The challenger fits your answers better overall. Switch only if the gain holds up in use.";
  return {title,evidence,action};
 }
-export function compareCurrent(host,reference,models,id,task){
+export function compareCurrent(host,reference,models,id,task,feedback){
  if(!host||!reference)return;
  const common=m=>Object.keys(reference.factors).filter(k=>reference.factors[k]?.value!=null&&m.factors?.[k]?.value!=null);
  const alternatives=models.filter(m=>m.model!==reference.model&&common(m).length);
@@ -130,7 +157,7 @@ export function compareCurrent(host,reference,models,id,task){
   const next=alternatives[picker.selectedIndex];
   panel.replaceChildren();
   if(id){
-   const result=changeCase(id,reference,next,task);
+   const result=changeCase(id,reference,next,task,feedback);
    const headline=add(panel,"h3",result.title);
    headline.dataset.changeCase="";
    add(panel,"p",result.evidence+" "+result.action);

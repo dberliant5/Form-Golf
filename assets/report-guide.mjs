@@ -20,6 +20,12 @@ export function reportGuide(root,hero,targets){
   const line=document.createElement("div");
   line.dataset.fitDecision="";
   line.textContent=decision;
+  if(baseline.dataset.basis){
+   const reason=document.createElement("span");
+   reason.style.cssText="display:block;font:400 15px/1.45 system-ui;color:#f2f6ef;margin-top:4px";
+   reason.textContent=baseline.dataset.basis;
+   line.append(reason);
+  }
   hero.append(line);
  }
  const guide=document.createElement("nav");

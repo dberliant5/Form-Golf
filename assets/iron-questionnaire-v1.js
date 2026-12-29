@@ -1,6 +1,6 @@
 import {firstTest} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
-import {modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
+import {ownership,modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
 import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
 
@@ -168,6 +168,13 @@ function results(){
  const hold=keep||control?.advantage>=0;
  const trade=comparisons.some(x=>x.advantage>0)&&comparisons.some(x=>x.advantage<0);
  const noSet=S.currentBrand==="No current set";
+ const comparingOnly=S.feedback?.change==="Nothing — just comparing";
+ const call=noSet?"Compare before choosing":comparingOnly?"Keep your current set":trade?"Weigh the trade-off before switching":hold?"Keep your current set":control?"Test the advantage on grass":"Test before switching";
+ const basis=noSet?"Set a benchmark with one 7-iron and the same ball.":comparingOnly?
+   ownership("irons",S,{}).basis:trade?"Each set leads on a different measure. Check both with your usual ball.":hold?
+   "Yours already leads or ties on your first priority. Look for a repeatable gain before switching.":control?
+   "The robot test favors the challenger. Check your own carry and dispersion, including mishits.":
+   "A direct comparison on your first priority is missing. Start with your own 7-iron.";
  const faceNote=S.priorities.includes("forgiveness")&&metrics.find(m=>m.goal==="forgiveness").key!=="zoneCarry"?
    (S.strikeSource==="confirmed"&&S.strikeConsistency==="consistent"&&location?"There aren’t enough comparable off-center measurements for that spot.":"Confirm a repeatable off-center miss with face tape or spray.")+" Overall shot area stands in for forgiveness here.":"";
  return `<div id="ironReviewPanel">
@@ -184,9 +191,9 @@ function results(){
  ${pair?`<div class="pair"><div class="eyebrow">Both priorities together</div><h2>${pair.tied.join(" and ")}</h2>
  <p>Of the ${pair.count} irons measured for both goals, ${pair.tied.length===1?"this head ranks":"these heads rank"} #${pair.ranks[0]} for ${priorityLabels[metrics[0].goal].toLowerCase()} and #${pair.ranks[1]} for ${priorityLabels[metrics[1].goal].toLowerCase()}. We picked the best result on the weaker of the two measures and used your first goal to break ties.</p></div>`:"<p>Fewer than three models have data for both of your top priorities. Compare each measurement separately.</p>"}
  <p class="fine">These are 82 mph robot measurements. ${metrics.some(m=>m.key==="zoneCarry")?"Strike comparisons use the absolute change from mid-center carry. Some source values are rounded to whole yards. Small differences can reflect rounding. ":""} The order reflects one measured priority at a time. Your distances and model order may differ.</p></section>
- <section class="reportBlock currentIron"><div class="eyebrow">${noSet?"Your baseline":"Your current irons"}</div>
+ <section class="reportBlock currentIron" data-decision="${call}" data-basis="${basis}"><div class="eyebrow">${noSet?"Your baseline":"Your current irons"}</div>
  <h2>${noSet?"Establish a baseline":gamer}</h2><p>${noSet?"":baseline}</p>
- <b>${noSet?"Compare before choosing":hold?"Keep your set unless another iron shows a repeatable gain.":trade?"Weigh the trade-off before switching":control?"Test the advantage on grass":"Test before switching"}</b>
+ <b>${call}</b>
  ${comparisons.length?`<p class="fine">82 mph robot test · ${current?"Same test for both heads.":"Your set is a reference only. Your brand filters still apply."} Your own distances may differ.</p>
  ${comparisons.map(({metric,club,candidate,advantage})=>`<p><b>${metric.label}</b> · ${advantage===0?"Tied":advantage>0?"Your set leads":candidate.model+" leads"}<br>Your set ${source(club,metric)} · ${candidate.model} ${source(candidate,metric)}</p>`).join("")}`:""}
  <p>${noSet?"Use the same ball and shaft setup across your test clubs.":first&&!primary.benchmark?"Your set has no published value in our data for "+primary.label.toLowerCase()+". Compare that first with your 7-iron.":control?trade?"Each set leads on one measure. Alternate clubs and check what you give up on your second goal.":"Alternate clubs using the same ball and target. Compare typical shots, including misses.":current?"Your model is in the test field. Compare it below, then check whether the difference holds up in your hands.":"We don’t have a matched comparison for your set in this selection. Bring your 7-iron and alternate shots with each candidate."}

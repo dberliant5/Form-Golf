@@ -285,6 +285,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      baseline=await menu.locator('option:checked').innerText();
      if(id!=='putter'&&(!mobile||id==='ball')){
       await exerciseFeedback();
+      if(id==="ball"&&mobile)await root.locator('[data-feedback="change"]').last().click();
      }else if(id==='putter'){
        assert.equal(await root.locator('[data-putt="shape"],[data-feedback="change"]').count(),0);
        assert.match(await root.innerText(),mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
@@ -407,6 +408,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(await rows.count()>1);
   }
   if(id==="ball"){
+   if(mobile)assert.match(await root.locator("[data-fit-decision]").innerText(),/Keep your current ball.*problem to solve/s);
    const finder=table.locator('input[type=search]');
    assert.match(await root.innerText(),/62 models in 2025/);
    assert.match(await root.innerText(),/comparable full-game data/);

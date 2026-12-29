@@ -103,8 +103,16 @@ function init(){
     return {pros,cons};
   }
   function scoreGrid(row){return categoryRows(row).map(v=>{const x=v.x;if(!x)return `<div class="report100Metric"><span>${esc(v.meta.label)}</span><b>—</b><small>${esc(v.meta.short)}</small></div>`;return `<div class="report100Metric"><span>${esc(v.meta.label)}</span><b>${Math.round(x.score)}/100</b><em>${Math.round(x.normalizedWeight||0)}% weight</em><small>${esc(v.meta.short)}</small></div>`;}).join('');}
-  function recommendation(best,current){
+  function recommendation(best,current,g){
     if(!best)return {level:'No recommendation',text:'No eligible current-generation driver remained after the fitting constraints.'};
+    const club=g?.currentClub;
+    const model=s=>String(s||"").trim().toLowerCase();
+    if(current?.exact===true&&club?.brand&&club.model&&model(club.brand)===model(best.p?.brand)&&model(club.model)===model(best.p?.model)){
+      return {level:"Keep your current head",text:"Your own model leads the shortlist. Check strike pattern and settings before paying for another head."};
+    }
+    if(g?.current==="great"&&!club?.problems?.length){
+      return {level:"Keep your current driver",text:"You say your driver works very well and reported no specific issue. Only switch if another head repeatedly improves carry or control without costing you the other."};
+    }
     if(!Number.isFinite(current?.score)||!Number.isFinite(best.s?.overall))return {level:'Test before replacing',text:'FORM can rank new drivers, but the current driver does not have enough product evidence for a defensible upgrade claim.'};
     const gap=r1(best.s.overall-current.score);
     if(gap<=0){
@@ -119,8 +127,10 @@ function init(){
     let ev=null;try{ev=V81.recommendationEvidence?.(best.s);}catch(e){}
     if(!Number.isFinite(ev?.combined)||ev.combined<0||ev.combined>100)return {level:'Worth a side-by-side test',text:'The modeled gap favors the challenger, but support for that estimate is unavailable. Compare both drivers on the same target before deciding.'};
     if(ev.combined<72)return {level:'Worth a side-by-side test',text:`The best new fit is ${gap.toFixed(1)} points ahead, but recommendation support is ${Math.round(Number(ev.combined)||0)}%. FORM will use the result to prioritize testing; developing product evidence is not strong enough for a purchase-level upgrade claim on score separation alone.`};
+    const losses=diff.filter(x=>x.delta<=-4);
+    if(losses.length)return {level:"Check the trade-off",text:"The challenger leads on "+wins[0].label.toLowerCase()+", but yours leads on "+losses[0].label.toLowerCase()+". Test both on the same target before switching."};
     if(gap<6)return {level:'Worth a side-by-side test',text:`The modeled fit advantage is ${gap.toFixed(1)} points, led by ${wins.slice(0,2).map(x=>x.label.toLowerCase()).join(' and ')||'several smaller gains'}.`};
-    return {level:'Strong upgrade candidate',text:`FORM sees a ${gap.toFixed(1)}-point fit advantage, led by ${wins.slice(0,3).map(x=>x.label.toLowerCase()).join(', ')||'multiple weighted categories'}.`};
+    return {level:'Strong candidate to test',text:`The challenger leads by ${gap.toFixed(1)} modeled points, mainly on ${wins.slice(0,3).map(x=>x.label.toLowerCase()).join(', ')}. Keep yours unless that advantage repeats on your usual misses as well as centered strikes.`};
   }
   function currentContext(g){const labels={great:'Very well',good:'Pretty well',mixed:'Mixed',poor:'Not well'};const bits=[];if(labels[g?.current])bits.push(`On-course report: ${labels[g.current]}`);(g?.currentClub?.problems||[]).slice(0,3).forEach(x=>bits.push(String(x).replace(/_/g,' ')));return bits;}
   function sharedSetup(rows,configs){
@@ -131,7 +141,7 @@ function init(){
   function buildSnapshot(){
     const guard=sanitizeTemporarily();
     try{
-      const g=golferNow(),rows=ENG.winners(g).slice(0,5),current=V81.currentReliability(g),configs=rows.map(configFor),sep=V81.separation(rows),insights=V81.profileInsight(g),upgrade=recommendation(rows[0],current);
+      const g=golferNow(),rows=ENG.winners(g).slice(0,5),current=V81.currentReliability(g),configs=rows.map(configFor),sep=V81.separation(rows),insights=V81.profileInsight(g),upgrade=recommendation(rows[0],current,g);
       return {g,rows,current,configs,sep,insights,upgrade,guardNotes:guard.notes.slice()};
     }finally{guard.restore();}
   }

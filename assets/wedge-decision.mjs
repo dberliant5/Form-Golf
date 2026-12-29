@@ -111,7 +111,8 @@ export function decision(a){
  ].filter(Boolean);
  const positives=good.length?"You report "+good.join(" and ")+". ":"";
  const issue=issues.length>0;
- const hold=success||evidenceByShot.specific||f.change==="Nothing — just comparing";
+ const hold=success||evidenceByShot.specific||f.change==="Nothing — just comparing"||
+   (cleanGrass&&cleanSand&&["Bunkers","Standard pitches","All-around versatility"].includes(a.shots));
  const evidence=success||failed;
  const specific=evidenceByShot.specific;
  const level=success&&specific&&(a.shots==="Bunkers"||p.reaction==="As intended")&&!issue&&s.stamp&&s.stamp!=="Other markings"&&a.baseline!==other?3:
@@ -123,7 +124,7 @@ export function decision(a){
  const protection=good.length||protect?" Preserve "+[...good,protect].filter(Boolean).join(" and ")+".":"";
  const title=gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
  const reason=issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
-   hold?positives+(success?"Your main shot usually works. ":"")+"There’s no clear reason to replace this wedge.":
+   hold?positives+(success?"Your main shot usually works. ":"")+"There’s no clear reason to replace this wedge."+(protect?" Make sure any alternative preserves "+protect+".":""):
    positives+"Check "+(a.shots||"your priority shot").toLowerCase()+" with your current wedge before judging a replacement.";
  return {title,reason,level,basis,plan,issues};
 }
