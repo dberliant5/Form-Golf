@@ -252,7 +252,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       assert.match(await root.locator('[data-shot="full"] summary').innerText(),/Digs into turf/);
       assert.match(await root.locator('[data-shot="pitch"] summary').innerText(),/Clean contact.*Starts left.*Flight too high/);
       await root.locator('[data-shot="full"] summary').click();
-      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').inputValue(),"Digs into turf");
+      const selectedContact=root.locator('[data-pattern="full"][aria-pressed=true]');
+      assert.ok(await selectedContact.isVisible());
+      assert.equal(await selectedContact.getAttribute("value"),"Digs into turf");
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"56° · D grind · 12° bounce");
       await click("LW details");
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"60° · K grind · 6° bounce");
