@@ -247,9 +247,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      await patterns("sand","Clean exit");
      await patterns("full","Clean contact","Digs into turf","Skips into the ball","Inconsistent contact","Starts left","Starts right","Carry varies","Flight too low","Flight too high");
      const pressed=()=>root.locator('[data-pattern="full"][aria-pressed=true]').evaluateAll(nodes=>nodes.map(n=>n.value));
-     assert.deepEqual(await pressed(),["Inconsistent contact","Starts right","Carry varies","Flight too high"]);
+     assert.deepEqual(await pressed(),["Inconsistent contact","Starts right","Flight too high","Carry varies"]);
      await patterns("full","Clean contact","Starts left");
-     assert.deepEqual(await pressed(),["Clean contact","Starts left","Carry varies","Flight too high"]);
+     assert.deepEqual(await pressed(),["Clean contact","Starts left","Flight too high","Carry varies"]);
      await patterns("full","Flight too high","Carry varies","Starts left","Clean contact");
      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      if(!mobile){
