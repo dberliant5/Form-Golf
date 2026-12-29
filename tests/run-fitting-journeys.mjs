@@ -48,6 +48,10 @@ async function checkPair(root){
  const decision=panel.locator('[data-decision]');
  const checkNote=async()=>{
    assert.ok(await decision.isVisible());
+   if(await root.locator(".wTable").count()){
+    assert.match(await decision.locator("p").first().innerText(),/Tied at|leads .* on fit/);
+    assert.match(await panel.locator("tbody").innerText(),/Fit points/);
+   }
    assert.equal(await decision.locator('b').textContent(),(await a.inputValue())+' vs '+(await b.inputValue()));
    assert.doesNotMatch(await decision.innerText(),/undefined|NaN|\[object Object\]/);
  };

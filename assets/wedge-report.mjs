@@ -1,6 +1,6 @@
 import {gapPanel} from "./wedge-performance.mjs";
 import {decision,comparisonNote} from "./wedge-decision.mjs";
-import {soleSpecs,soleAdvice,soleSummary,actualStamp} from "./wedge-sole.mjs";
+import {buildRows,soleSpecs,soleAdvice,soleSummary,actualStamp} from "./wedge-sole.mjs";
 import {comparePair} from "./fit-explorer.mjs";
 
 export function grade(m){
@@ -101,11 +101,46 @@ export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extr
  <details><summary>How to test</summary>${a.setup?"":"<p>"+extra+"</p>"}<p>${feedbackLine} ${advice}</p><p>${soleAdvice(a)}</p><p class="fine">${wedgeNote}</p></details>
  </section></div>`;
 }
+export function closeRead(a,models,reference){
+ const first=models[0];
+ if(!first||grade(first)==="—")return "";
+ const peers=models.filter(m=>grade(m)===grade(first));
+ const count=peers.filter(m=>m.score===first.score).length;
+ const lines=[];
+ if(count>1){
+  lines.push(count+" tied for first.");
+  const tied=peers.slice(0,count);
+  const split=keys.filter(k=>new Set(tied.map(m=>m.points[k][0])).size>1);
+  if(split.length){
+   for(const k of split){
+    const best=Math.max(...tied.map(m=>m.points[k][0]));
+    const leaders=tied.filter(m=>m.points[k][0]===best);
+    lines.push(leaders.map(m=>m.model).join(" and ")+" "+(leaders.length>1?"lead":"leads")+" on "+k.toLowerCase()+".");
+   }
+  }else{
+   lines.push("They earned identical points for shots, turf and delivery.");
+   const builds=tied.map(m=>buildRows(a,m.model));
+   if(builds.every(rs=>rs.length===1&&rs[0].loft===builds[0][0].loft)){
+    const options=new Set(builds.map(rs=>rs[0].bounce));
+    if(options.size===1&&!options.has("Bounce unverified"))lines.push("All list "+builds[0][0].bounce+" at "+builds[0][0].loft+"°.");
+   }
+  }
+ }else if(peers.length>1){
+  lines.push(peers.length+" wedges earned grade "+grade(first)+". "+first.model+" leads "+first.score+" to "+peers[1].score+" on fit points.");
+ }
+ if(reference?.score>=first.score&&!reference.unscored){
+  lines.push(reference.score===first.score?"Your wedge matches the top score.":"Your wedge outscores the shortlist.");
+ }else if(!lines.length)return "";
+ const hold=decision(a).title.startsWith("Keep your");
+ const metric=({"Bunkers":"first attempts that stay on the green","Full swings":"shots in your carry window","Open-face shots":"open-face shots finishing near the hole"})[a.shots]||"finishes near the hole";
+ lines.push(hold?"Keep yours unless another wedge consistently gives you more "+metric+".":"Count "+metric+" in repeat tests. Match lofts where possible.");
+ return lines.join(" ");
+}
 export function wedgeTable(host,models,a,task,reference){
  const rows=models.map((m,i)=>({...m,i,spec:soleSpecs(a,m).lines,rank:1+models.findIndex(x=>x.score===m.score)}));
  const multi=rows.length>1;
  host.innerHTML=`<div class="eyebrow">Loft, grind and bounce</div>
- <p class="fine">Grades describe shot, turf and delivery fit. They don’t predict improvement or spin. Select a wedge for the comparison.</p>
+ <p class="fine" data-close-read>${closeRead(a,models,reference)||"Grades describe shot, turf and delivery fit. They don’t predict improvement or spin."} Select a wedge for the comparison.</p>
  ${multi?'<div class="wControls"><select aria-label="Sort wedge matches"><option value="">Overall fit</option><option>Shots</option><option>Turf</option><option>Delivery</option><option>Model name</option></select><input aria-label="Find a wedge" type="search" placeholder="Find a wedge"></div>':""}
  <table class="wTable" aria-label="Wedge fit grades"><thead><tr><th>Fit</th><th>Wedge</th><th>Loft → bounce</th>${keys.map(k=>'<th class="wWide">'+k+'</th>').join("")}</tr></thead><tbody></tbody></table>
  <div role="status"></div>
@@ -153,7 +188,8 @@ export function wedgeTable(host,models,a,task,reference){
  const control=reference&&{...reference,baseline:true};
  const pair=control?[control,...rows.filter(m=>!m.current)]:rows;
  if(pair.length>1)comparePair(host.querySelector("[data-pair-anchor]"),pair.map(m=>({...m,
+  builds:m.baseline?buildRows({...a,targetLofts:null},m.model).filter(r=>r.label===stamp):buildRows(a,m.model),
   model:m.baseline&&stamp?m.model+" · current "+stamp.split(" · ")[0]:m.model,factors:{...m.factors,
-  "Fit grade":{value:grade(m)},"Loft → bounce":{value:m.baseline&&stamp?stamp:soleSpecs(a,m).lines.join(" · ")}
+  "Fit grade":{value:grade(m)},"Fit points":{value:m.score+" / "+m.possible},"Loft → bounce":{value:m.baseline&&stamp?stamp:soleSpecs(a,m).lines.join(" · ")}
  }})),"wedges",task);
 }

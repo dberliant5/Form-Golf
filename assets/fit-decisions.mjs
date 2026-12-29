@@ -38,7 +38,52 @@ export function firstTest(id,a={}){
  }
 }
 
+// Use earned points rather than coarse trait labels. Two "matches" can
+// earn different points, and one shared tag can affect two criteria.
+export function wedgeContrast(left,right){
+ if(!left?.points||!right?.points||left.unscored||right.unscored||!left.possible||left.possible!==right.possible)return "";
+ const name=m=>m.baseline||m.current?"Your wedge":m.model;
+ const parts=[];
+ const equal=left.score===right.score;
+ const sameGrade=left.factors?.["Fit grade"]?.value;
+ if(equal)parts.push("Tied at "+left.score+" of "+left.possible+" fit points.");
+ else{
+  const [high,low]=left.score>right.score?[left,right]:[right,left];
+  if(sameGrade&&sameGrade===right.factors?.["Fit grade"]?.value)parts.push("Both grade "+sameGrade+".");
+  parts.push(name(high)+" leads "+high.score+" to "+low.score+" on fit.");
+ }
+ const gains=(a,b)=>["Shots","Turf","Delivery"].flatMap(k=>{
+  const n=a.points[k][0]-b.points[k][0];
+  return n>0?[k.toLowerCase()+" (+"+n+")"]:[];
+ });
+ for(const [a,b] of [[left,right],[right,left]]){
+  const wins=gains(a,b);
+  if(wins.length)parts.push(name(a)+" earns more for "+wins.join(" and ")+".");
+  if(a.adjustment<0)parts.push(name(a)+" loses "+Math.abs(a.adjustment)+" for fixed set spacing.");
+ }
+ if(equal&&parts.length===1)parts.push("The same traits earned the same points.");
+ const own=[left,right].find(m=>m.baseline||m.current);
+ if(left.builds&&right.builds){
+  const shared=left.builds.find(x=>right.builds.some(y=>y.loft===x.loft));
+  if(!left.builds.length||!right.builds.length)parts.push("Confirm both lofts before comparing soles.");
+  else if(!shared)parts.push("No shared loft here. Check carry first, since changing loft also changes the comparison.");
+  else{
+   const atLoft=m=>m.builds.filter(x=>x.loft===shared.loft).map(x=>x.bounce.toLowerCase()).join(" or ");
+   const x=atLoft(left),y=atLoft(right);
+   if([x,y].some(s=>s.includes("unverified")))parts.push("Confirm bounce at "+shared.loft+"° before comparing soles.");
+   else if(x===y)parts.push("Both list "+x+" at "+shared.loft+"°. Compare contact from the same lie.");
+   else parts.push(name(left)+" has "+x+" at "+shared.loft+"°. "+name(right)+" has "+y+". Compare contact on the same lie.");
+  }
+ }
+ if(own&&own.score>=Math.max(left.score,right.score))parts.push("Keep yours unless the other wedge wins repeatedly on your priority shot.");
+ return parts.join(" ");
+}
+
 export function contrast(id,left,right,task){
+ if(id==="wedges"){
+  const read=wedgeContrast(left,right);
+  if(read)return read;
+ }
  const keys=[...new Set([...task.slice(2),...Object.keys(left.factors||{}),...Object.keys(right.factors||{})])].filter(k=>k&&k!=="Fit score");
  const shared=keys.map(k=>({k,x:left.factors?.[k],y:right.factors?.[k]})).filter(({x,y})=>x?.value!=null&&y?.value!=null);
  const different=shared.filter(({x,y})=>String(x.value)!==String(y.value));

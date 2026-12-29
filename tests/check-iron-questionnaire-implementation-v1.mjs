@@ -599,3 +599,29 @@ assert.match(wp.setRead(gapCase.setup,setChoices,perf.gapRead(gapCase).pairs),/s
 assert.match(wp.setRead(gapCase.setup,setChoices,[{left:"GW",right:"SW",gap:0}]),/overlap/);
 assert.match(wp.setRead(gapCase.setup,{SW:{blocked:true}},[]),/Review SW/);
 console.log("PASS set decisions and grade arithmetic");
+
+const {closeRead}=await import("../assets/wedge-report.mjs");
+const {wedgeContrast}=await import("../assets/fit-decisions.mjs");
+const closeCase={...reliable,brandMode:modes[0][0],loft:"44–46°",delivery:"Neutral",conditions:"Mixed",bunker:"Soft / fluffy",targetLofts:[56],shots:"Full swings"};
+const nearRows=wedgePicks(closeCase);
+const tradeRead=closeRead(closeCase,nearRows);
+assert.match(tradeRead,/tied for first.*on shots.*on turf/);
+assert.match(tradeRead,/Keep yours/);
+const sameRead=closeRead({...closeCase,shots:"Standard pitches"},wedgePicks({...closeCase,shots:"Standard pitches"}));
+assert.match(sameRead,/identical points/);
+const pingClose=nearRows.find(m=>m.model==="PING s259 S");
+const vokeyClose=nearRows.find(m=>m.model==="Titleist Vokey SM11 F");
+const currentClose={...pingClose,baseline:true,builds:soleTools.buildRows(closeCase,pingClose.model)};
+const rivalClose={...vokeyClose,builds:soleTools.buildRows(closeCase,vokeyClose.model)};
+for(const [l,r] of [[currentClose,rivalClose],[rivalClose,currentClose]]){
+ const note=wedgeContrast(l,r);
+ assert.match(note,/Your wedge earns more for turf/);
+ assert.match(note,/Titleist Vokey SM11 F earns more for shots/);
+ assert.match(note,/12° effective bounce/);
+ assert.match(note,/14° bounce/);
+ assert.match(note,/Keep yours/);
+}
+assert.match(wedgeContrast(currentClose,{...rivalClose,builds:soleTools.buildRows({targetLofts:[54]},rivalClose.model)}),/No shared loft/);
+assert.equal(wedgeContrast(currentClose,{...rivalClose,unscored:true}),"");
+assert.equal(wedgeContrast(null,currentClose),"");
+console.log("PASS same-grade wedge trade-offs, both orders, effective bounce and missing evidence");

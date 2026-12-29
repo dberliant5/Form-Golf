@@ -1,3 +1,4 @@
+import {wedgeContrast} from "./fit-decisions.mjs";
 import {gapRead} from "./wedge-performance.mjs";
 import {shotNames} from "./wedge-sole.mjs";
 import {none,other} from "./current-equipment.mjs";
@@ -119,13 +120,15 @@ export function comparisonNote(a,m,reference){
   info.push("At "+current.loft+"°, yours has "+current.bounce.toLowerCase()+" and this option lists "+alts.map(r=>r.bounce.toLowerCase()).join(" or ")+".");
  }else if(current)info.push("No listed same-loft comparison here. Check carry before judging the sole.");
  const relevant=shotEvidence(a,s).relevant;
- if(relevant&&alts.length&&current.grind!=="Fixed"){
+ if(relevant&&alts.length&&current.grind!=="Fixed"&&alts.every(r=>r.grind!=="Fixed"&&r.bounce.includes("effective")===current.bounce.includes("effective"))){
   const delta=alts.map(r=>parseInt(r.bounce)-parseInt(current.bounce));
   if(relevant.startsWith("Digs")&&delta.some(n=>n>0))info.push("The higher bounce is worth testing for digging.");
   if(relevant.startsWith("Skips")&&delta.some(n=>n<0))info.push("The lower bounce is worth testing for skipping.");
  }
  const key=["Shots","Turf","Delivery"].find(k=>reference?.factors[k]?.weight!=null&&m.factors[k]?.weight>reference.factors[k].weight);
- if(key)info.push("The profile is closer on "+key.toLowerCase()+". That alone doesn’t establish a gain.");
+ const read=reference&&wedgeContrast({...reference,baseline:true},m);
+ if(read)info.push(read);
+ else if(key)info.push("The profile is closer on "+key.toLowerCase()+". That alone doesn’t establish a gain.");
  else if(reference)info.push("The shared traits show no clear advantage.");
  else info.push("Your current sole lacks a scored comparison.");
  if(relevant?.startsWith("Digs"))info.push("Count heavy strikes. Keep yours unless this reduces digging without adding thin shots.");
