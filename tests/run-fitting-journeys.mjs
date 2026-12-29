@@ -205,6 +205,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      }
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     }else if(id==="wedges"&&await root.locator("[data-current-wedge]").count()){
+     const patterns=async(k,...values)=>{
+      const panel=root.locator('[data-shot="'+k+'"]');
+      if(!await panel.evaluate(el=>el.open))await panel.locator("summary").click();
+      for(const value of values)await panel.getByRole("button",{name:value,exact:true}).click();
+     };
      const menus=root.locator("[data-current-wedge]");
      assert.deepEqual(await menus.evaluateAll(items=>items.map(x=>x.dataset.currentWedge)),mobile?["GW","SW","LW"]:["SW","LW"]);
      const menu=root.getByLabel("Current SW model");
@@ -223,25 +228,28 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       assert.equal(await menu.locator('option').filter({hasText:"Vokey SM11"}).count(),1);
       await menu.selectOption({label:"Titleist Vokey SM11"});
       await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
-      await root.locator('[data-sole="full"]').selectOption({label:"Clean contact"});
+      await patterns("full","Clean contact","Starts left","Carry varies");
+      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),3);
       await root.locator('[data-sole="stamp"]').selectOption({label:"54° · S grind · 10° bounce"});
-      assert.equal(await root.locator('[data-sole="full"]').inputValue(),"");
+      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
       await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
-      await root.locator('[data-sole="full"]').selectOption({label:"Digs into turf"});
-      await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
-      await root.locator('[data-sole="pitch"]').selectOption({label:"Clean contact"});
-      await root.locator('[data-sole="chips"]').selectOption({label:"Clean contact"});
+      await patterns("full","Digs into turf");
+      await patterns("sand","Clean exit");
+      await patterns("pitch","Clean contact","Starts left","Flight too high");
+      await patterns("chips","Clean contact");
       assert.equal(await root.locator("[data-feedback]").count(),0);
      }
      baseline=await menu.inputValue();
      assert.ok(await root.locator("#forward").isDisabled());
      await root.getByLabel("Current LW model").selectOption({label:"Titleist Vokey SM11"});
-     assert.equal(await root.locator('[data-sole="full"]').inputValue(),"");
+     assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
-     await root.locator('[data-sole="sand"]').selectOption({label:"Clean exit"});
+     await patterns("sand","Clean exit");
+     await patterns("full","Clean contact","Starts left","Carry varies","Carry varies","Starts left","Clean contact");
+     assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      if(!mobile){
       await click("SW details");
-      assert.equal(await root.locator('[data-sole="full"]').inputValue(),"Digs into turf");
+      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').first().innerText(),"Digs into turf");
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"56° · D grind · 12° bounce");
       await click("LW details");
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"60° · K grind · 6° bounce");
@@ -609,6 +617,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   }
   if(id==="wedges"){
    assert.match(await root.innerText(),/SW · Loft open/i);
+   if(!mobile)assert.match(await root.innerText(),/Pitches — Clean contact, Starts left, Flight too high/);
    assert.match(await root.innerText(),/forward lean/);
    assert.equal(await root.locator(".confidence meter").getAttribute("value"),mobile?"1":"2");
   }

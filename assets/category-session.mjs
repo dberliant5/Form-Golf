@@ -3,7 +3,7 @@ import {syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-d
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
 import {testOrder,wedgePicks,availableLofts} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
-import {wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
+import {bindPatterns,wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
 import {additions} from "./release-catalog.mjs";
 import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
@@ -376,6 +376,7 @@ export function mountCategory(host,id,saved){
     }
     if(detail){
      const club=session[detail];
+     bindPatterns(root,club);
      for(const control of root.querySelectorAll("[data-sole]"))control.onchange=()=>{
       const key=control.dataset.sole;
       const previous=club.sole[key];
@@ -386,7 +387,6 @@ export function mountCategory(host,id,saved){
         club.feedback={};
         club.sole=Object.fromEntries(Object.entries(club.sole).filter(([k])=>["loft","bounce","grind","stamp"].includes(k)));
       }
-      if(key==="chips"&&control.value&&club.play?.chip==="I don’t chip with it")delete club.play.chip;
       club.sole=cleanSole({...club,sole:{...club.sole,[key]:control.value}});
       if(changedSpec){
         render('[data-sole="'+key+'"]');
@@ -422,6 +422,7 @@ export function mountCategory(host,id,saved){
        render('[data-sole="stamp"]');
      }
     };
+    if(id==="wedges")bindPatterns(root,answers);
     if(id!=="putter")bindFeedback(root,answers.feedback);
    }
    if(!done)scorecards.clear();

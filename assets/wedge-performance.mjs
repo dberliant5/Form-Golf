@@ -1,4 +1,4 @@
-import {stamps,cleanSole,wedgeFamily} from "./wedge-sole.mjs";
+import {patterns,contactRead,stamps,cleanSole,wedgeFamily} from "./wedge-sole.mjs";
 import {none} from "./current-equipment.mjs";
 import {slots} from "./wedge-plan.mjs";
 
@@ -31,7 +31,9 @@ export function loftTrial(a,models){
  if(!read.direction)return "";
  const k=a.role,current=currentLoft(a,k),order=roles(a),i=order.indexOf(k);
  if(!current)return "Check the loft on your current "+k+" before testing a different loft.";
- if(cleanSole(a).full!=="Clean contact")return "Confirm repeatable full-shot contact at "+current+"° before testing a loft change.";
+ const sole=cleanSole(a);
+ if(contactRead(sole,"full")!=="Clean contact")return "Confirm repeatable full-shot contact at "+current+"° before testing a loft change.";
+ if(patterns(sole,"full").length>1)return "Recheck full-shot carry on target before testing a loft change. Clean contact alone doesn’t establish a consistent distance.";
  const low=currentLoft(a,order[i-1]),high=currentLoft(a,order[i+1]);
  const choices=models.flatMap(m=>stamps(wedgeFamily(m.model),a.handedness)
    .filter(r=>r.model===m.model&&r.grind!=="Fixed"&&a.targetLofts?.includes(r.loft)&&

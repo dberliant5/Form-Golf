@@ -70,8 +70,9 @@ export function setRead(plan,reads,pairs){
  if(uneven)return "Check spacing around "+uneven.left+" first. Test whether a partial swing covers the wider gap.";
  if(blocked.length)return "Review "+blocked.join(" and ")+" loft or brand filters before choosing a set.";
  const keep=roles.filter(k=>plan[k].state==="Keep"||reads[k]?.title==="Keep your "+k);
- const test=fitting(plan).filter(k=>!keep.includes(k));
- return [keep.length?"Keep "+keep.join(" + "):"",test.length?"Test "+test.join(" + "):"No clear reason to switch"].filter(Boolean).join(". ")+".";
+ const aim=fitting(plan).filter(k=>reads[k].title==="Check your start line");
+ const test=fitting(plan).filter(k=>!keep.includes(k)&&!aim.includes(k));
+ return [aim.length?"Check the start line with "+aim.join(" + "):"",keep.length?"Keep "+keep.join(" + "):"",test.length?"Test "+test.join(" + "):"No clear reason to switch"].filter(Boolean).join(". ")+".";
 }
 export function planBar(plan,active,reads,pairs=[]){
  const keys=fitting(plan);
@@ -91,7 +92,7 @@ export function planBar(plan,active,reads,pairs=[]){
     const r=reads[k],keep=r.title==="Keep your "+k;
     return `<button type="button" data-report-slot="${k}" aria-pressed="${active===k}">
      <b>${k}${plan[k].loft?" "+plan[k].loft+"°":" · Loft open"}</b>
-     <span>${r.blocked?r.test:keep?"Keep yours":r.title==="Recheck your carry gaps"?"Recheck carry":r.title==="Establish a baseline"?"Establish a baseline":"Test · "+r.test}</span>
+     <span>${r.blocked?r.test:keep?"Keep yours":r.title==="Check your start line"?"Check start line":r.title==="Recheck your carry gaps"?"Recheck carry":r.title==="Establish a baseline"?"Establish a baseline":"Test · "+r.test}</span>
      <span aria-hidden="true">›</span></button>`;
    }).join("")}</div>
    ${!plan[active].loft?"Compare carry with neighboring clubs before settling on a loft.":""}

@@ -1,7 +1,7 @@
 import {extraShots} from "./wedge-fit.mjs";
 import {wedgeContrast} from "./fit-decisions.mjs";
 import {gapRead} from "./wedge-performance.mjs";
-import {shotNames} from "./wedge-sole.mjs";
+import {shotNames,shotLabels,patterns,contactRead} from "./wedge-sole.mjs";
 import {none,other} from "./current-equipment.mjs";
 import {cleanSole,stamps,wedgeFamily} from "./wedge-sole.mjs";
 
@@ -71,11 +71,20 @@ function shotPlan(p){
 }
 function shotEvidence(a,s){
  const priority={"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[a.shots];
- const keys=Object.keys(shotNames).filter(k=>s[k]);
- const clean=keys.filter(k=>s[k]==="Clean contact");
- const misses=keys.filter(k=>!clean.includes(k)).sort((x,y)=>Number(y===priority)-Number(x===priority));
- const first=misses[0],miss=s[first];
+ const keys=Object.keys(shotLabels).filter(k=>s[k]);
+ const clean=keys.filter(k=>k!=="sand"&&contactRead(s,k)==="Clean contact");
+ const misses=keys.flatMap(k=>patterns(s,k).filter(v=>!v.startsWith("Clean")).map(v=>({k,v})))
+   .sort((x,y)=>Number(y.k===priority)-Number(x.k===priority));
+ const first=misses[0]?.k,miss=misses[0]?.v;
  const drill={
+  "Starts left":"Pick a start line and count shots starting left. Check aim and face direction before changing the sole.",
+  "Starts right":"Pick a start line and count shots starting right. Check aim and face direction before changing the sole.",
+  "Digs into sand":"Count bunker shots that reach the green and compare entry depth from the same lie.",
+  "Skips or blades it":"Check entry point in the sand and count thin shots before changing bounce.",
+  "Inconsistent":"Repeat from the same bunker lie and track the entry point.",
+  "Finishes short":"Mark the landing zone and check whether the ball carries far enough out of sand.",
+  "Finishes long":"Check where the ball lands separately from how far it releases.",
+
   "Digs into turf":"Compare divot depth and count heavy strikes on the same grass. Retest any wider or higher-bounce sole on a tight lie too.",
   "Skips into the ball":"Count thin strikes on tight turf. Check that a lower leading edge still works from soft grass.",
   "Inconsistent contact":"Track strike location and heavy versus thin misses before adjusting loft.",
@@ -88,16 +97,22 @@ function shotEvidence(a,s){
   "Leading edge sits high":"Open each face by the same amount on a tight lie. Compare leading-edge height and thin strikes.",
   "Slides under the ball":"Repeat from the same grass height. Count shots that slide under and finish short."
  }[miss];
- return {clean:clean.map(k=>"clean "+shotNames[k].toLowerCase()),issues:misses.map(k=>shotNames[k].toLowerCase()+" — "+s[k].toLowerCase()),
-   drill:drill?shotNames[first]+" · "+drill:"",relevant:s[priority]||s.turf,specific:priority==="sand"?s.sand==="Clean exit":priority?s[priority]==="Clean contact":clean.length>=2};
+ const issues=keys.slice().sort((x,y)=>Number(y===priority)-Number(x===priority)).flatMap(k=>{
+  const list=misses.filter(m=>m.k===k).map(m=>m.v.toLowerCase());
+  return list.length?[shotLabels[k].toLowerCase()+" — "+list.join(", ")]:[];
+ });
+ const relevant=priority?contactRead(s,priority):s.turf;
+ const lineOnly=misses.length>0&&misses.every(m=>m.v.startsWith("Starts ")||m.v==="Misses left or right");
+ return {clean:clean.map(k=>k==="full"?"clean full-swing contact":"clean "+shotNames[k].toLowerCase()),issues,lineOnly,
+   drill:drill?shotLabels[first]+" · "+drill:"",relevant,specific:priority==="sand"?relevant==="Clean exit":priority?relevant==="Clean contact":clean.length>=2};
 }
 export function decision(a){
  const p=cleanPlay(a),s=cleanSole(a),f=a.feedback||{},club=a.role||"wedge";
  const evidenceByShot=shotEvidence(a,s),gap=gapRead(a);
- const shaft=["Carry varies","Misses left or right","Flight too high","Flight too low"].includes(s.full)?"If that pattern repeats on centered strikes, try a shaft comparison with the same head and loft. Change weight first, then flex separately. Compare carry spread and retest touch shots.":"";
+ const shaft=patterns(s,"full").some(v=>["Carry varies","Flight too high","Flight too low"].includes(v))?"If that pattern repeats on centered strikes, try a shaft comparison with the same head and loft. Change weight first, then flex separately. Compare carry spread and retest touch shots.":"";
  const plan=[evidenceByShot.drill,shaft,shotPlan(p)].filter(Boolean).join(" ");
  if(a.baseline===none)return {title:"Find your first "+club,level:1,reason:"Use the shortlist to set a benchmark. Compare two options on the same shots.",basis:"No current wedge to compare.",plan};
- const cleanGrass=s.turf==="Clean contact",cleanSand=s.sand==="Clean exit";
+ const cleanGrass=s.turf==="Clean contact",cleanSand=contactRead(s,"sand")==="Clean exit";
  const good=[...evidenceByShot.clean,cleanGrass&&"clean turf contact",cleanSand&&"clean bunker exits",p.reaction==="As intended"&&"the rollout you want"].filter(Boolean);
  const success=p.results==="Most of the time";
  const failed=["Rarely","About half"].includes(p.results);
@@ -106,7 +121,6 @@ export function decision(a){
    failed&&(p.results==="Rarely"?"your priority shot rarely comes off":"your priority shot works about half the time"),
    {"Rolls too far":"the ball rolls too far","Stops too soon":"the ball stops too soon",Unpredictable:"rollout varies"}[p.reaction],
    s.turf&&!cleanGrass&&(({"Digs into turf":"your wedge digs into grass","Skips into the ball":"your wedge skips into the ball"}[s.turf]||"your turf contact varies")),
-   s.sand&&!cleanSand&&(({"Digs and stays short":"your wedge digs and leaves bunker shots short","Skips or blades it":"your wedge skips in sand"}[s.sand]||"your bunker contact varies")),
    change&&"you want to improve "+change.toLowerCase()
  ].filter(Boolean);
  const positives=good.length?"You report "+good.join(" and ")+". ":"";
@@ -122,8 +136,9 @@ export function decision(a){
    "More detail on your usual results and contact would help.";
  const protect=f.keep&&!["Nothing in particular","Not sure"].includes(f.keep)?f.keep.toLowerCase():"";
  const protection=good.length||protect?" Preserve "+[...good,protect].filter(Boolean).join(" and ")+".":"";
- const title=gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
- const reason=issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
+ const checkLine=evidenceByShot.lineOnly&&!gap.concern&&!change&&(!p.reaction||["Not sure","As intended"].includes(p.reaction));
+ const title=checkLine?"Check your start line":gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
+ const reason=checkLine?issues[0][0].toUpperCase()+issues[0].slice(1)+". A directional miss alone doesn’t show that the grind needs to change."+protection:issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
    hold?positives+(success?"Your main shot usually works. ":"")+"There’s no clear reason to replace this wedge."+(protect?" Make sure any alternative preserves "+protect+".":""):
    positives+"Check "+(a.shots||"your priority shot").toLowerCase()+" with your current wedge before judging a replacement.";
  return {title,reason,level,basis,plan,issues};
