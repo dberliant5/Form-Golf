@@ -22,6 +22,10 @@ async function checkOverview(root){
  const nav=root.locator('[data-report-guide]');
  await nav.waitFor({timeout:6000});
  assert.equal(await nav.count(),1);
+ const focus=root.locator(".fitCover [data-first-check]");
+ assert.ok(await focus.isVisible());
+ assert.match(await focus.innerText(),/^First check · .{12}/);
+ assert.doesNotMatch(await focus.innerText(),/undefined|NaN|object Object/);
  if(!await root.locator(".wBoard").count())assert.ok((await root.locator(".fitCover [data-fit-decision]").innerText({timeout:3000})).trim());
  const compare=nav.locator('[data-jump="Compare"]');
  await compare.click();
@@ -85,6 +89,17 @@ async function checkPair(root){
  assert.equal(await panel.locator('tbody tr:not(.different)').count(),0);
  assert.ok(await panel.evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.defaultView.innerWidth+2),'pair table overflow');
  await toggle.click();
+ const shortcut=root.locator('[data-compare-model]:visible').first();
+ if(await shortcut.count()){
+  const model=await shortcut.getAttribute("data-compare-model");
+  await shortcut.click();
+  assert.equal(await a.inputValue(),model);
+  assert.notEqual(await b.inputValue(),model);
+  await checkNote();
+  await panel.getByRole("button",{name:"Back to "+model,exact:false}).click();
+  assert.ok(await shortcut.evaluate(el=>el.getRootNode().activeElement===el));
+  await toggle.click();
+ }
 }
 import {guide,longClubNames} from '../assets/fit-guides.mjs';
 import {modes} from '../assets/wedge-fit.mjs';

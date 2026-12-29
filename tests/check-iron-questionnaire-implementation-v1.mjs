@@ -735,3 +735,14 @@ assert.deepEqual(soleTools.cleanSole({sole:oldConflict}),oldConflict);
 assert.deepEqual(soleTools.togglePattern({full:"Misses left or right"},"full","Starts left"),["Starts left"]);
 assert.deepEqual(soleTools.togglePattern({full:["Clean contact","Starts right","Carry varies","Flight too low"]},"full","Starts left"),["Clean contact","Starts left","Carry varies","Flight too low"]);
 console.log("PASS exclusive shot choices, tap to clear and saved conflicts");
+
+const longFields=questions("fairway",schemas);
+assert.deepEqual(longFields.find(q=>q.id==="contact").opts,["Clean contact","Thin contact","Heavy contact","Contact varies","Not sure"]);
+assert.ok(!longFields.find(q=>q.id==="miss").opts.some(v=>/contact/i.test(v)));
+const cleanLeft=sample("fairway",{contact:"Clean contact",miss:"Left"});
+const heavyLeft=sample("fairway",{contact:"Heavy contact",miss:"Left"});
+assert.deepEqual(cleanLeft.map(m=>[m.model,m.score]),heavyLeft.map(m=>[m.model,m.score]));
+assert.ok(cleanLeft.every(m=>/stays clean.*left of target/.test(m.drill)));
+assert.ok(heavyLeft.every(m=>/ground before.*left of target/.test(m.drill)));
+assert.ok(sample("fairway",{contact:"Thin contact",miss:"Both sides"}).every(m=>/thin strikes.*each side/.test(m.drill)));
+console.log("PASS fairway contact and direction remain independent");

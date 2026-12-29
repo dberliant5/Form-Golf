@@ -21,10 +21,11 @@ function sync(){
  const evidence=impactReport(report.formImpact);
  if(evidence)anchor.before(evidence);
  const task=firstTest("driver",{priority:report.formPriority});
- if(report.formFinalists)comparePair(anchor,report.formFinalists.map(row=>({
-  model:row.model,score:row.score,factors:{"Fit score":{value:row.score.toFixed(1)+" / 100"},
+ const linkPair=report.formFinalists&&comparePair(anchor,report.formFinalists.map(row=>({
+  model:row.model,current:row.model===current,score:row.score,factors:{"Fit score":{value:row.score.toFixed(1)+" / 100"},
    ...Object.fromEntries(row.factors.map(([name,value])=>[name,{value:value+" / 100",weight:value}]))}
  })),"driver",task);
+ if(linkPair)for(const card of anchor.querySelectorAll(".report100Card"))linkPair(card,card.querySelector("h2").textContent.trim());
  anchor.before(host);
  mountTest(host,"driver",current,names,task[0]);
  const hub=document.createElement("button");
@@ -45,6 +46,7 @@ function sync(){
   note.textContent=(first&&Number.isFinite(first.score)?first.score.toFixed(1)+" / 100 · ":"")+names.length+(names.length===1?" finalist":" finalists");
   result.append(name,note);
   hero.append(result);
+  hero.dataset.firstCheckText=task[1];
   reportGuide(report,hero,[
    ["Compare","Compare",report.querySelector(".formCompare197")||anchor],
    ["Current","Baseline",report.querySelector(".report100CurrentScore")?.closest("section")],

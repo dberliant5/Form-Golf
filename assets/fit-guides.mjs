@@ -23,6 +23,17 @@ export const longClubNames=longClubs.map(row=>row[0]);
 const item=(model,why,url)=>({model,why,url});
 const q=(id,title,...opts)=>({id,q:title,opts});
 const hand=q("handedness","Are you right- or left-handed?","Right-handed","Left-handed");
+// Older reports used one answer for strike or direction. Never infer one from the other.
+export function fairwayCheck(a){
+ const contact=({
+  "Thin contact":"Count thin strikes and compare their carry with centered hits.",
+  "Heavy contact":"Count shots that hit the ground before the ball.",
+  "Clean contact":"Check that contact stays clean as you compare landing spots.",
+  "Contact varies":"Group solid, thin and heavy strikes before comparing carry."
+ })[a.contact||a.miss]||"Note strike quality on each shot.";
+ const aim=({"Left":"Count finishes left of target.","Right":"Count finishes right of target.","Both sides":"Measure the widest miss on each side."})[a.miss]||"Track the full left-to-right spread.";
+ return contact+" "+aim;
+}
 export function questions(id,schemas){
  const list=baseQuestions(id,schemas);
  if(id!=="wedges")list.splice(1,0,q('brandMode','Which brands should FORM consider?',...modes.map(([name])=>name)));
@@ -34,9 +45,10 @@ function baseQuestions(id,schemas){
  case 'fairway':return [hand,
  q('role','Which gap are you trying to fill?','Below my driver','Replace a long iron','Hold more greens','Not sure'),
  q('lie','Where will you hit it most?','Tee','Fairway','Rough','Mixed lies'),
- q('flight','What happens on a typical shot?','Too low','About right','Too high','Varies'),
- q('miss','Which miss costs you most?','Thin contact','Heavy contact','Left','Right','No pattern'),
- q('gap','How far apart are the clubs on either side?','Under 15 yd','15–25 yd','Over 25 yd','Not sure'),
+ q('flight','How high does the ball usually fly?','Too low','About right','Too high','Varies'),
+ q('contact','How does contact usually feel?','Clean contact','Thin contact','Heavy contact','Contact varies','Not sure'),
+ q('miss','Where do you usually miss the target?','No pattern','Left','Right','Both sides','Not sure'),
+ q('gap','How far apart are the clubs on either side in carry yards?','Under 15 yd','15–25 yd','Over 25 yd','Not sure'),
  q('look','Which shape feels better behind the ball?','Fairway wood','Hybrid','No preference')];
  case 'wedges':return [hand,q('brandMode','Which brands should FORM consider?',...modes.map(([name])=>name)),...list,q("loft","What’s the loft of your pitching wedge?","Under 44°","44–46°","47° or more","Not sure")];
  case 'putter':return [hand,list[0],
@@ -70,6 +82,7 @@ function baseGuide(id,a,balls,allowed,target){
  let models,reason,test,extra;
  switch(id){
  case 'fairway':{
+  const check=fairwayCheck(a);
   const shapeVote=({"Replace a long iron":3,"Hold more greens":1,"Below my driver":-3}[a.role]||0)
     +({Rough:3,Tee:-2}[a.lie]||0)+({Hybrid:1,"Fairway wood":-1}[a.look]||0);
   const drawSide=a.handedness==="Left-handed"?"Right":"Left";
@@ -81,9 +94,9 @@ function baseGuide(id,a,balls,allowed,target){
     // Shape remains primary. A directional miss alone cannot diagnose curvature.
     const score=shape*2+(high?lift:0)-(draw&&caution?1:0);
     const why=detail+" "+(!shapeVote?"Compare both shapes at similar lofts.":shape>0?"This is the first shape to try for your mix of lie, role and preference.":"Try this as a contrast to the other shape.");
-    const risk=(draw&&caution?"Your costly miss is already on the "+drawSide.toLowerCase()+". Check that the draw bias doesn’t make it worse. ":"")+
+    const risk=(draw&&caution?"Your usual miss is already on the "+drawSide.toLowerCase()+". Check that the draw bias doesn’t make it worse. ":"")+
       (high&&lift<0?"You already hit it high. Compare peak height at similar lofts. ": "")+watch;
-    const drill="Hit five from "+a.lie.toLowerCase()+". Record carry and "+(a.miss==="No pattern"?"the spread of every shot.":"how often you see your usual miss (“"+a.miss+"”).");
+    const drill="Hit five shots from "+a.lie.toLowerCase()+". Record carry for every shot. "+check;
     return {model,why,risk,drill,url,profile,score,factors:{
       Shape:{value:profile,weight:shape},
       Flight:{value:high?"Higher launch test":"Check at chosen loft",weight:lift?(high?lift:0):null},
@@ -92,7 +105,7 @@ function baseGuide(id,a,balls,allowed,target){
   }).sort((x,y)=>y.score-x.score);
   reason=`${a.role==="Not sure"?"Start with the lie you play most.":"Your main goal is “"+a.role+"”."} ${a.lie==="Tee"?"Tee shots favor testing a fairway wood.":a.lie==="Rough"?"Rough makes a hybrid worth testing first.":"Compare both shapes from "+a.lie.toLowerCase()+"."} ${a.look==="No preference"?"":"You prefer the "+a.look.toLowerCase()+" shape."}`;
   test=a.gap==="Under 15 yd"?"Check for overlap first. You may already have this shot.":a.gap==="Over 25 yd"?"Measure both ends of the gap. Test two lofts before deciding how many clubs belong here.":"Record the median carry of both neighboring clubs and test a club that splits the gap.";
-  extra=`Keep your usual miss (${a.miss.toLowerCase()}) in the sample. ${a.flight==="Too low"?"Include a higher loft and compare landing angles.":"Check the landing point as well as total distance."} Confirm ${a.handedness.toLowerCase()} availability.`;
+  extra=`${check} ${a.flight==="Too low"?"Include a higher loft and compare landing angles.":"Check the landing point as well as total distance."} Confirm ${a.handedness.toLowerCase()} availability.`;
   break;
  }
  case 'wedges':{

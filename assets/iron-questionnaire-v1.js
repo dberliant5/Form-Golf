@@ -238,6 +238,7 @@ function render(){
    const available=[...new Set([...(primary?.rows||[]).map(m=>m.model),...names])];
    const reference=current||(S.currentBrand==="No current set"?available[0]:S.currentBrand==="Not sure"?"My current 7-iron":[S.currentBrand,S.currentIrons].filter(x=>x&&x!=="Not sure").join(" "));
    const task=firstTest("irons",{priorities:S.priorities,primary:primary?.label});
+   root.querySelector(".ironHero").dataset.firstCheckText=task[1];
    mountTest(testHost,"irons",reference,available,task[0]);
    if(primary)explorer(root.querySelector("[data-explorer]"),primary.rows.map(row=>{
      const factors={};

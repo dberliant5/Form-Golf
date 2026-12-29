@@ -175,6 +175,7 @@ export function wedgeTable(host,models,a,task,reference){
      <a data-source href="${m.url}" target="_blank" rel="noopener noreferrer">Manufacturer specs ↗</a>
     </td></tr>`;
   }).join("");
+  if(linkPair)body.querySelectorAll(".fitStory td").forEach((cell,i)=>linkPair(cell,list[i].current?pair[0].model+(stamp?" · current "+stamp.split(" · ")[0]:""):list[i].model));
  }
  body.onclick=e=>{
   const button=e.target.closest("[data-row]");
@@ -191,14 +192,14 @@ export function wedgeTable(host,models,a,task,reference){
   sort.onchange=()=>render(true);
   search.oninput=()=>render(true);
  }
- render();
  const stamp=actualStamp(a);
  const control=reference&&{...reference,baseline:true};
  const pair=control?[control,...rows.filter(m=>!m.current)]:rows;
- if(pair.length>1)comparePair(host.querySelector("[data-pair-anchor]"),pair.map(m=>({...m,
+ const linkPair=pair.length>1&&comparePair(host.querySelector("[data-pair-anchor]"),pair.map(m=>({...m,
   builds:m.baseline?buildRows({...a,targetLofts:null},m.model).filter(r=>r.label===stamp):buildRows(a,m.model),
   model:m.baseline&&stamp?m.model+" · current "+stamp.split(" · ")[0]:m.model,factors:{...m.factors,
   ...(a.play?.second?{["Also · "+a.play.second]:{value:m.secondMatch?"Profile match":m.points.Shots[0]?"Unconfirmed":"Main shot unmatched"}}:{}),
   "Fit grade":{value:grade(m)},"Fit points":{value:m.score+" / "+m.possible},"Loft → bounce":{value:m.baseline&&stamp?stamp:soleSpecs(a,m).lines.join(" · ")}
  }})),"wedges",task);
+ render();
 }

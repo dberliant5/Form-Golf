@@ -1,5 +1,5 @@
 import {gapRead,distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
-import {syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
+import {shotEvidence,syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
 import {testOrder,wedgePicks,availableLofts} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
@@ -25,7 +25,7 @@ function brandQuestion(q,a,pool){
 }
 import {fittingRoot,saveReport} from "./fit-shell.mjs";
 import {explorer} from "./fit-explorer.mjs";
-import {guide,questions,pools,longClubNames} from "./fit-guides.mjs";
+import {fairwayCheck,guide,questions,pools,longClubNames} from "./fit-guides.mjs";
 
 export function mountCategory(host,id,saved){
  const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
@@ -52,6 +52,11 @@ export function mountCategory(host,id,saved){
  }
  setPreferences(saved);
  for(const {id:key,opts} of list)if(opts.includes(saved?.[key]))answers[key]=saved[key];
+ if(id==="fairway"&&saved&&!answers.contact){
+   const strike=["Thin contact","Heavy contact"].includes(saved.miss);
+   answers.contact=strike?saved.miss:"Not sure";
+   if(strike)answers.miss="Not sure";
+ }
  {
    answers.brands=pool.filter(b=>Array.isArray(saved?.brands)&&saved.brands.includes(b));
    if(!eligibleBrands(answers,pool).length)delete answers.brandMode;
@@ -304,6 +309,8 @@ export function mountCategory(host,id,saved){
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
    const optionText=(v,key=q.id,entry=answers)=>key==="yards"?distanceSummary(session):key==="shots"&&planned&&check?[v,playSummary(entry)].filter(Boolean).join(" · "):key==="preferences"?preferences.map(x=>answers[x.id]).filter(x=>!["Not sure","No preference"].includes(x)).join(" · ")||"Open to suggestions":check&&key==="miss"&&id==="putter"?[v,answers.feedback.keep&&"Works best · "+answers.feedback.keep].filter(Boolean).join(" · "):key==="baseline"?[v,id==="wedges"&&soleSummary(entry),summary(id==="putter"?{shape:entry.feedback.shape,impact:entry.feedback.impact}:entry.feedback)].filter(Boolean).join(" · "):key==="start"&&["Push","Pull"].includes(v)?v+" · starts "+side[Number(v==="Pull")]:v;
    const hints={
+    contact:"Think about the strike itself. You can describe direction separately.",
+    miss:id==="fairway"?"Think about where shots finish, even when contact feels clean.":"",
     handedness:"Choose the hand you play with.",
     start:"Think about the first foot of roll, before the break.",
     evidence:"Choose your best source. It’s fine if you haven’t measured it.",
@@ -441,6 +448,11 @@ export function mountCategory(host,id,saved){
        const control=answers.baseline===none?builds.choices[0]:builds.reference;
        mountTest(host,id,control,builds.choices,goal);
      }else mountTest(host,id,label(reference),names.map(label),goal);
+   }
+   if(done&&output.models.length){
+     const check=id==="fairway"?fairwayCheck(answers):id==="putter"?putterTask(answers).action:
+      id==="wedges"?shotEvidence(answers,cleanSole(answers)).drill||output.task[1]:output.task[1];
+     root.querySelector(".ironHero").dataset.firstCheckText=check;
    }
    if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task,answers.feedback);
    if(done&&id==="wedges"&&output.models.length)wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);

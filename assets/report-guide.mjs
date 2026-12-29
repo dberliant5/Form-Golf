@@ -28,6 +28,16 @@ export function reportGuide(root,hero,targets){
   }
   hero.append(line);
  }
+ const check=hero.dataset.firstCheckText;
+ if(check){
+  const line=document.createElement("div"),label=document.createElement("strong");
+  line.dataset.firstCheck="";
+  line.style.cssText="grid-column:1/-1;font:400 15px/1.45 system-ui;color:#f2f6ef;margin-top:12px;max-width:68ch";
+  label.style.cssText="font:650 15px/1.45 system-ui;color:#def2d4";
+  label.textContent="First check · ";
+  line.append(label,check);
+  hero.append(line);
+ }
  const guide=document.createElement("nav");
  guide.dataset.reportGuide="";
  guide.setAttribute("aria-label","In this report");

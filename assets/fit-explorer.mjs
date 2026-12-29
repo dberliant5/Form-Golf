@@ -23,7 +23,7 @@ export function explorer(host,models,category,task){
  <p class="fine" role="status"></p>
  <table class="fitList"><thead><tr>${unranked?"":"<th>Fit</th>"}<th>Model</th><th>Profile</th></tr></thead><tbody></tbody></table>
  <button class="btn ghost" type="button" data-more></button>`;
- comparePair(host,models,category,task);
+ const linkPair=comparePair(host,models,category,task);
  const select=host.querySelector('select'),search=host.querySelector('input'),body=host.querySelector("tbody"),more=host.querySelector("[data-more]");
  let mineOnly=false,all=false,opened=new Set([0]);
  function render(reset=false){
@@ -63,6 +63,7 @@ export function explorer(host,models,category,task){
    ${m.url?`<a data-source href="${escape(m.url)}" target="_blank" rel="noopener noreferrer">${category==="ball"?"2025 robot test ↗":"View source ↗"}</a>`:""}
    </td></tr>`;
   }).join("");
+  if(linkPair)body.querySelectorAll(".fitStory td").forEach((cell,i)=>linkPair(cell,visible[i].model));
   if(extras.hasOffers){
    const cells=body.querySelectorAll(".fitStory td");
    visible.forEach((row,index)=>extras.attach(cells[index],category,row.model));
@@ -238,8 +239,48 @@ export function comparePair(anchor,models,category,task){
    if(body.rows.length)panel.replaceChildren(table);
    else panel.textContent=only.checked?"No differences in the traits available for both models.":"No traits available for this pair.";
  }
+ const owned=rows.find(m=>m.baseline||m.current);
  options(a);options(b,a.value);
+ if(owned&&a.value!==owned.model)b.value=owned.model;
  a.onchange=()=>{options(b,a.value);render()};
  b.onchange=only.onchange=render;
  render();
+ // Resolve by model name, so sorting or filtering never changes the comparison.
+ const details=root.querySelector("details"),summary=details.querySelector("summary");
+ const back=document.createElement("button");
+ back.type="button";
+ back.style.cssText="min-height:44px;font:600 14px system-ui;color:#244639;background:white;border:0;cursor:pointer";
+ back.hidden=true;
+ details.append(back);
+ return (cell,name)=>{
+   const picked=rows.find(m=>m.model===name);
+   if(!picked)return;
+   const other=owned&&picked!==owned?owned:rows.find(m=>m!==picked);
+   const button=document.createElement("button");
+   button.type="button";
+   button.dataset.compareModel=name;
+   button.style.cssText="display:block;margin:12px 0 4px;max-width:100%;min-height:44px;padding:10px 14px;text-align:left;white-space:normal;overflow-wrap:anywhere;font:600 14px/1.4 system-ui;letter-spacing:normal;text-transform:none;background:#214536;color:white;border:0;border-radius:6px;cursor:pointer";
+   button.textContent=other===owned?"Compare with mine":"Compare with "+other.model;
+   button.onclick=event=>{
+     event.stopPropagation();
+     a.value=name;
+     options(b,name);
+     b.value=other.model;
+     only.checked=false;
+     render();
+     details.open=true;
+     back.hidden=false;
+     back.textContent="Back to "+name+" ↑";
+     back.onclick=()=>{
+       const target=button.isConnected&&button.getClientRects().length?button:anchor;
+       if(target===anchor)anchor.tabIndex=-1;
+       target.focus({preventScroll:true});
+       target.scrollIntoView({block:"center"});
+     };
+     summary.focus({preventScroll:true});
+     container.scrollIntoView({block:"start"});
+   };
+   container.style.scrollMarginTop="100px";
+   cell.append(button);
+ };
 }

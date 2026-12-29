@@ -69,7 +69,7 @@ function shotPlan(p){
  const outcome=spin||p.reaction&&p.reaction!=="Not sure"&&"compare the spread of finishing positions";
  return [chip,outcome&&"Use the same ball, green and landing spot, then "+outcome+". Rollout alone can’t establish spin rate."].filter(Boolean).join(" ");
 }
-function shotEvidence(a,s){
+export function shotEvidence(a,s){
  const priority={"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[a.shots];
  const keys=Object.keys(shotLabels).filter(k=>s[k]);
  const clean=keys.filter(k=>k!=="sand"&&contactRead(s,k)==="Clean contact");
