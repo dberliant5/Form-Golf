@@ -1,7 +1,7 @@
 import {extraShots} from "./wedge-fit.mjs";
 import {wedgeContrast} from "./fit-decisions.mjs";
 import {gapRead} from "./wedge-performance.mjs";
-import {shotNames,shotLabels,patterns,contactRead} from "./wedge-sole.mjs";
+import {strengthName,isShotIssue,shotNames,shotLabels,patterns,contactRead} from "./wedge-sole.mjs";
 import {none,other} from "./current-equipment.mjs";
 import {cleanSole,stamps,wedgeFamily} from "./wedge-sole.mjs";
 
@@ -73,7 +73,7 @@ export function shotEvidence(a,s){
  const priority={"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[a.shots];
  const keys=Object.keys(shotLabels).filter(k=>s[k]);
  const clean=keys.filter(k=>k!=="sand"&&contactRead(s,k)==="Clean contact");
- const misses=keys.flatMap(k=>patterns(s,k).filter(v=>!v.startsWith("Clean")).map(v=>({k,v})))
+ const misses=keys.flatMap(k=>patterns(s,k).filter(isShotIssue).map(v=>({k,v})))
    .sort((x,y)=>Number(y.k===priority)-Number(x.k===priority));
  const first=misses[0]?.k,miss=misses[0]?.v;
  const drill={
@@ -106,7 +106,12 @@ export function shotEvidence(a,s){
  });
  const relevant=priority?contactRead(s,priority):s.turf;
  const lineOnly=misses.length>0&&misses.every(m=>m.v.startsWith("Starts ")||m.v==="Start line varies"||m.v==="Misses left or right");
- return {clean:clean.map(k=>k==="full"?"clean full-swing contact":"clean "+shotNames[k].toLowerCase()),issues,lineOnly,
+ const strengths=keys.slice().sort((x,y)=>Number(y===priority)-Number(x===priority)).flatMap(k=>{
+   const traits=patterns(s,k).map(strengthName).filter(Boolean);
+   const shot={full:"full swings",pitch:"pitches",chips:"chips",open:"open-face shots",sand:"bunker shots"}[k];
+   return traits.length?[traits.slice(0,2).join(" and ")+" on "+shot]:[];
+ });
+ return {strengths,clean:clean.map(k=>k==="full"?"clean full-swing contact":"clean "+shotNames[k].toLowerCase()),issues,lineOnly,
    drill:drill?shotLabels[first]+" · "+drill:"",relevant,specific:priority==="sand"?relevant==="Clean exit":priority?relevant==="Clean contact":clean.length>=2};
 }
 export function decision(a){
@@ -116,7 +121,7 @@ export function decision(a){
  const plan=[evidenceByShot.drill,shaft,shotPlan(p)].filter(Boolean).join(" ");
  if(a.baseline===none)return {title:"Find your first "+club,level:1,reason:"Use the shortlist to set a benchmark. Compare two options on the same shots.",basis:"No current wedge to compare.",plan};
  const cleanGrass=s.turf==="Clean contact",cleanSand=contactRead(s,"sand")==="Clean exit";
- const good=[...evidenceByShot.clean,cleanGrass&&"clean turf contact",cleanSand&&"clean bunker exits",p.reaction==="As intended"&&"the rollout you want"].filter(Boolean);
+ const good=[...evidenceByShot.clean,...evidenceByShot.strengths.slice(0,1),cleanGrass&&"clean turf contact",cleanSand&&"clean bunker exits",p.reaction==="As intended"&&"the rollout you want"].filter(Boolean);
  const success=p.results==="Most of the time";
  const failed=["Rarely","About half"].includes(p.results);
  const change=f.change&&!["Nothing — just comparing","Not sure"].includes(f.change)?f.change:"";

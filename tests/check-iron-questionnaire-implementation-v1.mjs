@@ -746,3 +746,28 @@ assert.ok(cleanLeft.every(m=>/stays clean.*left of target/.test(m.drill)));
 assert.ok(heavyLeft.every(m=>/ground before.*left of target/.test(m.drill)));
 assert.ok(sample("fairway",{contact:"Thin contact",miss:"Both sides"}).every(m=>/thin strikes.*each side/.test(m.drill)));
 console.log("PASS fairway contact and direction remain independent");
+
+for(const [shot,positive,miss] of [
+ ["full","Starts on line","Starts left"],["full","Consistent carry","Carry varies"],
+ ["pitch","Flight as intended","Flight too high"],["pitch","Consistent carry","Carry varies"],
+ ["chips","Hits landing spot","Misses landing spot"],["open","Predictable rollout","Unpredictable rollout"],
+ ["sand","Finishes at target distance","Finishes short"],["sand","Predictable rollout","Unpredictable rollout"]
+]){
+ const goodOnly={[shot]:positive};
+ assert.deepEqual(soleTools.togglePattern(goodOnly,shot,miss),[miss]);
+ assert.deepEqual(soleTools.togglePattern({[shot]:miss},shot,positive),[positive]);
+ assert.deepEqual(soleTools.togglePattern(goodOnly,shot,positive),[]);
+ assert.deepEqual(soleTools.cleanSole({sole:goodOnly}),goodOnly);
+ const evidence=wd.shotEvidence({},goodOnly);
+ assert.equal(evidence.issues.length,0);
+ assert.equal(evidence.strengths.length,1);
+ assert.equal(evidence.specific,false);
+}
+assert.deepEqual(wd.shotEvidence({},{}).strengths,[]);
+const steadyFull={...gapCase,sole:{...gapCase.sole,full:["Clean contact","Starts on line","Consistent carry","Flight as intended"]}};
+assert.match(perf.loftTrial(steadyFull,optionsForGap),/54° for more carry/);
+const steadyPull=wd.decision({...reliable,shots:"Full swings",sole:{full:["Clean contact","Starts left","Consistent carry"]}});
+assert.equal(steadyPull.title,"Check your start line");
+assert.match(steadyPull.reason,/carry consistency/);
+assert.deepEqual(steadyPull.issues,["full swings — starts left"]);
+console.log("PASS positive shot outcomes, independent misses and carry-gap advice");
