@@ -49,6 +49,20 @@ export function eligibleBrands({brandMode,brands=[]},pool=wedgeBrands){
  if(mode<1||!picked.length||mode===3&&picked.length!==1)return [];
  return mode===2?pool.filter(b=>!picked.includes(b)):picked;
 }
+export const extraShots=["Full swings","Standard pitches","Open-face shots","Bunkers"];
+function secondaryMatch(a,tags){
+ const shot=a.play?.second;
+ if(!extraShots.includes(shot)||shot===a.shots)return "";
+ const key={"Full swings":"full","Standard pitches":"standard","Open-face shots":"open",
+  Bunkers:a.bunker==="Firm / shallow sand"?"tight":"sand"}[shot];
+ return tags.includes(key)?shot:"";
+}
+// Total points always come first. Priorities sequence trials without
+// adding points or implying a measured difference between products.
+export function testOrder(a,b){
+ return b.score-a.score||b.points.Shots[0]-a.points.Shots[0]||
+   Number(!!b.secondMatch)-Number(!!a.secondMatch);
+}
 export function wedgePicks(a){
  const allowed=eligibleBrands(a);
  if(!allowed.length)throw Error("Choose at least one available brand.");
@@ -105,14 +119,15 @@ export function wedgePicks(a){
    if(tags.includes(k))points[group][0]+=n;
   }
   const adjustment=brand==="Kirkland"?setAdjustment:0;
-  return {points,adjustment,score:Object.values(points).reduce((sum,[earned])=>sum+earned,adjustment)};
+  const secondMatch=points.Shots[0]>0?secondaryMatch(a,tags):"";
+  return {points,adjustment,secondMatch,score:Object.values(points).reduce((sum,[earned])=>sum+earned,adjustment)};
  }
  const ranked=catalog.filter(([brand])=>allowed.includes(brand)).flatMap(([brand,line,url,soles])=>
   soles.map(([sole,tags,why])=>({
    brand,possible,model:[brand,line,sole].join(" "),url,
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"?(a.handedness==="Left-handed"?" TaylorMade lists a left-handed 60° HB with 12° of bounce. Check left-handed HB availability at other lofts before testing.":a.handedness==="Right-handed"?" TaylorMade lists a 56° HB with 14° of bounce and a 60° HB with 12°. Choose the loft that fills your carry gap.":""):""),
    traits:tags.split(" "),factors:factors(tags.split(" ")),...breakdown(tags.split(" "),brand)
-  }))).filter(m=>!a.targetLofts||stamps(wedgeFamily(m.model),a.handedness).some(r=>r.model===m.model&&a.targetLofts.includes(r.loft))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
+  }))).filter(m=>!a.targetLofts||stamps(wedgeFamily(m.model),a.handedness).some(r=>r.model===m.model&&a.targetLofts.includes(r.loft))).sort((a,b)=>testOrder(a,b)||a.model.localeCompare(b.model));
  if(allowed.length===1)return ranked;
  const shortlist=ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);
  // A turf/delivery winner can hide the only sole suited to the requested shot.

@@ -1,3 +1,4 @@
+import {extraShots} from "./wedge-fit.mjs";
 import {wedgeContrast} from "./fit-decisions.mjs";
 import {gapRead} from "./wedge-performance.mjs";
 import {shotNames} from "./wedge-sole.mjs";
@@ -12,6 +13,7 @@ const fields={
 };
 export function cleanPlay(a){
  const out={};
+ if(a.shots&&extraShots.includes(a.play?.second)&&a.play.second!==a.shots)out.second=a.play.second;
  for(const [key,[, ...opts]] of Object.entries(fields)){
   if(a.baseline===none&&["results","reaction"].includes(key))continue;
   if(key==="chip"&&a.sole?.chips&&a.play?.chip==="I don’t chip with it")continue;
@@ -19,11 +21,28 @@ export function cleanPlay(a){
  }
  return out;
 }
+export function syncSecond(root,a){
+ const select=root.querySelector("[data-second-shot]");
+ if(!select)return;
+ select.parentElement.hidden=!a.shots;
+ for(const opt of select.options)if(opt.value)opt.disabled=opt.hidden=opt.value===a.shots;
+ if(a.play.second===a.shots)delete a.play.second;
+ select.value=cleanPlay(a).second||"";
+ select.onchange=()=>{
+  if(select.value&&select.value!==a.shots)a.play.second=select.value;
+  else delete a.play.second;
+ };
+}
 export function playQuestions(a,role){
  const play=cleanPlay(a);
  return `<section data-play-for="${role}">
- <style>#ironRoot [data-play-for] fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
+ <style>#ironRoot [data-play-for] .field[hidden]{display:none}
+ #ironRoot [data-second-shot]{width:100%;min-height:46px;font:400 16px system-ui;margin:6px 0}
+ #ironRoot [data-play-for] fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
  #ironRoot [data-play-for] legend{font:550 16px/1.4 system-ui;margin-bottom:9px}</style>
+ <label class="field" hidden>Which other shot matters with your ${role}? (optional)
+ <select data-second-shot><option value="">No second priority</option>${extraShots.map(v=>`<option value="${v}">${v}</option>`).join("")}</select>
+ <span class="fine">Used only to separate equal fits for your main shot.</span></label>
  <p class="fine">Optional · Think about your ${role}. Tap again to clear.</p>
  ${Object.entries(fields).filter(([k])=>a.baseline!==none||!["results","reaction"].includes(k)).map(([key,[label,...items]])=>
  `<fieldset><legend>${label}</legend><div class="feedbackOptions">${items.filter(v=>!(v==="I don’t chip with it"&&a.sole?.chips)).map(v=>`<button type="button" data-play="${key}" value="${v}" aria-pressed="${play[key]===v}">${v}</button>`).join("")}</div></fieldset>`).join("")}
@@ -31,7 +50,7 @@ export function playQuestions(a,role){
 }
 export function playSummary(a){
  const p=cleanPlay(a);
- return [p.results&&"Success · "+p.results,p.spin&&"Spin · "+p.spin,p.reaction&&"Finish · "+p.reaction,p.chip&&"Chips · "+p.chip].filter(Boolean).join(" / ");
+ return [p.second&&"Second shot · "+p.second,p.results&&"Success · "+p.results,p.spin&&"Spin · "+p.spin,p.reaction&&"Finish · "+p.reaction,p.chip&&"Chips · "+p.chip].filter(Boolean).join(" / ");
 }
 function shotPlan(p){
  const chip={

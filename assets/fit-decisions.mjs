@@ -63,6 +63,12 @@ export function wedgeContrast(left,right){
  }
  if(equal&&parts.length===1)parts.push("The same traits earned the same points.");
  const own=[left,right].find(m=>m.baseline||m.current);
+ if(equal&&left.points.Shots[0]!==right.points.Shots[0]){
+  parts.push("The main shot sets the test order.");
+ }else if(equal&&!!left.secondMatch!==!!right.secondMatch){
+  const extra=left.secondMatch?left:right;
+  parts.push(name(extra)+" also matches "+extra.secondMatch.toLowerCase()+" in the profile. That sets the test order without changing the grade.");
+ }
  if(left.builds&&right.builds){
   const shared=left.builds.find(x=>right.builds.some(y=>y.loft===x.loft));
   if(!left.builds.length||!right.builds.length)parts.push("Confirm both lofts before comparing soles.");

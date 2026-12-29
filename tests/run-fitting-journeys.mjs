@@ -325,7 +325,15 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      const role=await root.locator("[data-play-for]").getAttribute("data-play-for");
      if(role==="LW"){
        assert.ok(await root.locator('[data-play="results"]').first().isDisabled());
-       await click("Bunkers","Most of the time","Check then release","As intended","Use the bounce");
+       const second=root.locator("[data-second-shot]");
+       assert.ok(await second.isHidden());
+       await click("Full swings");
+       await second.selectOption("Bunkers");
+       await click("Bunkers");
+       assert.equal(await second.inputValue(),"");
+       assert.ok(await second.locator('option[value="Bunkers"]').isDisabled());
+       await second.selectOption("Full swings");
+       await click("Most of the time","Check then release","As intended","Use the bounce");
      }else{
        await click("Standard pitches","Handle forward","More check");
        if(mobile)assert.equal(await root.locator('[data-play="results"]').count(),0);
@@ -381,6 +389,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    }
    await root.locator('[data-report-slot="LW"]').click();
    assert.equal(await root.locator(".fitCover h1").innerText(),"Keep your LW");
+   assert.match(await table.locator(".fitStory").first().textContent(),/Second shot · Full swings/);
    assert.equal(await root.locator(".confidence meter").getAttribute("value"),"3");
    assert.match(await root.innerText(),/normal release/);
    assert.match(await root.innerText(),/60° · K grind · 6° bounce/);

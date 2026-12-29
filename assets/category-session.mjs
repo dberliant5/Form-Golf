@@ -1,7 +1,7 @@
 import {gapRead,distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
-import {cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
+import {syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
-import {wedgePicks,availableLofts} from "./wedge-fit.mjs";
+import {testOrder,wedgePicks,availableLofts} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
 import {wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
@@ -187,12 +187,12 @@ export function mountCategory(host,id,saved){
     !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
     reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
     "Your current ball is outside your filters. Test it against the leading option before switching.":"";
-  const verdict=warning?"This shortlist doesn’t establish an upgrade for your priority.":ballControl||(own&&models.length===1?"Only your model matches these filters. Widen the search before deciding whether to replace it.":openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. The table breaks ties alphabetically. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
+  const verdict=warning?"This shortlist doesn’t establish an upgrade for your priority.":ballControl||(own&&models.length===1?"Only your model matches these filters. Widen the search before deciding whether to replace it.":openFit&&!empty?"You left the fitting preferences open. Use your putter as the control until a test shows a repeatable gain.":hiddenTie?"Your wedge ties the top match. Your shot priorities set the test order. Keep yours unless another wedge wins the same test.":own&&own.score===lead.score?"Your current model is already a top match. Keep it unless a challenger improves your results.":own?"Your current model ranks #"+(1+models.findIndex(m=>m.score===own.score))+" in this comparison. Use it as the control.":known?"Use this as your control. It’s outside this shortlist, so there’s no direct ranking for it.":"");
   const trial=empty?test.replace("Alternate with your current putter","Alternate two demo putters").replace(/Use your current ball as the control./,"").replace("Use your current size","Use your usual size"):test;
   if(!task[1])task[1]=trial;
   if(empty)for(const m of models)for(const k of ["why","risk","drill"])m[k]=m[k].replaceAll("your current wedge","another wedge").replaceAll("your current putter","another putter").replaceAll("your usual ball","another ball").replaceAll("your usual glove","another glove");
   const tied=lead.score!=null?others.filter(m=>m.score===lead.score):[];
-  const wedgeNote=id==="wedges"&&answers.role?"Showing compatible ranked grinds for this slot. Equal scores share a rank. Kirkland wedges are sold together as a set.":id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":models.length>eligibleBrands(answers,pool).length?"One per brand plus a separate option for your requested shot.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
+  const wedgeNote=id==="wedges"&&answers.role?"Showing compatible ranked grinds for this slot. The numbers show test order. Equal priorities share a rank when points tie. Kirkland wedges are sold together as a set.":id==="wedges"?`Comparing ${eligibleBrands(answers,pool).join(", ")}. ${models.length===1?"Only one fixed set is available for this brand.":eligibleBrands(answers,pool).length===1?models.length+" grinds from your chosen brand.":models.length>eligibleBrands(answers,pool).length?"One per brand plus a separate option for your requested shot.":"One option per brand."} ${models.length>1?"Ordered by shot type, delivery and conditions. Fixed sets also depend on loft gaps. Equal matches appear alphabetically.":""} Confirm with your own shots.`:"";
   const field=eligibleBrands(answers,pool);
   const tiedModels=[lead,...tied].map(m=>m.model);
   const limit=warning?"The models below are references only.":lead.unscored&&models.length>1?"Compare two models on the same shots before deciding.":id==="ball"&&models.length===1?"Only one tested ball matches your filters. Widen your brand selection to compare.":models.length===1?"Only one option matches your filters. Widen your brand selection for a comparison.":tied.length===others.length?"These options are tied on the information available. Use the first test to separate them.":tied.length?"The first "+tiedModels.length+" options are equally good starting points.":"Start with this option, then compare the next closest fit.";
@@ -346,6 +346,7 @@ export function mountCategory(host,id,saved){
    <button class="btn primary" id="forward" ${q&&(q.id==="brandMode"?!eligibleBrands(answers,pool).length:!answers[q.id])?"disabled":""}>${editing?"Save changes":check?"Generate My Fit →":done?"Start over":"Continue →"}</button></div></main></div>`;
 
    if(q?.role&&q.id==="shots"){
+     syncSecond(root,answers);
      for(const el of root.querySelectorAll('[data-play="results"]'))el.disabled=!answers.shots;
    }
    if(q?.id==="yards")bindYards(root,session);
@@ -368,7 +369,7 @@ export function mountCategory(host,id,saved){
        if(club.baseline!==menu.value){
          club.baseline=menu.value;
          club.sole={};club.feedback={};delete session.distances[k];
-         club.play={spin:club.play?.spin,chip:club.play?.chip};
+         club.play={second:club.play?.second,spin:club.play?.spin,chip:club.play?.chip};
        }
        detail=k;
        updateModels();
@@ -383,7 +384,7 @@ export function mountCategory(host,id,saved){
       const changedSpec=["stamp","loft","bounce","grind"].includes(key)&&previous&&previous!==control.value;
       if(changedSpec){
         delete session.distances[detail];
-        club.play={spin:club.play?.spin,chip:club.play?.chip};
+        club.play={second:club.play?.second,spin:club.play?.spin,chip:club.play?.chip};
         club.feedback={};
         club.sole=Object.fromEntries(Object.entries(club.sole).filter(([k])=>["loft","bounce","grind","stamp"].includes(k)));
       }
@@ -449,7 +450,7 @@ export function mountCategory(host,id,saved){
     const clubs=fitting(session.setup);
     const reads=Object.fromEntries(clubs.map(k=>{
       const a=profile(k),models=wedgePicks(a),choice=decision(a);
-      const tied=models.filter(m=>m.score===models[0].score);
+      const tied=models.filter(m=>testOrder(m,models[0])===0);
       const test=!models.length?"Review loft or brands":tied.length>1?tied.length+" tied options":models[0].model;
       return [k,{title:choice.title,test,blocked:!models.length}];
     }));
@@ -522,6 +523,7 @@ export function mountCategory(host,id,saved){
        root.querySelectorAll('[data-play="results"]').forEach(el=>el.setAttribute("aria-pressed","false"));
      }
      record(q)[q.id]=next;
+     if(q.role&&q.id==="shots")syncSecond(root,record(q));
      if(id==="wedges"&&q.id==="handedness"){if(planned)rebuild();else answers.sole=cleanSole(answers)}
      if(id==="putter"&&q.id==="miss"){
        syncGoal();render('[data-index="'+b.dataset.index+'"]');return;

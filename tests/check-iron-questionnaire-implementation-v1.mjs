@@ -605,7 +605,7 @@ const {wedgeContrast}=await import("../assets/fit-decisions.mjs");
 const closeCase={...reliable,brandMode:modes[0][0],loft:"44–46°",delivery:"Neutral",conditions:"Mixed",bunker:"Soft / fluffy",targetLofts:[56],shots:"Full swings"};
 const nearRows=wedgePicks(closeCase);
 const tradeRead=closeRead(closeCase,nearRows);
-assert.match(tradeRead,/tied for first.*on shots.*on turf/);
+assert.match(tradeRead,/tied on points.*main shot comes first.*on shots.*on turf/);
 assert.match(tradeRead,/Keep yours/);
 const sameRead=closeRead({...closeCase,shots:"Standard pitches"},wedgePicks({...closeCase,shots:"Standard pitches"}));
 assert.match(sameRead,/identical points/);
@@ -625,3 +625,39 @@ assert.match(wedgeContrast(currentClose,{...rivalClose,builds:soleTools.buildRow
 assert.equal(wedgeContrast(currentClose,{...rivalClose,unscored:true}),"");
 assert.equal(wedgeContrast(null,currentClose),"");
 console.log("PASS same-grade wedge trade-offs, both orders, effective bounce and missing evidence");
+
+const {testOrder,extraShots}=await import("../assets/wedge-fit.mjs");
+assert.equal(nearRows[0].model,vokeyClose.model);
+assert.equal(vokeyClose.score,pingClose.score);
+assert.ok(testOrder(vokeyClose,pingClose)<0);
+const sandTrial={...closeCase,shots:"Bunkers"};
+const originalSand=wedgePicks(sandTrial);
+const dualTrial={...sandTrial,play:{...sandTrial.play,second:"Full swings"}};
+const dualSand=wedgePicks(dualTrial);
+assert.equal(dualSand[0].model,"Cleveland RTZ 2 FULL");
+assert.ok(testOrder(dualSand[0],dualSand[1])<0);
+assert.equal(testOrder(dualSand[1],dualSand[2]),0);
+assert.equal(testOrder(originalSand[0],originalSand[1]),0);
+assert.match(closeRead(dualTrial,dualSand),/FULL first.*full swings.*Keep yours/);
+assert.match(wedgeContrast(dualSand[0],dualSand[1]),/also matches full swings/);
+assert.equal(wd.cleanPlay({...sandTrial,play:{second:"Bunkers"}}).second,undefined);
+assert.equal(wd.cleanPlay({...sandTrial,play:{second:"bogus"}}).second,undefined);
+assert.match(wd.playSummary(dualTrial),/Second shot · Full swings/);
+for(const shots of [...extraShots,"All-around versatility"]){
+ for(const brand of wedgeBrands){
+  const base={...sandTrial,shots,brands:[brand],brandMode:modes[3][0]};
+  const before=wedgePicks(base);
+  for(const second of extraShots){
+   const after=wedgePicks({...base,play:{second}});
+   for(const [i,m] of after.entries()){
+    const old=before.find(x=>x.model===m.model);
+    assert.equal(m.score,old.score);
+    assert.equal(m.possible,old.possible);
+    assert.equal(wedgeGrade(m),wedgeGrade(old));
+    if(second===shots||!m.points.Shots[0])assert.equal(m.secondMatch,"");
+    if(i)assert.ok(testOrder(after[i-1],m)<=0);
+   }
+  }
+ }
+}
+console.log("PASS priority-based wedge order, saved preferences and unchanged grades");
