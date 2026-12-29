@@ -33,25 +33,43 @@ export const shotNames={full:"Full swings",pitch:"Pitches",chips:"Chips",open:"O
 export const shotLabels={...shotNames,sand:"From sand"};
 const contact=["Clean contact","Digs into turf","Skips into the ball","Inconsistent contact"];
 const bunker=["Clean exit","Digs into sand","Skips or blades it","Inconsistent"];
-const direction=["Starts left","Starts right"];
-const flight=["Flight too high","Flight too low"];
+const direction=["Starts left","Starts right","Start line varies"];
+const flight=["Flight too high","Flight too low","Flight varies"];
+const finish=["Finishes short","Finishes long","Distance varies"];
 const outcomes={
  full:[...direction,"Carry varies",...flight],
  pitch:[...direction,"Misses landing spot","Carry varies",...flight,"Unpredictable rollout"],
  chips:[...direction,"Misses landing spot","Unpredictable rollout"],
  open:[...direction,"Misses landing spot","Unpredictable rollout"],
- sand:[...direction,"Finishes short","Finishes long","Unpredictable rollout"]
+ sand:[...direction,...finish,"Unpredictable rollout"]
 };
 const contacts=k=>k==="sand"?bunker:k==="open"?[...contact,"Leading edge sits high","Slides under the ball"]:contact;
-// Legacy reports store one string. Keep it intact until the golfer edits it.
+// One usual pattern per dimension. Other observations are independent.
+function groups(k){
+ return [
+  {label:k==="sand"?"Sand contact":"Contact",items:contacts(k),mixed:k==="sand"?"Inconsistent":"Inconsistent contact"},
+  {label:"Start line",items:direction,mixed:"Start line varies"},
+  ...(outcomes[k].includes(flight[0])?[{label:"Trajectory",items:flight,mixed:"Flight varies"}]:[]),
+  ...(k==="sand"?[{label:"Distance",items:finish,mixed:"Distance varies"}]:[])
+ ];
+}
+// Old saved arrays were sorted by display order. They cannot tell us the last tap.
+
 export function patterns(s,k){
  const raw=s?.[k],values=Array.isArray(raw)?raw:[raw];
  if(k==="sand"&&values.includes("Digs and stays short"))return patterns({...s,sand:[...values.filter(x=>x!=="Digs and stays short"),"Digs into sand","Finishes short"]},k);
- return [...contacts(k),...outcomes[k],...(k==="full"?["Misses left or right"]:[])].filter(v=>values.includes(v));
+ const selected=new Set(values);
+ for(const {items,mixed} of groups(k)){
+  const options=items===direction&&k==="full"?[...items,"Misses left or right"]:items;
+  if(options.filter(v=>selected.has(v)).length>1){
+   options.forEach(v=>selected.delete(v));
+   selected.add(mixed);
+  }
+ }
+ return [...contacts(k),...outcomes[k],...(k==="full"?["Misses left or right"]:[])].filter(v=>selected.has(v));
 }
 export function contactRead(s,k){
- const found=patterns(s,k).filter(v=>contacts(k).includes(v));
- return found.length>1?"Mixed contact":found[0];
+ return patterns(s,k).find(v=>contacts(k).includes(v));
 }
 const fields={
  loft:["Loft",range(40,27)],bounce:["Bounce",range(0,21)],
@@ -82,19 +100,29 @@ function shotForm(a){
   function group(title,items){
    return `<fieldset><legend>${title}</legend><div class="feedbackOptions">${items.map(v=>`<button type="button" data-pattern="${k}" value="${v}" aria-pressed="${picked.includes(v)}">${v}</button>`).join("")}</div></fieldset>`;
   }
-  const results=outcomes[k].slice();
-  if(picked.includes("Misses left or right"))results.push("Misses left or right");
-  return `<details data-shot="${k}"><summary>${label}<span>${picked.join(" · ")||"Add details"}</span></summary>${group(k==="sand"?"How does it move through the sand?":"How does contact feel?",contacts(k))}${group("Where does the ball go?",results)}</details>`;
+  const rows=groups(k);
+  const other=outcomes[k].filter(v=>!rows.some(row=>row.items.includes(v)));
+  if(picked.includes("Misses left or right"))rows[1].items=[...direction,"Misses left or right"];
+  return `<details data-shot="${k}"><summary>${label}<span>${picked.join(" · ")||"Add details"}</span></summary>${rows.map(row=>group(row.label,row.items)).join("")}${other.length?group("Other patterns · select any",other):""}</details>`;
  }).join("");
+}
+export function togglePattern(s,k,v){
+ const old=patterns(s,k);
+ if(old.includes(v))return old.filter(x=>x!==v);
+ const row=groups(k).find(({items})=>items.includes(v)||items===direction&&v==="Misses left or right");
+ const kept=old.filter(x=>!row||!row.items.includes(x)&&!(row.items===direction&&x==="Misses left or right"));
+ return patterns({[k]:[...kept,v]},k);
 }
 export function bindPatterns(root,club){
  for(const button of root.querySelectorAll("[data-pattern]"))button.onclick=e=>{
   e.stopPropagation();
-  const k=button.dataset.pattern,v=button.value,old=patterns(club.sole,k);
-  const picked=old.includes(v)?old.filter(x=>x!==v):[...old,v];
+  const k=button.dataset.pattern,v=button.value;
+  const picked=togglePattern(club.sole,k,v);
   club.sole=cleanSole({...club,sole:{...club.sole,[k]:picked}});
   if(k==="chips"&&picked.length&&club.play?.chip==="I don’t chip with it")delete club.play.chip;
-  button.setAttribute("aria-pressed",String(picked.includes(v)));
+  for(const option of button.closest("details").querySelectorAll("[data-pattern]")){
+   option.setAttribute("aria-pressed",String(picked.includes(option.value)));
+  }
   button.closest("details").querySelector("summary span").textContent=patterns(club.sole,k).join(" · ")||"Add details";
  };
 }
@@ -105,7 +133,7 @@ export function soleForm(a){
  const form=Object.entries(choices(a)).map(([key,[label,items]])=>
   '<label>'+label+'<select data-sole="'+key+'"><option value="">Not sure</option>'+
   (key==="stamp"?groups.map(g=>'<optgroup label="'+g+'">'+chart.filter(r=>r.grind===g).map(r=>option(r.label,key)).join("")+'</optgroup>').join("")+option(manual,key):items.map(v=>option(v,key)).join(""))+'</select></label>').join("");
- return '<section class="soleFields"><style>#ironRoot .soleFields{margin:18px 0;border-block:1px solid var(--rule);padding:16px 0}#ironRoot .soleFields label{display:block;margin-top:12px}#ironRoot .soleFields select{display:block;width:100%;min-width:0;min-height:46px;font-size:16px}#ironRoot .soleFields details{border-top:1px solid #d8e0da;padding:0 0 5px}#ironRoot .soleFields summary{cursor:pointer;padding:12px 0;font:600 16px/1.4 system-ui;color:#214638}#ironRoot .soleFields summary span{display:block;font:400 14px/1.45 system-ui;color:#50675c;margin-top:3px}#ironRoot .soleFields fieldset{margin:0 0 16px;min-width:0;padding:0;border:0}#ironRoot .soleFields legend{font:500 15px/1.4 system-ui;margin-bottom:8px}#ironRoot [data-pattern]{min-height:44px}#ironRoot [data-pattern][aria-pressed=true]{background:#204638;color:white}</style><div class="eyebrow">Your wedge · Optional</div><p class="fine">Check the markings on your wedge.</p>'+form+'<p class="fine">Choose a shot and tap all the patterns you notice. A clean strike can still miss the target. Skip shots you don’t play.</p>'+shotForm(a)+'</section>';
+ return '<section class="soleFields"><style>#ironRoot .soleFields{margin:18px 0;border-block:1px solid var(--rule);padding:16px 0}#ironRoot .soleFields label{display:block;margin-top:12px}#ironRoot .soleFields select{display:block;width:100%;min-width:0;min-height:46px;font-size:16px}#ironRoot .soleFields details{border-top:1px solid #d8e0da;padding:0 0 5px}#ironRoot .soleFields summary{cursor:pointer;padding:12px 0;font:600 16px/1.4 system-ui;color:#214638}#ironRoot .soleFields summary span{display:block;font:400 14px/1.45 system-ui;color:#50675c;margin-top:3px}#ironRoot .soleFields fieldset{margin:0 0 16px;min-width:0;padding:0;border:0}#ironRoot .soleFields legend{font:500 15px/1.4 system-ui;margin-bottom:8px}#ironRoot [data-pattern]{min-height:44px}#ironRoot [data-pattern][aria-pressed=true]{background:#204638;color:white}</style><div class="eyebrow">Your wedge · Optional</div><p class="fine">Check the markings on your wedge.</p>'+form+'<p class="fine">Choose one answer per row unless marked “select any.” Tap again to clear. Skip shots you don’t play.</p>'+shotForm(a)+'</section>';
 }
 function exact(a){
  return stamps(a.baseline,a.handedness).find(r=>r.label===a.sole?.stamp);

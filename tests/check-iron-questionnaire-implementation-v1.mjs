@@ -710,8 +710,28 @@ assert.deepEqual(multiClean.full,["Clean contact","Starts left","Carry varies","
 assert.deepEqual(soleTools.cleanSole({sole:multiClean}),multiClean);
 assert.match(wd.decision(multiSignal).reason,/starts left, carry varies, flight too high/);
 assert.match(wd.decision(multiSignal).issues.join(" "),/unpredictable rollout.*finishes long/);
-assert.equal(soleTools.contactRead({full:["Clean contact","Digs into turf"]},"full"),"Mixed contact");
+assert.equal(soleTools.contactRead({full:["Clean contact","Digs into turf"]},"full"),"Inconsistent contact");
 assert.equal(wd.decision({...reliable,sole:{sand:["Clean exit","Finishes short"]}}).title,"Test before switching");
 assert.deepEqual(soleTools.cleanSole({sole:{sand:"Digs and stays short"}}).sand,["Digs into sand","Finishes short"]);
 assert.match(soleTools.soleSummary({sole:{full:"Misses left or right"}}),/Misses left or right/);
 console.log("PASS separate contact, direction, flight and distance by shot, including legacy answers");
+
+for(const k of Object.keys(soleTools.shotLabels)){
+ const contact=k==="sand"?["Clean exit","Digs into sand","Skips or blades it","Inconsistent"]:["Clean contact","Digs into turf","Skips into the ball","Inconsistent contact"];
+ if(k==="open")contact.push("Leading edge sits high","Slides under the ball");
+ const groups=[contact,["Starts left","Starts right","Start line varies"]];
+ if(["full","pitch"].includes(k))groups.push(["Flight too high","Flight too low","Flight varies"]);
+ if(k==="sand")groups.push(["Finishes short","Finishes long","Distance varies"]);
+ for(const group of groups)for(const from of group)for(const to of group){
+  const other=group===contact?"Starts left":contact[0];
+  const next=soleTools.togglePattern({[k]:[other,from]},k,to);
+  assert.deepEqual(next.filter(x=>group.includes(x)),from===to?[]:[to]);
+  assert.ok(next.includes(other));
+ }
+}
+const oldConflict=soleTools.cleanSole({sole:{full:["Clean contact","Digs into turf","Starts left","Starts right","Flight too high","Flight too low","Carry varies"],sand:["Finishes short","Finishes long"]}});
+assert.deepEqual(oldConflict,{full:["Inconsistent contact","Start line varies","Carry varies","Flight varies"],sand:"Distance varies"});
+assert.deepEqual(soleTools.cleanSole({sole:oldConflict}),oldConflict);
+assert.deepEqual(soleTools.togglePattern({full:"Misses left or right"},"full","Starts left"),["Starts left"]);
+assert.deepEqual(soleTools.togglePattern({full:["Clean contact","Starts right","Carry varies","Flight too low"]},"full","Starts left"),["Clean contact","Starts left","Carry varies","Flight too low"]);
+console.log("PASS exclusive shot choices, tap to clear and saved conflicts");

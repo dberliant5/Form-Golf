@@ -77,6 +77,9 @@ function shotEvidence(a,s){
    .sort((x,y)=>Number(y.k===priority)-Number(x.k===priority));
  const first=misses[0]?.k,miss=misses[0]?.v;
  const drill={
+  "Start line varies":"Mark a start line and count misses on each side before testing a different sole.",
+  "Flight varies":"Compare peak height on repeated shots from one lie with the same ball.",
+  "Distance varies":"Check landing spots and rollout separately from a consistent bunker lie.",
   "Starts left":"Pick a start line and count shots starting left. Check aim and face direction before changing the sole.",
   "Starts right":"Pick a start line and count shots starting right. Check aim and face direction before changing the sole.",
   "Digs into sand":"Count bunker shots that reach the green and compare entry depth from the same lie.",
@@ -102,7 +105,7 @@ function shotEvidence(a,s){
   return list.length?[shotLabels[k].toLowerCase()+" — "+list.join(", ")]:[];
  });
  const relevant=priority?contactRead(s,priority):s.turf;
- const lineOnly=misses.length>0&&misses.every(m=>m.v.startsWith("Starts ")||m.v==="Misses left or right");
+ const lineOnly=misses.length>0&&misses.every(m=>m.v.startsWith("Starts ")||m.v==="Start line varies"||m.v==="Misses left or right");
  return {clean:clean.map(k=>k==="full"?"clean full-swing contact":"clean "+shotNames[k].toLowerCase()),issues,lineOnly,
    drill:drill?shotLabels[first]+" · "+drill:"",relevant,specific:priority==="sand"?relevant==="Clean exit":priority?relevant==="Clean contact":clean.length>=2};
 }

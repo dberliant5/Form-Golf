@@ -245,7 +245,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
      await patterns("sand","Clean exit");
-     await patterns("full","Clean contact","Starts left","Carry varies","Carry varies","Starts left","Clean contact");
+     await patterns("full","Clean contact","Digs into turf","Skips into the ball","Inconsistent contact","Starts left","Starts right","Carry varies","Flight too low","Flight too high");
+     const pressed=()=>root.locator('[data-pattern="full"][aria-pressed=true]').evaluateAll(nodes=>nodes.map(n=>n.value));
+     assert.deepEqual(await pressed(),["Inconsistent contact","Starts right","Carry varies","Flight too high"]);
+     await patterns("full","Clean contact","Starts left");
+     assert.deepEqual(await pressed(),["Clean contact","Starts left","Carry varies","Flight too high"]);
+     await patterns("full","Flight too high","Carry varies","Starts left","Clean contact");
      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      if(!mobile){
       await click("SW details");
