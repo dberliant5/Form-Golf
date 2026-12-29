@@ -331,7 +331,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        await second.selectOption("Bunkers");
        await click("Bunkers");
        assert.equal(await second.inputValue(),"");
-       assert.ok(await second.locator('option[value="Bunkers"]').isDisabled());
+       assert.equal(await second.locator('option[value="Bunkers"]').count(),0);
+       assert.equal(await second.locator("option").count(),4);
        await second.selectOption("Full swings");
        await click("Most of the time","Check then release","As intended","Use the bounce");
      }else{

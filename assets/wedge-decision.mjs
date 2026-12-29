@@ -25,7 +25,8 @@ export function syncSecond(root,a){
  const select=root.querySelector("[data-second-shot]");
  if(!select)return;
  select.parentElement.hidden=!a.shots;
- for(const opt of select.options)if(opt.value)opt.disabled=opt.hidden=opt.value===a.shots;
+ select.replaceChildren(new Option("No second priority",""),
+  ...extraShots.filter(v=>v!==a.shots).map(v=>new Option(v,v)));
  if(a.play.second===a.shots)delete a.play.second;
  select.value=cleanPlay(a).second||"";
  select.onchange=()=>{
@@ -41,7 +42,7 @@ export function playQuestions(a,role){
  #ironRoot [data-play-for] fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
  #ironRoot [data-play-for] legend{font:550 16px/1.4 system-ui;margin-bottom:9px}</style>
  <label class="field" hidden>Which other shot matters with your ${role}? (optional)
- <select data-second-shot><option value="">No second priority</option>${extraShots.map(v=>`<option value="${v}">${v}</option>`).join("")}</select>
+ <select data-second-shot></select>
  <span class="fine">Used only to separate equal fits for your main shot.</span></label>
  <p class="fine">Optional · Think about your ${role}. Tap again to clear.</p>
  ${Object.entries(fields).filter(([k])=>a.baseline!==none||!["results","reaction"].includes(k)).map(([key,[label,...items]])=>
