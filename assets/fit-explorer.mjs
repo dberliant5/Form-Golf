@@ -197,10 +197,10 @@ export function comparePair(anchor,models,category,task){
  <p><label><input type="checkbox"> Show differences only</label></p>
  <div data-pair-table aria-live="polite"></div><small>Shading marks differences, not a winner. A dash means FORM has no comparable value.</small></details>`;
  if(category==="putter"||category==="wedges")root.querySelector("details").insertBefore(root.querySelector(".read"),root.querySelector(".pair"));
- if(task?.[1]){
-   const label=document.createElement("span"),note=document.createElement("p");
-   label.textContent="First test";
-   note.append(label,document.createElement("br"),task[1]);
+ if(task?.[1]&&category==="fairway"){
+   // Contact and direction are in the overview. Keep the gap test with the pair.
+   const note=document.createElement("p");
+   note.textContent=task[1];
    root.querySelector(".read").append(note);
  }
  const [a,b]=root.querySelectorAll("select"),only=root.querySelector("input"),panel=root.querySelector("[data-pair-table]");
@@ -216,6 +216,7 @@ export function comparePair(anchor,models,category,task){
    if(task||category==="putter"){
      const read=root.querySelector(".read");
      read.hidden=false;
+     read.querySelector("span").textContent=owned&&(l===owned||r===owned)?"Your model · "+owned.model:"Head to head";
      read.querySelector("b").textContent=l.model+" vs "+r.model;
      read.querySelector("p").textContent=category==="putter"?putterContrast([l,r]):contrast(category,l,r,task);
    }

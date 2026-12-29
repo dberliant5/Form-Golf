@@ -13,7 +13,7 @@ export function openSavedDriver(host,record){
   for(const [label,score] of row.factors){
    if(typeof label==="string"&&Number.isFinite(score))factors[label]={value:score+" / 100",weight:score};
   }
-  return {model:row.model,score:row.score,factors,why:[row.why,...row.pros].join(" "),
+  return {model:row.model,current:row.model===record.currentClub,score:row.score,factors,why:[row.why,...row.pros].join(" "),
    risk:row.cons.join(" ")||"Check this model against your usual miss.",
    drill:"Alternate with your reference using the same ball and target. Include your usual misses."};
  });
@@ -50,7 +50,10 @@ export function openSavedDriver(host,record){
   mountTest(test,"driver",record.currentClub,rows.map(r=>r.model),task[0]);
   const list=add(section,"div",null,"reportBlock");
   explorer(list,rows,"driver",task);
-  reportGuide(root,root.querySelector(".openingQuestion"),[
+  const hero=root.querySelector(".openingQuestion");
+  hero.dataset.firstCheckText=task[1];
+  summary.dataset.decision=record.upgrade||"Compare with your current driver";
+  reportGuide(root,hero,[
    ["Compare","Compare",list],["Current","Baseline",summary],["Test","Test plan",test],["Setup","Setup",setup]
   ]);
  }

@@ -533,7 +533,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     assert.match(story,/Loft, grind and bounce/i);
     if(!mobile)assert.match(story,/56° · D grind · 12° bounce.*Digs into turf.*Clean exit/);
   }
-  if(id==='fairway')assert.equal(await root.locator('.longRead dd').count(),3);
+  if(id==='fairway'){
+    assert.equal(await root.locator('.longRead dd').count(),3);
+    assert.match(await root.locator('[data-first-check]').innerText(),mobile?/thin strikes.*left of target/:/stays clean.*spread/);
+  }
   assert.ok(!/undefined|NaN|\[object Object\]/.test(story));
   if(id==='putter'||id==='ball'||id!=='irons'&&!mobile)assert.ok(story.includes(baseline),baseline);
   if(id==='putter'){
@@ -730,6 +733,7 @@ for(const mobile of [true,false]){
   await driver.locator('#results .report100Card h2').first().waitFor();
   await driver.locator('#results .formCompare197').first().waitFor();
   await checkOverview(driver.locator('#results'));
+  const liveCheck=await driver.locator('#results [data-first-check]').innerText();
   const names=await driver.locator('#results .report100Card h2').allTextContents();
   assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
   assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);
@@ -784,6 +788,7 @@ for(const mobile of [true,false]){
   assert.equal(rendered[3],null);
   await pick('#results [data-driver-fits]');
   await pick('[data-view-driver]');
+  assert.equal(await page.locator('#page-guide #ironRoot [data-first-check]').innerText(),liveCheck);
   await checkPair(page.locator('#page-guide #ironRoot'));
   await driverGoal(page.locator('#page-guide #ironRoot'));
   await pick('#page-guide [data-impact-report] summary');

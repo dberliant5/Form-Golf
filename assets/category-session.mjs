@@ -452,7 +452,7 @@ export function mountCategory(host,id,saved){
    if(done&&output.models.length){
      const check=id==="fairway"?fairwayCheck(answers):id==="putter"?putterTask(answers).action:
       id==="wedges"?shotEvidence(answers,cleanSole(answers)).drill||output.task[1]:output.task[1];
-     root.querySelector(".ironHero").dataset.firstCheckText=check;
+     root.querySelector(".ironHero,.report100Hero").dataset.firstCheckText=check;
    }
    if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task,answers.feedback);
    if(done&&id==="wedges"&&output.models.length)wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
