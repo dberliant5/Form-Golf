@@ -114,7 +114,7 @@ for(let mask=0;mask<2**wedgeBrands.length;mask++){
   assert.deepEqual([...new Set(picks.map(x=>x.brand))].sort(),[...expected].sort());
   assert.equal(new Set(picks.map(x=>x.model)).size,picks.length);
   if(expected.length===1){
-   assert.equal(picks.length,({Titleist:7,Cleveland:4,Kirkland:1}[expected[0]]??3));
+   assert.equal(picks.length,({Titleist:7,Cleveland:5,Kirkland:1,Callaway:5,PING:6,TaylorMade:5}[expected[0]]));
   }else{
    // Each brand keeps its winner. Only allow a second sole when every
    // brand winner misses the shot and an eligible shot match exists.
@@ -661,3 +661,37 @@ for(const shots of [...extraShots,"All-around versatility"]){
  }
 }
 console.log("PASS priority-based wedge order, saved preferences and unchanged grades");
+
+// US build charts. Each tuple is loft, bounce, optional right-only flag.
+const addedSoles={
+ "Callaway Opus SP X":[[54,12,true],[56,12],[58,12,true],[60,12]],
+ "Callaway Opus SP T":[[58,6,true],[60,6]],
+ "Cleveland RTZ 2 588":[[54,8],[56,8],[58,8],[60,8]],
+ "PING s259 B":[[58,8],[60,8]],
+ "PING s259 E":[[58,8],[60,8]],
+ "PING s259 H":[[54,10],[56,10],[58,8],[60,8]],
+ "TaylorMade MG5 SC":[[54,10,true],[56,10],[58,9,true],[60,9]],
+ "TaylorMade MG5 SX":[[58,11,true],[60,11]]
+};
+for(const [model,chart] of Object.entries(addedSoles)){
+ for(const handedness of ["Right-handed","Left-handed"]){
+  const brand=model.split(" ")[0];
+  const expected=chart.filter(([, ,rh])=>!rh||handedness==="Right-handed").map(([loft,b])=>[loft,b]);
+  const builds=soleTools.buildRows({handedness},model);
+  assert.deepEqual(builds.map(r=>[r.loft,parseInt(r.bounce)]),expected);
+  const a={...defaults,handedness,brands:[brand],brandMode:modes[3][0]};
+  for(const loft of [50,52,54,56,58,60,62,64]){
+   const picked=wedgePicks({...a,targetLofts:[loft]}).find(m=>m.model===model);
+   assert.equal(!!picked,expected.some(([n])=>n===loft),model+" "+loft+" "+handedness);
+  }
+  const row=guide("wedges",a).models.find(m=>m.model===model);
+  assert.ok(row.tradeoff&&row.risk===row.tradeoff);
+  for(const r of builds)assert.equal(r.bounce.includes("effective"),brand==="PING");
+ }
+}
+const neutralPitch=brand=>wedgePicks({...defaults,delivery:"Neutral",shots:"Standard pitches",brandMode:modes[3][0],brands:[brand]});
+const xSole=neutralPitch("Callaway").find(m=>m.model==="Callaway Opus SP X");
+const sxSole=neutralPitch("TaylorMade").find(m=>m.model==="TaylorMade MG5 SX");
+assert.deepEqual([xSole.points.Shots[0],xSole.points.Delivery[0]],[0,1]);
+assert.deepEqual([sxSole.points.Shots[0],sxSole.points.Delivery[0]],[4,0]);
+console.log("PASS expanded sole eligibility and independent pitch and delivery evidence");
