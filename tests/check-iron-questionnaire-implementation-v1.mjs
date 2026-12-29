@@ -574,3 +574,28 @@ for(const hand of ["Left-handed","Right-handed"]){
 }
 assert.match(wp.scopeWarning(wp.cleanPlan({LW:{state:"Fit",loft:64}}),new Set([60])),/No graded option for LW/);
 console.log("PASS verified loft options by hand and brand");
+
+const {gradeDetail}=await import("../assets/wedge-report.mjs");
+for(const shots of ["Standard pitches","Full swings","Open-face shots","Bunkers","All-around versatility"]){
+ for(const delivery of ["Neutral","Steep / digger","Shallow / picker","Not sure"]){
+  for(const brand of wedgeBrands){
+   for(const m of wedgePicks({...defaults,brandMode:modes[3][0],brands:[brand],shots,delivery,loft:"Under 44°"})){
+    assert.equal(Object.values(m.points).reduce((n,p)=>n+p[0],m.adjustment),m.score);
+    assert.equal(Object.values(m.points).reduce((n,p)=>n+p[1],0),m.possible);
+    assert.match(gradeDetail(m),/Shots .*Turf .*Delivery /);
+    if(brand==="Kirkland")assert.match(gradeDetail(m),/Fixed set gap −5/);
+    if(delivery==="Not sure")assert.equal(m.points.Delivery[1],0);
+    if(delivery==="Neutral"&&shots==="Standard pitches"&&m.traits.includes("standard")){
+     assert.deepEqual(m.points.Shots,[4,4]);
+     assert.deepEqual(m.points.Delivery,[1,1]);
+    }
+   }
+  }
+ }
+}
+const setChoices={SW:{title:"Keep your SW",test:"Test model"}};
+assert.match(wp.setRead(gapCase.setup,setChoices,[]),/No clear reason to switch/);
+assert.match(wp.setRead(gapCase.setup,setChoices,perf.gapRead(gapCase).pairs),/spacing around SW/);
+assert.match(wp.setRead(gapCase.setup,setChoices,[{left:"GW",right:"SW",gap:0}]),/overlap/);
+assert.match(wp.setRead(gapCase.setup,{SW:{blocked:true}},[]),/Review SW/);
+console.log("PASS set decisions and grade arithmetic");

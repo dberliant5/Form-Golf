@@ -14,6 +14,14 @@ export function reportGuide(root,hero,targets){
  prepareReportStyles(tree);
  root.classList.add("formRead");
  hero.classList.add("fitCover");
+ const baseline=targets.find(([key])=>key==="Current")?.[2];
+ const decision=baseline?.dataset.decision||baseline?.querySelector(".report100Upgrade b, :scope > b")?.textContent;
+ if(decision&&!hero.closest(".wReport")){
+  const line=document.createElement("div");
+  line.dataset.fitDecision="";
+  line.textContent=decision;
+  hero.append(line);
+ }
  const guide=document.createElement("nav");
  guide.dataset.reportGuide="";
  guide.setAttribute("aria-label","In this report");

@@ -62,13 +62,41 @@ export function scopeForm(plan,available=new Set(lofts)){
  }).join("")}
  <p role="status">${problem(plan)||scopeWarning(plan,available)||(count?brief(plan):"Choose at least one wedge to fit.")}</p>`;
 }
-export function planBar(plan,active){
+export function setRead(plan,reads,pairs){
+ const blocked=fitting(plan).filter(k=>reads[k].blocked);
+ const overlap=pairs.find(p=>p.gap<=0);
+ const uneven=pairs.find((p,i)=>i&&pairs[i-1].right===p.left&&Math.max(p.gap,pairs[i-1].gap)>15&&Math.min(p.gap,pairs[i-1].gap)<10);
+ if(overlap)return "Recheck "+overlap.left+" and "+overlap.right+" first. Their carries "+(overlap.gap?"run in reverse order.":"overlap.");
+ if(uneven)return "Check spacing around "+uneven.left+" first. Test whether a partial swing covers the wider gap.";
+ if(blocked.length)return "Review "+blocked.join(" and ")+" loft or brand filters before choosing a set.";
+ const keep=roles.filter(k=>plan[k].state==="Keep"||reads[k]?.title==="Keep your "+k);
+ const test=fitting(plan).filter(k=>!keep.includes(k));
+ return [keep.length?"Keep "+keep.join(" + "):"",test.length?"Test "+test.join(" + "):"No clear reason to switch"].filter(Boolean).join(". ")+".";
+}
+export function planBar(plan,active,reads,pairs=[]){
  const keys=fitting(plan);
  const gap=roles.flatMap((k,i)=>{
    if(!i||plan[k].state==="Skip"||!plan[k].loft)return [];
    const prior=roles.slice(0,i).reverse().find(x=>plan[x].state!=="Skip");
    return prior&&plan[prior].loft?[prior+" → "+k+" "+(plan[k].loft-plan[prior].loft)+"°"]:[];
  });
+ if(reads){
+  const retained=roles.filter(k=>plan[k].state==="Keep").map(k=>k+(plan[k].loft?" "+plan[k].loft+"°":""));
+  return `<div class="wBoard"><div class="eyebrow">Your wedge setup</div>
+   <strong>${setRead(plan,reads,pairs)}</strong>
+   ${retained.length?'<div>Keeping · '+retained.join(" / ")+'</div>':""}
+   ${pairs.length?'<div>Current carry gaps · '+pairs.map(p=>p.left+" → "+p.right+" "+p.gap+" yd").join(" / ")+'</div>':""}
+   ${gap.length?'<div>Planned loft gaps · '+gap.join(" / ")+'</div>':""}
+   <div role="group" aria-label="Wedge reports">${keys.map(k=>{
+    const r=reads[k],keep=r.title==="Keep your "+k;
+    return `<button type="button" data-report-slot="${k}" aria-pressed="${active===k}">
+     <b>${k}${plan[k].loft?" "+plan[k].loft+"°":" · Loft open"}</b>
+     <span>${r.blocked?r.test:keep?"Keep yours":r.title==="Recheck your carry gaps"?"Recheck carry":r.title==="Establish a baseline"?"Establish a baseline":"Test · "+r.test}</span>
+     <span aria-hidden="true">›</span></button>`;
+   }).join("")}</div>
+   ${!plan[active].loft?"Compare carry with neighboring clubs before settling on a loft.":""}
+  </div>`;
+ }
  return `<div style="margin-bottom:12px"><div class="eyebrow">Your wedge setup</div>
  <p class="fine">${brief(plan)}</p>
  ${!plan[active].loft?'<p class="fine">The '+active+' lofts below are starting points. Compare carry distances with your neighboring clubs before choosing one.</p>':""}

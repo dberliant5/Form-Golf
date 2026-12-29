@@ -89,3 +89,11 @@
  #ironRoot.formRead .fitList .owned{margin:0 0 5px}
  #ironRoot.formRead .fitList .fitStory td{overflow-wrap:anywhere}
 }
+
+:is(#ironRoot,#results).formRead .fitCover [data-fit-decision]{grid-column:1/-1;color:#def2d4;font:550 16px/1.45 system-ui;margin-top:10px;overflow-wrap:anywhere}
+#ironRoot .wBoard{font:400 14px/1.55 system-ui;color:#42594e;margin-bottom:16px}
+#ironRoot .wBoard strong{display:block;color:#183e31;font:550 19px/1.35 system-ui;margin:6px 0}
+#ironRoot .wBoard [role=group]{display:grid;gap:5px;margin:10px 0}
+#ironRoot .wBoard button[data-report-slot]{display:grid;grid-template-columns:minmax(5em,auto) 1fr auto;gap:10px;align-items:center;padding:9px 12px;min-height:46px;background:white;color:#204537;border:1px solid #ccd8cf;border-radius:9px;font:450 15px/1.4 system-ui;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+#ironRoot .wBoard button[data-report-slot][aria-pressed=true]{background:#e6f1e9;border-color:#38604d}
+#ironRoot .wBoard button b{color:inherit;font:600 15px/1.4 system-ui}

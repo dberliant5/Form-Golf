@@ -8,6 +8,14 @@ export function grade(m){
  const ratio=m.score/m.possible;
  return ratio>=.75?"A":ratio>=.5?"B":ratio>=.25?"C":"D";
 }
+export function gradeDetail(m){
+ if(!m.points||grade(m)==="—")return "";
+ const parts=Object.entries(m.points).map(([key,[earned,max]])=>key+" "+(max?earned+"/"+max:"unscored"));
+ if(m.adjustment)parts.push("Fixed set gap −"+Math.abs(m.adjustment));
+ const next={D:["C",.25],C:["B",.5],B:["A",.75]}[grade(m)];
+ const boundary=next?next[0]+" starts at "+Math.ceil(m.possible*next[1]):"A starts at "+Math.ceil(m.possible*.75);
+ return '<p data-fit-math>'+parts.join(" · ")+'<br>'+boundary+' points. Your current results guide the decision to switch separately.</p>';
+}
 const keys=["Shots","Turf","Delivery"];
 const signal=f=>f.weight==null?"Open":["Different","Close","Match"][f.weight];
 const css=`
@@ -118,7 +126,7 @@ export function wedgeTable(host,models,a,task,reference){
     <td>${m.spec.join("<br>")}</td>
     ${keys.map(key=>'<td class="wWide" data-match="'+f[key].weight+'">'+signal(f[key])+'<small>'+f[key].value+'</small></td>').join("")}</tr>
     <tr class="fitStory" id="whyWedge${m.i}" ${open?"":"hidden"}><td colspan="6">
-     <b>${m.score} of ${m.possible} fit points</b>
+     <b>${m.score} of ${m.possible} fit points</b>${gradeDetail(m)}
      <p class="wCompact">${keys.map(key=>key+" · "+signal(f[key])+" ("+f[key].value+")").join("<br>")}</p>
      <p>${m.why}</p>${comparisonNote(a,m,reference)?`<b>Compared with yours</b><p>${comparisonNote(a,m,reference)}</p>`:""}<b>Where it could fall short</b><p>${m.risk}</p><b>Your test</b><p>${m.drill}</p>
      <a data-source href="${m.url}" target="_blank" rel="noopener noreferrer">Manufacturer specs ↗</a>

@@ -52,14 +52,17 @@ export function eligibleBrands({brandMode,brands=[]},pool=wedgeBrands){
 export function wedgePicks(a){
  const allowed=eligibleBrands(a);
  if(!allowed.length)throw Error("Choose at least one available brand.");
- const weights={};
- const add=(k,n)=>{weights[k]=(weights[k]||0)+n};
+ const weights={},rules=[];
+ let group="Turf";
+ const add=(k,n)=>{rules.push({group,k,n});weights[k]=(weights[k]||0)+n};
  if(a.conditions==="Firm / tight")add("firm",3);
  else if(a.conditions==="Soft / lush")add("soft",3);
  else add("mixed",2);
+ group="Delivery";
  if(a.delivery==="Steep / digger"){add("steep",3);add("dig",1)}
  else if(a.delivery==="Shallow / picker")add("shallow",3);
  else if(a.delivery==="Neutral")add("standard",1);
+ group="Shots";
  switch(a.shots){
   case "Full swings":add("full",6);add("square",2);break;
   case "Open-face shots":add("open",6);break;
@@ -95,11 +98,20 @@ export function wedgePicks(a){
     active("steep")||active("shallow")||a.delivery==="Neutral"&&has("standard")?2:active("dig")?1:0}
   };
  }
+ function breakdown(tags,brand){
+  const points={Shots:[0,0],Turf:[0,0],Delivery:[0,0]};
+  for(const {group,k,n} of rules){
+   points[group][1]+=n;
+   if(tags.includes(k))points[group][0]+=n;
+  }
+  const adjustment=brand==="Kirkland"?setAdjustment:0;
+  return {points,adjustment,score:Object.values(points).reduce((sum,[earned])=>sum+earned,adjustment)};
+ }
  const ranked=catalog.filter(([brand])=>allowed.includes(brand)).flatMap(([brand,line,url,soles])=>
   soles.map(([sole,tags,why])=>({
    brand,possible,model:[brand,line,sole].join(" "),url,
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"?(a.handedness==="Left-handed"?" TaylorMade lists a left-handed 60° HB with 12° of bounce. Check left-handed HB availability at other lofts before testing.":a.handedness==="Right-handed"?" TaylorMade lists a 56° HB with 14° of bounce and a 60° HB with 12°. Choose the loft that fills your carry gap.":""):""),
-   traits:tags.split(" "),factors:factors(tags.split(" ")),score:tags.split(" ").reduce((sum,k)=>sum+(weights[k]||0),brand==="Kirkland"?setAdjustment:0)
+   traits:tags.split(" "),factors:factors(tags.split(" ")),...breakdown(tags.split(" "),brand)
   }))).filter(m=>!a.targetLofts||stamps(wedgeFamily(m.model),a.handedness).some(r=>r.model===m.model&&a.targetLofts.includes(r.loft))).sort((a,b)=>b.score-a.score||a.model.localeCompare(b.model));
  if(allowed.length===1)return ranked;
  const shortlist=ranked.filter((m,i)=>ranked.findIndex(x=>x.brand===m.brand)===i);

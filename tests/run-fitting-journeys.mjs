@@ -22,6 +22,7 @@ async function checkOverview(root){
  const nav=root.locator('[data-report-guide]');
  await nav.waitFor({timeout:6000});
  assert.equal(await nav.count(),1);
+ if(!await root.locator(".wBoard").count())assert.ok((await root.locator(".fitCover [data-fit-decision]").innerText({timeout:3000})).trim());
  const compare=nav.locator('[data-jump="Compare"]');
  await compare.click();
  assert.ok(await root.locator(".fitDestination:focus").count());
@@ -348,6 +349,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await rows.first().waitFor();
   if(id==="wedges"){
    assert.equal(await root.locator("[data-report-slot]").count(),mobile?3:2);
+   assert.match(await root.locator('[data-report-slot="LW"]').innerText(),/Keep yours/);
+   assert.match(await table.locator("[data-fit-math]").first().textContent(),/Shots .*Turf .*Delivery/);
    const styleOf=loc=>loc.first().evaluate(el=>{
     const s=getComputedStyle(el);
     return {family:s.fontFamily,size:parseFloat(s.fontSize),border:s.borderTopWidth,display:s.display};

@@ -1,4 +1,4 @@
-import {distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
+import {gapRead,distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
 import {cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
 import {wedgePicks,availableLofts} from "./wedge-fit.mjs";
@@ -133,12 +133,12 @@ export function mountCategory(host,id,saved){
    rebuild();
  }
  function record(q){return q?.role?session[q.role]:session}
- function profile(){
+ function profile(slot=active){
    const pw=session.setup.PW;
    const loft=pw.state==="Skip"||!pw.loft?"Not sure":pw.loft<44?"Under 44°":pw.loft<=46?"44–46°":"47° or more";
-   const desired=targets(session.setup,active),available=availableLofts(session);
+   const desired=targets(session.setup,slot),available=availableLofts(session);
    const valid=desired.filter(n=>available.has(n));
-   return {...session,...session[active],role:active,targetLofts:valid.length?valid:desired,loft};
+   return {...session,...session[slot],role:slot,targetLofts:valid.length?valid:desired,loft};
  }
  let index=saved?list.findIndex(q=>!record(q)[q.id]):0;
  if(index<0)index=results;
@@ -230,6 +230,9 @@ export function mountCategory(host,id,saved){
      <dl>${[["Carry gap",answers.gap],["Usual lie",answers.lie],["Flight",answers.flight]].map(([key,value])=>`<div><dt>${key}</dt><dd>${value}</dd></div>`).join("")}</dl></div>`;
   })():"";
   if(id==="wedges")return {models,reference,task,lead:decision(answers).title,html:wedgeLayout({a:answers,reference,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote})};
+  const nextStep=empty?"Establish a baseline":warning?"Review your filters":openFit||lead.unscored?"Compare on your own shots":
+    own&&models.length===1?"Widen your comparison":own&&own.score===lead.score||id==="ball"&&reference?.score>=lead.score?"Keep your current model":
+    !reference?"Benchmark your current equipment":"Test before switching";
   if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
     <style>
     #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
@@ -267,7 +270,7 @@ export function mountCategory(host,id,saved){
     </div>
     <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>How the options differ</h2>${models.length>1?`<p>${putterContrast(models)}</p>`:""}<p>${extra}</p></section>
     <section class="reportBlock"><div data-explorer></div></section>
-    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
+    <section class="reportBlock currentIron" data-decision="${nextStep}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     </div>`};
   return {models,reference,task,groups,lead:savedTitle,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} ${id==="ball"?"· 2025 full-game test ":""}· ${warning?"Limited selection":tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
@@ -275,7 +278,7 @@ export function mountCategory(host,id,saved){
     ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>${warning||lead.unscored?"What to check":tied.length?"What separates the options":"Why this fits"}</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div class="pair"><b>What to do next</b><p>${limit} ${caveat}</p></div></section>
-    <section class="reportBlock currentIron"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
+    <section class="reportBlock currentIron" data-decision="${nextStep}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<p>${verdict} ${advice}</p>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     <section class="reportBlock"><div data-explorer></div>
     <p class="fine">${wedgeNote||("Comparing "+eligibleBrands(answers,pool).join(", ")+". "+(id==="ball"?"Robot test bands are relative to all 62 balls. Brand filters only change the shortlist.":"These are suggestions to test based on your answers and the available models. Check sizing and availability."))}</p></section></div>`};
  }
@@ -443,8 +446,14 @@ export function mountCategory(host,id,saved){
    if(done&&id==="wedges"&&output.models.length)wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
    else if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
    if(done&&planned){
-    root.querySelector(".ironHero").insertAdjacentHTML("beforebegin",planBar(session.setup,active));
     const clubs=fitting(session.setup);
+    const reads=Object.fromEntries(clubs.map(k=>{
+      const a=profile(k),models=wedgePicks(a),choice=decision(a);
+      const tied=models.filter(m=>m.score===models[0].score);
+      const test=!models.length?"Review loft or brands":tied.length>1?tied.length+" tied options":models[0].model;
+      return [k,{title:choice.title,test,blocked:!models.length}];
+    }));
+    root.querySelector(".ironHero").insertAdjacentHTML("beforebegin",planBar(session.setup,active,reads,gapRead(session).pairs));
     const data={setup:session.setup,exactTests,distances:distances(session),handedness:session.handedness,brands:session.brands,brandMode:session.brandMode};
     for(const key of ["conditions","delivery","bunker","gapping",...clubs])data[key]=session[key];
     saveReport(root,id,title,data,clubs.join(" + ")+" · "+(clubs.length===1?output.lead:"Wedge fitting"),!saved);
