@@ -53,7 +53,7 @@ export function testDecision(tests,id,ref,chall,goal){
  if(b<0)return verdict("Keep the reference",ref+" led both rounds. There’s no case for replacing it on this goal.");
  return verdict("Worth a closer look",chall+" led both rounds. Before switching, test a second priority and check that you keep what already works.");
 }
-export function mountTest(host,id,current,models,preferred=0){
+export function mountTest(host,id,current,models,preferred=0,skip=[]){
  if(!host||host.shadowRoot||!goals[id])return;
  const choices=[...new Set(models.filter(Boolean))];
  if(!choices.length)return;
@@ -89,7 +89,11 @@ export function mountTest(host,id,current,models,preferred=0){
  const ref=el("#reference"),chall=el("#challenger"),goal=el("#target"),left=el("#left"),right=el("#right"),save=el("button"),status=el("small[role=status]");
  const fill=(select,values)=>select.replaceChildren(...values.map(v=>new Option(v,v)));
  fill(ref,[...new Set([current||(id==="ball"?"My current ball":"My current club"),...choices])]);
- fill(goal,goals[id]);goal.selectedIndex=goals[id][preferred]?preferred:0;
+ const allowed=goals[id].filter((_,i)=>id!=="wedges"||[
+   ["full","pitch","chips","open"],["sand"],["full","pitch","chips","open"],["pitch","chips","open"]
+ ][i].some(k=>!skip?.includes(k)));
+ fill(goal,allowed);
+ if(allowed.includes(goals[id][preferred]))goal.value=goals[id][preferred];
  const round=el("#round"),history=el("#history"),repeat=el("#repeat");
  // Drafts live only in this open report. Include the saved revision so
  // a correction cannot silently apply to a newer round from another tab.

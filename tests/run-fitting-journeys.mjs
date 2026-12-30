@@ -239,6 +239,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       await click(next);
       await checkWedge("SW");
       await menu.selectOption({label:"TaylorMade MG5"});
+      await root.locator('[data-use-shot="sand"]').click();
+      assert.equal(await root.locator('[data-shot="sand"]').count(),0);
       const stamp=root.locator('[data-sole="stamp"]');
       assert.equal(await stamp.locator("option").filter({hasText:"HB grind"}).count(),1);
       await stamp.selectOption({label:"Other markings"});
@@ -266,6 +268,16 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      baseline=await menu.inputValue();
      await click(next);
      await checkWedge("LW");
+     if(!mobile){
+      await root.locator('[data-copy-club="SW"]').click();
+      assert.equal(await root.getByLabel("Current LW model").inputValue(),"Titleist Vokey SM11");
+      assert.match(await root.locator('[data-shot="full"] summary').innerText(),/Digs into turf/);
+      assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"");
+      await root.locator('[data-use-shot="open"]').click();
+      assert.equal(await root.locator('[data-shot="open"]').count(),0);
+      await root.locator('[data-use-shot="open"]').click();
+      await root.getByLabel("Current LW model").selectOption("");
+     }
      await root.getByLabel("Current LW model").selectOption({label:"Titleist Vokey SM11"});
      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
@@ -384,6 +396,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        assert.ok(await root.locator('[data-play="results"]').first().isDisabled());
        const second=root.locator("[data-second-shot]");
        assert.ok(await second.isHidden());
+       await root.locator('[data-copy-club="SW"]').click();
+       assert.equal(await root.locator(".opt.on").innerText(),"Standard pitches");
        await click("Full swings");
        await second.selectOption("Bunkers");
        await click("All-around versatility");
@@ -402,6 +416,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        await click("Most of the time","Check then release","As intended","Use the bounce");
      }else{
        await click("Standard pitches","Handle forward","More check");
+       if(mobile&&role==="SW"){
+         assert.equal(await root.locator('[data-second-shot] option[value="Bunkers"]').count(),0);
+         assert.equal(await root.locator('.opt').filter({hasText:"Bunkers"}).count(),0);
+       }
        if(mobile)assert.equal(await root.locator('[data-play="results"]').count(),0);
        else await click("About half","Rolls too far");
      }

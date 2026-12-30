@@ -3,7 +3,7 @@ import {none} from "./current-equipment.mjs";
 import {slots} from "./wedge-plan.mjs";
 
 const yard=n=>Number.isInteger(n)&&n>0&&n<1000?n:null;
-const roles=a=>["9i",...Object.keys(slots).filter(k=>a.setup?.[k]?.state&&a.setup[k].state!=="Skip")];
+const roles=a=>["9i",...Object.keys(slots).filter(k=>a.setup?.[k]?.state&&a.setup[k].state!=="Skip"&&!(a.setup[k].state==="Fit"&&a[k]?.skip?.includes("full")))];
 const missing=(a,k)=>a.setup?.[k]?.state==="Fit"&&a[k]?.baseline===none;
 
 export function distances(a){
@@ -109,7 +109,7 @@ export function bindYards(root,a){
  };
 }
 export function gapPanel(a,models=[]){
- if(!a.setup)return "";
+ if(!a.setup||a.skip?.includes("full"))return "";
  const {action,direction}=gapRead(a);
  const trial=loftTrial(a,models);
  return `<section class="reportBlock" data-gap-read><div class="eyebrow">Full-swing distances</div>

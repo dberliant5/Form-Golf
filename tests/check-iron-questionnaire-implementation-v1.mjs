@@ -797,3 +797,25 @@ assert.match(wd.playSummary(broadSW),/Tie-breaker · Bunkers/);
 assert.doesNotMatch(wd.decision(broadSW).reason,/main shot|priority shot/);
 assert.match(wd.playSummary(reliable),/Most of the time/);
 console.log("PASS versatile wedge feedback and optional tie-breaker");
+
+const fromSW={...reliable,skip:["open"],sole:{...reliable.sole,full:["Clean contact","Starts left"]}};
+const copied=soleTools.copyWedge(fromSW);
+assert.equal(copied.sole.stamp,undefined);
+assert.equal(copied.baseline,fromSW.baseline);
+copied.sole.full.pop();
+assert.equal(fromSW.sole.full.length,2);
+for(let mask=0;mask<31;mask++){
+ const skip=Object.keys(soleTools.uses).filter((k,i)=>mask&(1<<i));
+ const a={...fromSW,skip};
+ const allowed=soleTools.shotChoices(a);
+ assert.ok(allowed.length);
+ for(const k of skip){
+  assert.ok(!allowed.includes(soleTools.uses[k]));
+  assert.equal(soleTools.cleanSole(a)[k],undefined);
+  assert.ok(!soleTools.soleForm(a).includes('data-shot="'+k+'"'));
+ }
+ if(skip.includes("sand"))assert.equal(wd.cleanPlay({...a,shots:"Standard pitches",play:{second:"Bunkers"}}).second,undefined);
+ if(skip.includes("pitch"))assert.equal(wd.cleanPlay(a).spin,undefined);
+ if(skip.includes("chips"))assert.equal(wd.cleanPlay(a).chip,undefined);
+}
+console.log("PASS independent wedge copies and all 31 nonempty shot combinations");

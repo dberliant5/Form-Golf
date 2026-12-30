@@ -105,7 +105,7 @@ export function planBar(plan,active,reads,pairs=[]){
  <div role="group" aria-label="Wedge reports" style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>`<button type="button" class="wSlotTab" data-report-slot="${k}" aria-pressed="${active===k}">${k}</button>`).join("")}</div></div>`;
 }
 
-export function modelStep(plan,models,entries,k,editing=false){
+export function modelStep(plan,models,entries,k,editing=false,copy=""){
  const keys=fitting(plan),index=keys.indexOf(k),next=keys[index+1];
  return `<h1 tabindex="-1">Which ${slots[k].toLowerCase()} wedge do you play now?</h1>
  <p class="lead">${!editing&&keys.length>1?"Wedge "+(index+1)+" of "+keys.length+" · "+(next?"Next up, your "+next+".":"Next, choose your shot priorities.")+" ":""}Adding a club? Choose “I don’t have one”.</p>
@@ -115,5 +115,5 @@ export function modelStep(plan,models,entries,k,editing=false){
  #ironRoot .wModels select{width:100%;min-width:0;text-overflow:ellipsis;font-size:16px;min-height:46px}
  #ironRoot .wModels .modelFinder{margin:0 0 8px}
  </style>
- <div class="wModels"><label>Current ${k} model<select data-current-wedge="${k}"><option value="">Select a model</option>${models.map(v=>`<option ${entries[k].baseline===v?"selected":""}>${v}</option>`).join("")}</select></label></div>`;
+ ${copy}<div class="wModels"><label>Current ${k} model<select data-current-wedge="${k}"><option value="">Select a model</option>${models.map(v=>`<option ${entries[k].baseline===v?"selected":""}>${v}</option>`).join("")}</select></label></div>`;
 }

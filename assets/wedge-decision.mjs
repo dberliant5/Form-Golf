@@ -1,7 +1,7 @@
 import {extraShots} from "./wedge-fit.mjs";
 import {wedgeContrast} from "./fit-decisions.mjs";
 import {gapRead} from "./wedge-performance.mjs";
-import {strengthName,isShotIssue,shotNames,shotLabels,patterns,contactRead} from "./wedge-sole.mjs";
+import {activeShots,uses,strengthName,isShotIssue,shotNames,shotLabels,patterns,contactRead} from "./wedge-sole.mjs";
 import {none,other} from "./current-equipment.mjs";
 import {cleanSole,stamps,wedgeFamily} from "./wedge-sole.mjs";
 
@@ -15,13 +15,23 @@ function reportedRoll(a){
  const k=({"Standard pitches":"pitch","Open-face shots":"open"})[a.shots];
  return k&&patterns(a.sole,k).find(v=>["Rolls as intended","Too much rollout","Too little rollout","Unpredictable rollout"].includes(v));
 }
+function canAsk(a,key){
+ const active=activeShots(a);
+ return !(key==="spin"&&!active.includes("pitch")||key==="chip"&&!active.includes("chips")||
+  key==="reaction"&&!active.some(k=>["pitch","chips","open"].includes(k)));
+}
+function otherShots(a){
+ const active=activeShots(a).map(k=>uses[k]);
+ return extraShots.filter(v=>v!==a.shots&&active.includes(v));
+}
 export function cleanPlay(a){
  const out={};
- if(a.shots&&extraShots.includes(a.play?.second)&&a.play.second!==a.shots)out.second=a.play.second;
+ if(a.shots&&otherShots(a).includes(a.play?.second)&&a.play.second!==a.shots)out.second=a.play.second;
  for(const [key,[, ...opts]] of Object.entries(fields)){
+  if(!canAsk(a,key))continue;
   if(a.baseline===none&&["results","reaction"].includes(key))continue;
   if(key==="reaction"&&reportedRoll(a))continue;
-  if(key==="chip"&&a.sole?.chips&&a.play?.chip==="I don’t chip with it")continue;
+  if(key==="chip"&&(a.sole?.chips||a.skip)&&a.play?.chip==="I don’t chip with it")continue;
   if(opts.includes(a.play?.[key]))out[key]=a.play[key];
  }
  return out;
@@ -35,11 +45,11 @@ export function syncSecond(root,a){
  const role=select.closest("[data-play-for]").dataset.playFor;
  const result=root.querySelector('[data-play="results"]')?.closest("fieldset")?.querySelector("legend");
  if(result)result.textContent=broad?"How often does your "+role+" work well across the shots you play?":fields.results[0];
- select.parentElement.hidden=!a.shots;
+ select.parentElement.hidden=!a.shots||!otherShots(a).length;
  select.parentElement.querySelector("[data-shot-label]").textContent=broad?"Is there one shot you especially want to cover? (optional)":"Which other shot matters with your "+role+"? (optional)";
  select.parentElement.querySelector(".fine").textContent=broad?"Versatility comes first. This choice only breaks ties between equally versatile fits.":"Used only to separate equal fits for your main shot.";
  select.replaceChildren(new Option(broad?"No preference":"No second priority",""),
-  ...extraShots.filter(v=>v!==a.shots).map(v=>new Option(v,v)));
+  ...otherShots(a).map(v=>new Option(v,v)));
  if(a.play.second===a.shots)delete a.play.second;
  select.value=cleanPlay(a).second||"";
  select.onchange=()=>{
@@ -61,8 +71,8 @@ export function playQuestions(a,role){
  <select data-second-shot></select>
  <span class="fine">Used only to separate equal fits for your main shot.</span></label>
  <p class="fine">Optional · Think about your ${role}. Tap again to clear.</p>
- ${Object.entries(fields).filter(([k])=>a.baseline!==none||!["results","reaction"].includes(k)).map(([key,[label,...items]])=>
- `<fieldset><legend>${label}</legend><div class="feedbackOptions">${items.filter(v=>!(v==="I don’t chip with it"&&a.sole?.chips)).map(v=>`<button type="button" data-play="${key}" value="${v}" aria-pressed="${play[key]===v}">${v}</button>`).join("")}</div></fieldset>`).join("")}
+ ${Object.entries(fields).filter(([k])=>canAsk(a,k)&&(a.baseline!==none||!["results","reaction"].includes(k))).map(([key,[label,...items]])=>
+ `<fieldset><legend>${label}</legend><div class="feedbackOptions">${items.filter(v=>!(v==="I don’t chip with it"&&(a.sole?.chips||a.skip))).map(v=>`<button type="button" data-play="${key}" value="${v}" aria-pressed="${play[key]===v}">${v}</button>`).join("")}</div></fieldset>`).join("")}
  </section>`;
 }
 export function playSummary(a){
@@ -86,7 +96,7 @@ function shotPlan(p){
  return [chip,outcome&&"Use the same ball, green and landing spot, then "+outcome+". Rollout alone can’t establish spin rate."].filter(Boolean).join(" ");
 }
 export function shotEvidence(a,s){
- const priority={"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[a.shots];
+ const priority={"Chips":"chips","Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[a.shots];
  const keys=Object.keys(shotLabels).filter(k=>s[k]);
  const clean=keys.filter(k=>k!=="sand"&&contactRead(s,k)==="Clean contact");
  const misses=keys.flatMap(k=>patterns(s,k).filter(isShotIssue).map(v=>({k,v})))

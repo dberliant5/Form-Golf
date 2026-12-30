@@ -111,24 +111,28 @@ function baseGuide(id,a,balls,allowed,target){
   break;
  }
  case 'wedges':{
+  const skip=a.skip||[];
+  const omit={sand:/\b(?:sand|bunker\w*)\b/i,open:/\b(?:open\w*|face angles)\b/i,full:/\b(?:full shots?|full swings?|carry gap)\b/i,pitch:/\bpitch(?:es|ing shots?)?\b/i,chips:/\bchip(?:s|ping)?\b/i};
+  const relevant=(copy,fallback)=>Object.keys(omit).some(k=>skip.includes(k)&&omit[k].test(copy))?fallback:copy;
   models=wedgePicks(a).map(m=>{
     const fixed=m.brand==="Kirkland",tags=m.traits;
     const turf=m.factors.Turf.value;
     const focus=a.shots==="Bunkers"?(a.bunker==="Firm / shallow sand"?"firm sand":a.bunker==="Soft / fluffy"?"soft sand":"a bunker like yours"):a.shots.toLowerCase();
+    const description=relevant(m.why,"Compare "+m.model+" at the same loft on your usual lies. Check the turf and delivery grades separately.");
     return {...m,
-     why:m.why+(m.factors.Shots.weight===0?" This option has no specific match for "+focus+". Test that shot before changing wedges.":""),
-     risk:m.tradeoff||(m.model==="Cleveland RTZ 2 ADAPT"?"Check whether opening the face helps enough to justify a change. Compare square shots from your usual turf too.":fixed?"The set locks you into four-degree steps after 52°. Check for duplicates in your bag.":turf==="Soft"?"Extra sole support can raise the leading edge on firm ground.":turf==="Firm"?"A firmer-lie sole can dig in soft sand or on steep swings.":"A general-purpose sole may give up help on your most extreme lies."),
+     why:description+(m.factors.Shots.weight===0?" This option has no specific match for "+focus+". Test that shot before changing wedges.":""),
+     risk:relevant(m.tradeoff||(m.model==="Cleveland RTZ 2 ADAPT"?"Check whether opening the face helps enough to justify a change. Compare square shots from your usual turf too.":fixed?"The set locks you into four-degree steps after 52°. Check for duplicates in your bag.":turf==="Soft"?"Extra sole support can raise the leading edge on firm ground.":turf==="Firm"?"A firmer-lie sole can dig in soft sand or on steep swings.":"A general-purpose sole may give up help on your most extreme lies."),"Check how often you get clean contact from your most difficult lie."),
      drill:a.shots==="Bunkers"?"Alternate with your current wedge from "+focus+". Count first attempts that clear the lip and stay on the green.":"Compare "+focus+" with your current wedge from the same lie. Check both carry and rollout."};
   });
   const delivery=({"Shallow / picker":"You tend to brush the turf","Steep / digger":"You tend to take deeper divots",Neutral:"You describe a neutral delivery"})[a.delivery];
   const ground=({"Firm / tight":"firm, tight lies","Soft / lush":"soft turf",Neutral:"typical fairway lies",Mixed:"a mix of lies"})[a.conditions]||"your usual turf";
-  const trial=a.shots==="Bunkers"?"Start in a bunker like yours, then check how the sole moves through grass.":a.shots==="All-around versatility"?"Compare square and open faces from several lies.":"Start with "+a.shots.toLowerCase()+" from your usual lie, then try a different surface.";
+  const trial=a.shots==="Bunkers"?"Start in a bunker like yours, then check how the sole moves through grass.":a.shots==="All-around versatility"?"Compare your usual shots from several lies.":"Start with "+a.shots.toLowerCase()+" from your usual lie, then try a different surface.";
   reason=(delivery?delivery+" and usually play on "+ground+". ":"Start on "+ground+" while you check your delivery. ")+trial;
   if(models[0].factors.Shots.weight===0){
    const alternative=models.find(m=>m.factors.Shots.weight>0);
    reason+=" The first option has no specific match for "+a.shots.toLowerCase()+". "+(alternative?"Test "+alternative.model+" alongside it on that shot.":"None of the options shown specifically matches that shot. Test it before switching.");
   }
-  test=`Hit five shots from grass, then five from sand like your usual bunkers (${a.bunker.toLowerCase()}). Compare heavy strikes and thin shots at the same loft where possible.`;
+  test=skip.length?"Compare the shots you use at the same loft.":`Hit five shots from grass, then five from sand like your usual bunkers (${a.bunker.toLowerCase()}). Compare heavy strikes and thin shots at the same loft where possible.`;
   extra=`${a.loft==="Not sure"?"Measure your current wedge distances first.":"Pitching wedge · "+a.loft+"."} ${["Needs work","No idea"].includes(a.gapping)?"Map each full carry before adding another wedge.":"Keep your current gaps unless you find an uncovered distance."} Confirm the grind at your chosen loft for ${a.handedness.toLowerCase()} play.`;
   break;
  }

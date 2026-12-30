@@ -62,6 +62,7 @@ export function eligibleBrands({brandMode,brands=[]},pool=wedgeBrands){
 export const extraShots=["Full swings","Standard pitches","Open-face shots","Bunkers"];
 function secondaryMatch(a,tags){
  const shot=a.play?.second;
+ if(a.skip?.includes({"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[shot]))return "";
  if(!extraShots.includes(shot)||shot===a.shots)return "";
  const key={"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open",
   Bunkers:a.bunker==="Firm / shallow sand"?"tight":"sand"}[shot];
@@ -88,6 +89,7 @@ export function wedgePicks(a){
  else if(a.delivery==="Neutral")add("neutral",1);
  group="Shots";
  switch(a.shots){
+  case "Chips":break; // No independent chip trait. Grade turf and delivery only.
   case "Full swings":add("full",6);add("square",2);break;
   case "Open-face shots":add("open",6);break;
   case "Bunkers":
@@ -117,7 +119,7 @@ export function wedgePicks(a){
   const shot=Object.keys(roles).find(active);
   return {
    Turf:{value:turf,weight:["soft","firm","mixed"].some(active)?2:has("mixed")?1:turf==="Unspecified"?null:0},
-   Shots:{value:roles[shot]||roles[Object.keys(roles).find(has)]||"Unspecified",weight:shot?2:0},
+   Shots:a.shots==="Chips"?{value:"Chip fit unscored",weight:null}:{value:roles[shot]||roles[Object.keys(roles).find(has)]||"Unspecified",weight:shot?2:0},
    Delivery:{value:delivery,weight:!["Neutral","Steep / digger","Shallow / picker"].includes(a.delivery)||delivery==="Unspecified"?null:
     active("steep")||active("shallow")||active("neutral")?2:active("dig")?1:0}
   };

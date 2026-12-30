@@ -31,6 +31,23 @@ export function stamps(family,hand){
 const manual="Other markings",range=(start,n)=>Array.from({length:n},(_,i)=>(i+start)+"°");
 export const shotNames={full:"Full swings",pitch:"Pitches",chips:"Chips",open:"Open-face shots"};
 export const shotLabels={...shotNames,sand:"From sand"};
+export const uses={full:"Full swings",pitch:"Standard pitches",chips:"Chips",open:"Open-face shots",sand:"Bunkers"};
+export function activeShots(a){
+ return Object.keys(uses).filter(k=>!a.skip?.includes(k));
+}
+export function shotChoices(a){
+ const keys=activeShots(a);
+ if(keys.length===1)return [uses[keys[0]]];
+ return [...keys.filter(k=>k!=="chips").map(k=>uses[k]),"All-around versatility"];
+}
+export function copyWedge(source){
+ const sole={};
+ for(const k of activeShots(source)){
+  const values=patterns(source.sole,k);
+  if(values.length)sole[k]=values;
+ }
+ return {baseline:source.baseline,skip:[...(source.skip||[])],sole};
+}
 const contact=["Clean contact","Digs into turf","Skips into the ball","Inconsistent contact"];
 const bunker=["Clean exit","Digs into sand","Skips or blades it","Inconsistent"];
 const direction=["Starts on line","Starts left","Starts right","Start line varies"];
@@ -108,7 +125,7 @@ export function cleanSole(a){
  for(const [k,[,items]] of Object.entries(choices(a))){
    if(items.includes(a.sole?.[k]))values[k]=a.sole[k];
  }
- for(const k of Object.keys(shotLabels)){
+ for(const k of activeShots(a)){
    const picked=patterns(a.sole,k);
    if(picked.length)values[k]=picked.length===1?picked[0]:picked;
  }
@@ -116,7 +133,8 @@ export function cleanSole(a){
  return values;
 }
 function shotForm(a){
- return Object.entries(shotLabels).map(([k,label])=>{
+ return activeShots(a).map(k=>{
+  const label=shotLabels[k];
   const picked=patterns(a.sole,k);
   function group(title,items){
    return `<fieldset><legend>${title}</legend><div class="feedbackOptions">${items.map(v=>`<button type="button" data-pattern="${k}" value="${v}" aria-pressed="${picked.includes(v)}">${v}</button>`).join("")}</div></fieldset>`;
