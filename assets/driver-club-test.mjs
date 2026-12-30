@@ -1,6 +1,6 @@
 import {reportGuide} from "./report-guide.mjs";
 import {additions} from "./release-catalog.mjs";
-import {firstTest} from "./fit-decisions.mjs";
+import {techniqueTrial,firstTest} from "./fit-decisions.mjs";
 import {comparePair} from "./fit-explorer.mjs";
 import {impactReport} from "./driver-impact-report.mjs";
 import {extras} from "./result-extras.mjs";
@@ -47,6 +47,7 @@ function sync(){
   result.append(name,note);
   hero.append(result);
   hero.dataset.firstCheckText=task[1];
+  hero.dataset.trial=techniqueTrial("driver",{impact:report.formImpact});
   reportGuide(report,hero,[
    ["Compare","Compare",report.querySelector(".formCompare197")||anchor],
    ["Current","Baseline",report.querySelector(".report100CurrentScore")?.closest("section")],

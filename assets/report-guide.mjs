@@ -36,6 +36,17 @@ export function reportGuide(root,hero,targets){
   label.style.cssText="font:650 15px/1.45 system-ui;color:#def2d4";
   label.textContent="First check · ";
   line.append(label,check);
+  if(hero.dataset.trial){
+   const tip=document.createElement("details"),toggle=document.createElement("summary"),body=document.createElement("div");
+   tip.dataset.technique="";
+   tip.style.cssText="margin:2px 0 0;padding:0;border:none;background:none;color:inherit";
+   toggle.style.cssText="display:list-item;list-style-position:inside;cursor:pointer;min-height:44px;padding:11px 0;box-sizing:border-box;font:600 15px/1.45 system-ui;color:#def2d4";
+   toggle.textContent="Try this with your current club";
+   body.style.cssText="padding:0 0 8px;font:400 15px/1.45 system-ui;color:#f2f6ef";
+   body.textContent=hero.dataset.trial+" If the improvement repeats, keep your club for now.";
+   tip.append(toggle,body);
+   line.append(tip);
+  }
   hero.append(line);
  }
  const guide=document.createElement("nav");

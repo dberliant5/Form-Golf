@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import {guide} from "../assets/fit-guides.mjs";
-import {firstTest,isolateMiss} from "../assets/fit-decisions.mjs";
+import {techniqueTrial,firstTest,isolateMiss} from "../assets/fit-decisions.mjs";
 import {modes} from "../assets/wedge-fit.mjs";
 import {ironReport} from "../assets/iron-comparison-v1.mjs";
 import {putterTask} from "../assets/putter-fit.mjs";
@@ -138,6 +138,32 @@ scenario("Wedge · variable strike on priority shot",()=>{
  assert.match(wedgeCall(a).title,/repeatable contact/);
  assert.equal(wedgeCall({...a,sole:{pitch:"Starts left"}}).title,"Check your start line");
  assert.equal(wedgeCall({...a,sole:{pitch:"Digs into turf"}}).title,"Test before switching");
+});
+scenario("Technique · verified strike only",()=>{
+ const impact={height:"high",source:"confirmed",frequency:"mostly"};
+ assert.match(techniqueTrial("driver",{impact}),/lower/);
+ assert.match(techniqueTrial("driver",{impact:{...impact,height:"low"}}),/higher/);
+ for(const patch of [{source:"repeated"},{frequency:"tends"},{height:"middle"}])assert.equal(techniqueTrial("driver",{impact:{...impact,...patch}}),"");
+});
+scenario("Technique · avoid unsupported corrections",()=>{
+ const a={...putt,baseline:other};
+ assert.match(techniqueTrial("putter",a),/Aim the face/);
+ assert.equal(techniqueTrial("putter",{...a,evidence:"Mostly feel"}),"");
+ assert.match(techniqueTrial("putter",{...a,miss:"Long putts",pace:"Usually short"}),/longer backstroke/);
+ assert.equal(techniqueTrial("putter",{...a,baseline:none}),"");
+ assert.equal(techniqueTrial("putter",{...a,feedback:{change:"Nothing — just comparing"}}),"");
+ assert.equal(techniqueTrial("irons",{currentBrand:"PING",start:"right",direction:"right",curve:"slice"}),"");
+ assert.match(techniqueTrial("irons",{currentBrand:"PING",start:"right",direction:"right",curve:"straight"}),/Aim the face/);
+ assert.match(techniqueTrial("fairway",{baseline:other,lie:"Fairway",contact:"Heavy contact"}),/brushes/);
+ for(const id of ["bags","ball","gloves","apparel"])assert.equal(techniqueTrial(id,a),"");
+});
+scenario("Technique · carry and release are separate",()=>{
+ const pick=miss=>techniqueTrial("wedges",{baseline:other},{key:"pitch",miss});
+ assert.match(pick("Lands short"),/longer backswing/);
+ assert.match(pick("Lands long"),/shorter backswing/);
+ assert.match(pick("Too little rollout"),/closer to the hole/);
+ assert.match(pick("Too much rollout"),/farther from the hole/);
+ assert.equal(pick("Clean contact"),"");
 });
 assert.deepEqual(errors,[]);
 console.log("PASS golfer quality scenarios",count);

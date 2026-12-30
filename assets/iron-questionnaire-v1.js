@@ -1,4 +1,4 @@
-import {firstTest,isolateMiss} from "./fit-decisions.mjs";
+import {techniqueTrial,firstTest,isolateMiss} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {ownership,modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
@@ -240,6 +240,7 @@ function render(){
    const reference=current||(S.currentBrand==="No current set"?available[0]:S.currentBrand==="Not sure"?"My current 7-iron":[S.currentBrand,S.currentIrons].filter(x=>x&&x!=="Not sure").join(" "));
    const task=firstTest("irons",{priorities:S.priorities,primary:primary?.label});
    root.querySelector(".ironHero").dataset.firstCheckText=isolateMiss("irons",S)?.check||task[1];
+   root.querySelector(".ironHero").dataset.trial=techniqueTrial("irons",S);
    mountTest(testHost,"irons",reference,available,task[0]);
    if(primary)explorer(root.querySelector("[data-explorer]"),primary.rows.map(row=>{
      const factors={};

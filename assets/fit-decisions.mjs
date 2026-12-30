@@ -156,3 +156,37 @@ export function contrast(id,left,right,task){
  if(!shared.length)return prefix+"These models lack a shared measurement. Compare them under the same conditions.";
  return prefix+"The shared traits shown here are alike. "+(id==="ball"?"Test bands can hide small differences. ":"")+"Use the same test to separate them.";
 }
+
+// Optional experiments only. These never feed the model scores or saved test counts.
+export function techniqueTrial(id,a={},shot){
+ if(a.feedback?.change==="Nothing — just comparing")return "";
+ const aim="Pick a spot just ahead of the ball on your intended line. Aim the face there before setting your feet. Alternate with your usual setup and count starts on line.";
+ if(id==="driver"){
+  const hit=a.impact;
+  if(hit?.source!=="confirmed"||hit.frequency!=="mostly"||!["high","low"].includes(hit.height))return "";
+  return "With your driver, alternate your usual tee height with a slightly "+(hit.height==="high"?"lower":"higher")+" tee. Keep ball position fixed. Check the impact marks and see whether you gain control without losing carry.";
+ }
+ if(id==="irons"){
+  if(!a.currentBrand||a.currentBrand==="No current set")return "";
+  return ["left","right"].includes(a.start)&&a.start===a.direction&&a.curve==="straight"?aim:"";
+ }
+ if(!a.baseline||a.baseline==="I don’t have one")return "";
+ if(id==="putter"){
+  if(["Speed control","Long putts"].includes(a.miss)){
+   if(!["Usually short","Usually long"].includes(a.pace))return "";
+   return "On the same long putt, try a slightly "+(a.pace==="Usually short"?"longer":"shorter")+" backstroke at your usual tempo. Alternate with your normal stroke and compare the distance left to the hole.";
+  }
+  if(["Push","Pull"].includes(a.start)&&a.evidence==="Gate or measured data")return aim;
+ }
+ if(id==="fairway"&&a.lie==="Fairway"&&["Heavy contact","Thin contact"].includes(a.contact))
+  return "On level grass, make a rehearsal swing that brushes the turf just beyond the ball position. Alternate shots with and without that rehearsal. Count clean strikes and compare carry.";
+ if(id==="wedges"&&shot&&["full","pitch","chips","open"].includes(shot.key)){
+  if(["Starts left","Starts right"].includes(shot.miss))return aim;
+  if(!["pitch","chips"].includes(shot.key))return "";
+  if(["Lands short","Lands long"].includes(shot.miss))
+   return "Keep the same landing target and tempo. Try a slightly "+(shot.miss==="Lands short"?"longer":"shorter")+" backswing. Alternate with your usual swing and compare first bounces, even if the balls finish together.";
+  if(["Too little rollout","Too much rollout"].includes(shot.miss))
+   return "On the same green, keep your usual shot and move the landing target a little "+(shot.miss==="Too little rollout"?"closer to the hole":"farther from the hole")+". Alternate targets and compare finishes on shots that land where you planned.";
+ }
+ return "";
+}

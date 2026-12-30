@@ -1,5 +1,5 @@
 import {reportGuide} from "./report-guide.mjs";
-import {firstTest} from "./fit-decisions.mjs";
+import {techniqueTrial,firstTest} from "./fit-decisions.mjs";
 import {impactReport} from "./driver-impact-report.mjs";
 import {fittingRoot} from "./fit-shell.mjs";
 import {explorer} from "./fit-explorer.mjs";
@@ -52,6 +52,7 @@ export function openSavedDriver(host,record){
   explorer(list,rows,"driver",task);
   const hero=root.querySelector(".openingQuestion");
   hero.dataset.firstCheckText=task[1];
+  hero.dataset.trial=techniqueTrial("driver",report);
   summary.dataset.decision=record.upgrade||"Compare with your current driver";
   reportGuide(root,hero,[
    ["Compare","Compare",list],["Current","Baseline",summary],["Test","Test plan",test],["Setup","Setup",setup]

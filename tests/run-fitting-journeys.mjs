@@ -748,6 +748,16 @@ for(const mobile of [true,false]){
   await checkOverview(driver.locator('#results'));
   const liveCheck=await driver.locator('#results [data-first-check]').innerText();
   assert.match(liveCheck,/high toe strikes separately from center strikes/);
+  const trial=driver.locator('#results [data-technique]');
+  const toggle=trial.locator("summary");
+  assert.equal(await trial.count(),1);
+  assert.ok(await trial.locator("div").isHidden());
+  await toggle.click();
+  const tipText=await trial.locator("div").innerText();
+  assert.match(tipText,/lower tee/);
+  assert.ok(await trial.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  await toggle.press("Enter");
+  assert.ok(await trial.locator("div").isHidden());
   const names=await driver.locator('#results .report100Card h2').allTextContents();
   assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
   assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);
@@ -803,6 +813,7 @@ for(const mobile of [true,false]){
   await pick('#results [data-driver-fits]');
   await pick('[data-view-driver]');
   assert.equal(await page.locator('#page-guide #ironRoot [data-first-check]').innerText(),liveCheck);
+  assert.equal(await page.locator('#page-guide #ironRoot [data-technique] div').textContent(),tipText);
   await checkPair(page.locator('#page-guide #ironRoot'));
   await driverGoal(page.locator('#page-guide #ironRoot'));
   await pick('#page-guide [data-impact-report] summary');

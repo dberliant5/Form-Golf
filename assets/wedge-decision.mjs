@@ -123,7 +123,7 @@ export function shotEvidence(a,s){
    const shot={full:"full swings",pitch:"pitches",chips:"chips",open:"open-face shots",sand:"bunker shots"}[k];
    return traits.length?[traits.slice(0,2).join(" and ")+" on "+shot]:[];
  });
- return {strengths,clean:clean.map(k=>k==="full"?"clean full-swing contact":"clean "+shotNames[k].toLowerCase()),issues,lineOnly,
+ return {firstIssue:miss?{key:first,miss}:null,strengths,clean:clean.map(k=>k==="full"?"clean full-swing contact":"clean "+shotNames[k].toLowerCase()),issues,lineOnly,
    drill:drill?shotLabels[first]+" · "+drill:"",relevant,specific:priority==="sand"?relevant==="Clean exit":priority?relevant==="Clean contact":clean.length>=2};
 }
 export function decision(a){
