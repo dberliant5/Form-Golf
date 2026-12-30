@@ -31,8 +31,14 @@ export function syncSecond(root,a){
  if(finish)finish.hidden=!!reportedRoll(a);
  const select=root.querySelector("[data-second-shot]");
  if(!select)return;
+ const broad=a.shots==="All-around versatility";
+ const role=select.closest("[data-play-for]").dataset.playFor;
+ const result=root.querySelector('[data-play="results"]')?.closest("fieldset")?.querySelector("legend");
+ if(result)result.textContent=broad?"How often does your "+role+" work well across the shots you play?":fields.results[0];
  select.parentElement.hidden=!a.shots;
- select.replaceChildren(new Option("No second priority",""),
+ select.parentElement.querySelector("[data-shot-label]").textContent=broad?"Is there one shot you especially want to cover? (optional)":"Which other shot matters with your "+role+"? (optional)";
+ select.parentElement.querySelector(".fine").textContent=broad?"Versatility comes first. This choice only breaks ties between equally versatile fits.":"Used only to separate equal fits for your main shot.";
+ select.replaceChildren(new Option(broad?"No preference":"No second priority",""),
   ...extraShots.filter(v=>v!==a.shots).map(v=>new Option(v,v)));
  if(a.play.second===a.shots)delete a.play.second;
  select.value=cleanPlay(a).second||"";
@@ -46,10 +52,12 @@ export function playQuestions(a,role){
  return `<section data-play-for="${role}">
  <style>#ironRoot [data-play-for] .field[hidden]{display:none}
  #ironRoot [data-play-for] fieldset[hidden]{display:none}
+ #ironRoot [data-play-for] .field{display:block;margin-top:20px;font:550 16px/1.4 system-ui}
+ #ironRoot [data-play-for] .fine{font:400 14px/1.45 system-ui}
  #ironRoot [data-second-shot]{width:100%;min-height:46px;font:400 16px system-ui;margin:6px 0}
  #ironRoot [data-play-for] fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
  #ironRoot [data-play-for] legend{font:550 16px/1.4 system-ui;margin-bottom:9px}</style>
- <label class="field" hidden>Which other shot matters with your ${role}? (optional)
+ <label class="field" hidden><span data-shot-label></span>
  <select data-second-shot></select>
  <span class="fine">Used only to separate equal fits for your main shot.</span></label>
  <p class="fine">Optional · Think about your ${role}. Tap again to clear.</p>
@@ -59,7 +67,7 @@ export function playQuestions(a,role){
 }
 export function playSummary(a){
  const p=cleanPlay(a);
- return [p.second&&"Second shot · "+p.second,p.results&&"Success · "+p.results,p.spin&&"Spin · "+p.spin,p.reaction&&"Finish · "+p.reaction,p.chip&&"Chips · "+p.chip].filter(Boolean).join(" / ");
+ return [p.second&&(a.shots==="All-around versatility"?"Tie-breaker · ":"Second shot · ")+p.second,p.results&&"Success · "+p.results,p.spin&&"Spin · "+p.spin,p.reaction&&"Finish · "+p.reaction,p.chip&&"Chips · "+p.chip].filter(Boolean).join(" / ");
 }
 function shotPlan(p){
  const chip={
@@ -137,8 +145,9 @@ export function decision(a){
  const success=p.results==="Most of the time";
  const failed=["Rarely","About half"].includes(p.results);
  const change=f.change&&!["Nothing — just comparing","Not sure"].includes(f.change)?f.change:"";
+ const broad=a.shots==="All-around versatility";
  const issues=[...evidenceByShot.issues,gap.concern,
-   failed&&(p.results==="Rarely"?"your priority shot rarely comes off":"your priority shot works about half the time"),
+   failed&&(broad?(p.results==="Rarely"?"your wedge rarely works across your usual shots":"your wedge works across your usual shots about half the time"):p.results==="Rarely"?"your priority shot rarely comes off":"your priority shot works about half the time"),
    {"Rolls too far":"the ball rolls too far","Stops too soon":"the ball stops too soon",Unpredictable:"rollout varies"}[p.reaction],
    s.turf&&!cleanGrass&&(({"Digs into turf":"your wedge digs into grass","Skips into the ball":"your wedge skips into the ball"}[s.turf]||"your turf contact varies")),
    change&&"you want to improve "+change.toLowerCase()
@@ -159,8 +168,8 @@ export function decision(a){
  const checkLine=evidenceByShot.lineOnly&&!gap.concern&&!change&&(!p.reaction||["Not sure","As intended"].includes(p.reaction));
  const variable=["Inconsistent contact","Inconsistent"].includes(evidenceByShot.relevant)&&!gap.concern;
  const title=variable?"Establish repeatable contact":checkLine?"Check your start line":gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
- const reason=variable?"Contact varies on your main shot. Compare strikes from one lie at the same loft before deciding whether a different sole helps."+protection:checkLine?issues[0][0].toUpperCase()+issues[0].slice(1)+". A directional miss alone doesn’t show that the grind needs to change."+protection:issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
-   hold?positives+(success?"Your main shot usually works. ":"")+"There’s no clear reason to replace this wedge."+(protect?" Make sure any alternative preserves "+protect+".":""):
+ const reason=variable?"Contact varies. Compare strikes from one lie at the same loft before deciding whether a different sole helps."+protection:checkLine?issues[0][0].toUpperCase()+issues[0].slice(1)+". A directional miss alone doesn’t show that the grind needs to change."+protection:issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
+   hold?positives+(success?(broad?"Your wedge usually works across your mix of shots. ":"Your main shot usually works. "):"")+"There’s no clear reason to replace this wedge."+(protect?" Make sure any alternative preserves "+protect+".":""):
    positives+"Check "+(a.shots||"your priority shot").toLowerCase()+" with your current wedge before judging a replacement.";
  return {title,reason,level,basis,plan,issues};
 }

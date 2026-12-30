@@ -1,6 +1,6 @@
 import {gapRead,distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
 import {shotEvidence,syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
-import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelGrid} from "./wedge-plan.mjs";
+import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelStep} from "./wedge-plan.mjs";
 import {testOrder,wedgePicks,availableLofts} from "./wedge-fit.mjs";
 import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
 import {bindPatterns,wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
@@ -100,16 +100,9 @@ export function mountCategory(host,id,saved){
  syncShape();
  const session=answers,original=list.slice();
  let planned=id==="wedges"&&(!saved||!!saved.setup);
- let active,detail;
+ let active;
  const scorecards=new Map();
  let exactTests=!saved||saved.exactTests===true;
- function updateModels(){
-   const keys=fitting(session.setup);
-   session.currentWedges=keys.every(k=>session[k].baseline)?keys.map(k=>{
-    const club=session[k];
-    return [k+" · "+club.baseline,soleSummary(club),summary(club.feedback)].filter(Boolean).join(" · ");
-   }).join(" / "):"";
- }
  function rebuild(){
    if(!planned)return;
    const plan=session.setup=cleanPlan(session.setup);
@@ -125,10 +118,10 @@ export function mountCategory(host,id,saved){
        sole:baseline===none?{}:cleanSole({...old,baseline,handedness:session.handedness})};
      return [{...shot,role,q:"Which shots matter most with your "+role+"?"}];
    });
-   updateModels();
+   const models=selected.map(role=>({id:"baseline",role,q:"Current "+role+" model",opts:options}));
    session.distances=distances(session);
    session.yards=true;
-   list.splice(0,list.length,...original.slice(0,2),{id:"scope",q:"Which wedges are you fitting?",opts:[]},{id:"currentWedges",q:"Current wedges",opts:[]},...steps,...original.filter(q=>["conditions","delivery","bunker"].includes(q.id)),{id:"yards",q:"Full-shot distances",opts:[]});
+   list.splice(0,list.length,...original.slice(0,2),{id:"scope",q:"Which wedges are you fitting?",opts:[]},...models,...steps,...original.filter(q=>["conditions","delivery","bunker"].includes(q.id)),{id:"yards",q:"Full-shot distances",opts:[]});
    review=list.length;results=review+1;
  }
  if(planned){
@@ -299,10 +292,8 @@ export function mountCategory(host,id,saved){
  }
  function render(focus){
    const q=list[index],done=index===results,check=index===review;
-   const grid=q?.id==="currentWedges";
-   const details=grid?fitting(session.setup).filter(k=>session[k].baseline&&session[k].baseline!==none):[];
-   if(grid&&!details.includes(detail))detail=details[0];
-   if(planned&&check)updateModels();
+   const grid=q?.role&&q.id==="baseline";
+   const detail=grid?q.role:null;
    const answers=done&&planned?profile():record(q);
    if(q?.role)answers.handedness=session.handedness;
    const output=done?report(answers):null;
@@ -328,8 +319,8 @@ export function mountCategory(host,id,saved){
    <p class="lead">Edit any answer before generating your fit.</p>
    ${planned&&scopeWarning(session.setup,availableLofts(session))?'<p role="status">'+scopeWarning(session.setup,availableLofts(session))+'</p>':""}
    <div class="reviewGrid">${list.map((x,i)=>`<div class="reviewGroup"><div class="reviewHead"><span>${x.q}</span><button class="edit" data-edit="${i}" aria-label="Edit ${x.q}">Edit</button></div><b>${optionText(record(x)[x.id],x.id,record(x))}${x.id==="brandMode"&&answers.brands.length?" · "+answers.brands.join(", "):""}</b></div>`).join("")}</div>`:grid?
-   modelGrid(session.setup,[none,other,...options.slice(0,-2)],session,details,detail)+
-   (detail?soleForm(session[detail]).replace("Your wedge · Optional",slots[detail]+" wedge · "+detail+" · "+session[detail].baseline+" · Optional"):"")
+   modelStep(session.setup,[none,other,...options.slice(0,-2)],session,detail,editing)+
+   (answers.baseline&&answers.baseline!==none?soleForm(answers).replace("Your wedge · Optional",slots[detail]+" wedge · "+detail+" · "+session[detail].baseline+" · Optional"):"")
    :q.id==="yards"?yardageForm(session):q.id==="scope"?scopeForm(session.setup,availableLofts(session)):q.id==="preferences"? `<h1 tabindex="-1">${q.q}</h1>
    <p class="lead">Optional · Leave these open to use your feedback and putting tendencies.</p>
    ${preferences.map(({id:key,opts})=>buttons(key,({aim:"Alignment",head:"Preferred look for your next putter",feel:"Preferred feel"})[key],opts,answers[key])).join("")}`:q.id==="baseline"?
@@ -376,8 +367,6 @@ export function mountCategory(host,id,saved){
          club.sole={};club.feedback={};delete session.distances[k];
          club.play={second:club.play?.second,spin:club.play?.spin,chip:club.play?.chip};
        }
-       detail=k;
-       updateModels();
        render('[data-current-wedge="'+k+'"]');
      };
     }
@@ -405,7 +394,7 @@ export function mountCategory(host,id,saved){
 
     }
    }
-   if(q?.id==="baseline"){
+   if(!grid&&q?.id==="baseline"){
     const menu=root.querySelector("#baseline");
     modelFinder(menu.closest("label"),options.slice(0,-2),name=>{
       if(menu.value===name){menu.focus();return}
@@ -491,11 +480,6 @@ export function mountCategory(host,id,saved){
      for(const control of root.querySelectorAll('[data-play="'+key+'"]'))control.setAttribute("aria-pressed",String(club.play[key]===control.value));
      return;
    }
-   if(b.dataset.detail){
-     detail=b.dataset.detail;
-     render('[data-detail="'+detail+'"]');
-     return;
-   }
    if(b.dataset.slot){
      const k=b.dataset.slot;
      if(session.setup[k].state===b.value)return;
@@ -533,6 +517,7 @@ export function mountCategory(host,id,saved){
      const q=list[index];
      const next=q.opts[Number(b.dataset.index)];
      if(q.role&&q.id==="shots"&&record(q).shots!==next){
+       if(next==="All-around versatility"||record(q).shots==="All-around versatility")delete record(q).play.second;
        delete record(q).play.results;
        root.querySelectorAll('[data-play="results"]').forEach(el=>el.disabled=false);
        root.querySelectorAll('[data-play="results"]').forEach(el=>el.setAttribute("aria-pressed","false"));

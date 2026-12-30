@@ -105,21 +105,15 @@ export function planBar(plan,active,reads,pairs=[]){
  <div role="group" aria-label="Wedge reports" style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>`<button type="button" class="wSlotTab" data-report-slot="${k}" aria-pressed="${active===k}">${k}</button>`).join("")}</div></div>`;
 }
 
-export function modelGrid(plan,models,entries,details,selected){
- const keys=fitting(plan);
- return `<h1 tabindex="-1">What wedges do you play now?</h1>
- <p class="lead">Choose a model for each wedge you’re fitting. Adding a club? Choose “I don’t have one”.</p>
+export function modelStep(plan,models,entries,k,editing=false){
+ const keys=fitting(plan),index=keys.indexOf(k),next=keys[index+1];
+ return `<h1 tabindex="-1">Which ${slots[k].toLowerCase()} wedge do you play now?</h1>
+ <p class="lead">${!editing&&keys.length>1?"Wedge "+(index+1)+" of "+keys.length+" · "+(next?"Next up, your "+next+".":"Next, choose your shot priorities.")+" ":""}Adding a club? Choose “I don’t have one”.</p>
  <style>
- #ironRoot .wModels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
- #ironRoot .wModels fieldset{min-width:0;margin:0;padding:14px;border:1px solid #cedbd1;border-radius:10px}
- #ironRoot .wModels legend{font:600 16px system-ui;padding:0 5px}
+ #ironRoot .wModels{min-width:0;padding:14px;border:1px solid #cedbd1;border-radius:10px}
+ #ironRoot .wModels label{font:600 16px system-ui}
  #ironRoot .wModels select{width:100%;min-width:0;text-overflow:ellipsis;font-size:16px;min-height:46px}
  #ironRoot .wModels .modelFinder{margin:0 0 8px}
- #ironRoot .wDetail{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
- #ironRoot .wDetail button{border:1px solid #b3c5ba;background:white;color:#1f4535;border-radius:7px;min-height:44px;padding:8px 14px;font:600 15px system-ui;cursor:pointer}
- #ironRoot .wDetail button[aria-pressed=true]{background:#204537;color:white}
  </style>
- <div class="wModels">${keys.map(k=>`<fieldset><legend>${slots[k]} wedge · ${k}</legend>
- <label>Current ${k} model<select data-current-wedge="${k}"><option value="">Select a model</option>${models.map(v=>`<option ${entries[k].baseline===v?"selected":""}>${v}</option>`).join("")}</select></label></fieldset>`).join("")}</div>
- ${details.length?`<div class="wDetail" role="group" aria-label="Optional wedge details">${details.map(k=>`<button type="button" data-detail="${k}" aria-pressed="${selected===k}">${k} details</button>`).join("")}</div>`:""}`;
+ <div class="wModels"><label>Current ${k} model<select data-current-wedge="${k}"><option value="">Select a model</option>${models.map(v=>`<option ${entries[k].baseline===v?"selected":""}>${v}</option>`).join("")}</select></label></div>`;
 }

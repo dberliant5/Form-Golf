@@ -226,10 +226,18 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       for(const value of values)await panel.getByRole("button",{name:value,exact:true}).click();
      };
      const menus=root.locator("[data-current-wedge]");
-     assert.deepEqual(await menus.evaluateAll(items=>items.map(x=>x.dataset.currentWedge)),mobile?["GW","SW","LW"]:["SW","LW"]);
+     const checkWedge=async role=>{
+      assert.equal(await menus.count(),1);
+      assert.equal(await menus.getAttribute("data-current-wedge"),role);
+      assert.equal(await root.locator("[data-detail]").count(),0);
+      assert.ok(await root.locator("#forward").isDisabled());
+     };
      const menu=root.getByLabel("Current SW model");
      if(mobile){
+      await checkWedge("GW");
       await root.getByLabel("Current GW model").selectOption({index:1});
+      await click(next);
+      await checkWedge("SW");
       await menu.selectOption({label:"TaylorMade MG5"});
       const stamp=root.locator('[data-sole="stamp"]');
       assert.equal(await stamp.locator("option").filter({hasText:"HB grind"}).count(),1);
@@ -240,6 +248,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       await menu.selectOption({index:1});
       assert.equal(await root.locator("[data-sole]").count(),0);
      }else{
+      await checkWedge("SW");
       assert.equal(await menu.locator('option').filter({hasText:"Vokey SM11"}).count(),1);
       await menu.selectOption({label:"Titleist Vokey SM11"});
       await root.locator('[data-sole="stamp"]').selectOption({label:"56° · D grind · 12° bounce"});
@@ -255,7 +264,8 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       assert.equal(await root.locator("[data-feedback]").count(),0);
      }
      baseline=await menu.inputValue();
-     assert.ok(await root.locator("#forward").isDisabled());
+     await click(next);
+     await checkWedge("LW");
      await root.getByLabel("Current LW model").selectOption({label:"Titleist Vokey SM11"});
      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
@@ -281,7 +291,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      await patterns("full","Flight too high","Carry varies","Starts left","Clean contact");
      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      if(!mobile){
-      await click("SW details");
+      await root.locator("#back").click();
       assert.match(await root.locator('[data-shot="full"] summary').innerText(),/Digs into turf/);
       assert.match(await root.locator('[data-shot="pitch"] summary').innerText(),/Clean contact.*Starts left.*Flight too high/);
       await root.locator('[data-shot="full"] summary').click();
@@ -289,7 +299,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       assert.ok(await selectedContact.isVisible());
       assert.equal(await selectedContact.getAttribute("value"),"Digs into turf");
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"56° · D grind · 12° bounce");
-      await click("LW details");
+      await click(next);
       assert.equal(await root.locator('[data-sole="stamp"]').inputValue(),"60° · K grind · 6° bounce");
      }
      assert.ok(await root.locator("#forward").isEnabled());
@@ -376,7 +386,15 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        assert.ok(await second.isHidden());
        await click("Full swings");
        await second.selectOption("Bunkers");
+       await click("All-around versatility");
+       assert.equal(await second.inputValue(),"");
+       assert.match(await root.innerText(),/one shot you especially want to cover/);
+       assert.match(await root.innerText(),/work well across the shots you play/);
+       assert.equal(await second.locator("option").count(),5);
+       assert.equal(await second.locator("option").first().innerText(),"No preference");
+       await second.selectOption("Standard pitches");
        await click("Bunkers");
+       assert.match(await root.innerText(),/Which other shot matters/);
        assert.equal(await second.inputValue(),"");
        assert.equal(await second.locator('option[value="Bunkers"]').count(),0);
        assert.equal(await second.locator("option").count(),4);

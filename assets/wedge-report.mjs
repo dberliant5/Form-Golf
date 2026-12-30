@@ -113,7 +113,7 @@ export function closeRead(a,models,reference){
   const primary=tied.filter(m=>m.points.Shots[0]===first.points.Shots[0]);
   const leaders=tied.filter(m=>testOrder(m,first)===0);
   lines.push(count+" tied on points.");
-  if(primary.length<tied.length)lines.push("Your main shot comes first.");
+  if(primary.length<tied.length)lines.push(a.shots==="All-around versatility"?"Versatility comes first.":"Your main shot comes first.");
   if(leaders.length<primary.length){
    lines.push("Test "+leaders.map(m=>m.model).join(" and ")+" first for added coverage of "+first.secondMatch.toLowerCase()+".");
   }else if(leaders.length===tied.length)lines.push("No clear winner on your shot priorities.");
@@ -145,6 +145,7 @@ export function closeRead(a,models,reference){
 }
 export function wedgeTable(host,models,a,task,reference){
  const rows=models.map((m,i)=>({...m,i,spec:soleSpecs(a,m).lines,rank:1+models.findIndex(x=>testOrder(x,m)===0)}));
+ const broad=a.shots==="All-around versatility";
  const multi=rows.length>1;
  host.innerHTML=`<div class="eyebrow">Loft, grind and bounce</div>
  <p class="fine" data-close-read>${closeRead(a,models,reference)||"Grades describe shot, turf and delivery fit. They don’t predict improvement or spin."} Select a wedge for the comparison.</p>
@@ -152,7 +153,7 @@ export function wedgeTable(host,models,a,task,reference){
  <table class="wTable" aria-label="Wedge fit grades"><thead><tr><th>Fit</th><th>Wedge</th><th>Loft → bounce</th>${keys.map(k=>'<th class="wWide">'+k+'</th>').join("")}</tr></thead><tbody></tbody></table>
  <div role="status"></div>
  <details class="wExplain"><summary>How to read your grades</summary>
- Your grade uses the share of available fit points for your preferred shot, turf and delivery. A starts at 75%, B at 50%, C at 25% and D falls below 25%. The fixed set can lose points for gaps. A grade describes a match to your answers, not a performance prediction. Open means we lack a signal. Numbers show test order. Equal totals favor more points for your main shot, then a documented match for your optional second shot. Remaining ties share a rank. The table shows the target lofts for this wedge when selected. Verify hand and finish before buying.</details><div data-pair-anchor></div>`;
+ Your grade uses the share of available fit points for your preferred shot, turf and delivery. A starts at 75%, B at 50%, C at 25% and D falls below 25%. The fixed set can lose points for gaps. A grade describes a match to your answers, not a performance prediction. Open means we lack a signal. Numbers show test order. ${broad?"Equal totals favor versatility first. Your optional shot only breaks a remaining tie.":"Equal totals favor more points for your main shot, then a documented match for your optional second shot."} Remaining ties share a rank. The table shows the target lofts for this wedge when selected. Verify hand and finish before buying.</details><div data-pair-anchor></div>`;
  const body=host.querySelector("tbody"),sort=host.querySelector("select"),search=host.querySelector("input");
  function render(openFirst=false){
   const k=sort?.value,needle=search?.value.trim().toLowerCase()||"";
@@ -169,7 +170,7 @@ export function wedgeTable(host,models,a,task,reference){
     ${keys.map(key=>'<td class="wWide" data-match="'+f[key].weight+'">'+signal(f[key])+'<small>'+f[key].value+'</small></td>').join("")}</tr>
     <tr class="fitStory" id="whyWedge${m.i}" ${open?"":"hidden"}><td colspan="6">
      <b>${m.score} of ${m.possible} fit points</b>${gradeDetail(m)}
-     ${a.play?.second?`<p>Second shot · ${a.play.second} · ${m.secondMatch?"Profile match":!m.points.Shots[0]?"Main shot unmatched, so no second priority applied":"No specific match in this profile"}. No extra points.</p>`:""}
+     ${a.play?.second?`<p>${broad?"Tie-breaker":"Second shot"} · ${a.play.second} · ${m.secondMatch?"Profile match":!m.points.Shots[0]?(broad?"No versatility match, so the tie-breaker doesn’t apply":"Main shot unmatched, so no second priority applied"):"No specific match in this profile"}. No extra points.</p>`:""}
      <p class="wCompact">${keys.map(key=>key+" · "+signal(f[key])+" ("+f[key].value+")").join("<br>")}</p>
      <p>${m.why}</p>${comparisonNote(a,m,reference)?`<b>Compared with yours</b><p>${comparisonNote(a,m,reference)}</p>`:""}<b>Where it could fall short</b><p>${m.risk}</p><b>Your test</b><p>${m.drill}</p>
      <a data-source href="${m.url}" target="_blank" rel="noopener noreferrer">Manufacturer specs ↗</a>
@@ -198,7 +199,7 @@ export function wedgeTable(host,models,a,task,reference){
  const linkPair=pair.length>1&&comparePair(host.querySelector("[data-pair-anchor]"),pair.map(m=>({...m,
   builds:m.baseline?buildRows({...a,targetLofts:null},m.model).filter(r=>r.label===stamp):buildRows(a,m.model),
   model:m.baseline&&stamp?m.model+" · current "+stamp.split(" · ")[0]:m.model,factors:{...m.factors,
-  ...(a.play?.second?{["Also · "+a.play.second]:{value:m.secondMatch?"Profile match":m.points.Shots[0]?"Unconfirmed":"Main shot unmatched"}}:{}),
+  ...(a.play?.second?{[(broad?"Tie-breaker · ":"Also · ")+a.play.second]:{value:m.secondMatch?"Profile match":m.points.Shots[0]?"Unconfirmed":broad?"No versatility match":"Main shot unmatched"}}:{}),
   "Fit grade":{value:grade(m)},"Fit points":{value:m.score+" / "+m.possible},"Loft → bounce":{value:m.baseline&&stamp?stamp:soleSpecs(a,m).lines.join(" · ")}
  }})),"wedges",task);
  render();

@@ -500,9 +500,12 @@ const sGrind=soleTools.stamps("Titleist Vokey SM11").filter(row=>row.grind==="S"
 assert.deepEqual(sGrind.map(row=>[row.loft,row.bounce]),[54,56,58,60].map(loft=>[loft,"10° bounce"]));
 for(let mask=1;mask<16;mask++){
  const setup=wp.cleanPlan(Object.fromEntries(Object.keys(wp.slots).map((k,i)=>[k,{state:mask&(1<<i)?"Fit":"Keep"}])));
- const markup=wp.modelGrid(setup,["Other"],setup,[]);
- assert.deepEqual([...markup.matchAll(/data-current-wedge="(\w+)"/g)].map(m=>m[1]),wp.fitting(setup));
- for(const k of wp.fitting(setup))assert.ok(markup.includes("Current "+k+" model"));
+ for(const k of wp.fitting(setup)){
+  const markup=wp.modelStep(setup,["Other"],setup,k);
+  assert.deepEqual([...markup.matchAll(/data-current-wedge="(\w+)"/g)].map(m=>m[1]),[k]);
+  assert.ok(markup.includes("Current "+k+" model"));
+  assert.ok(!markup.includes("data-detail"));
+ }
 }
 console.log("PASS wedge model fields and SM11 S bounce");
 
@@ -788,3 +791,9 @@ for(const key of ["pitch","chips","open"]){
  assert.deepEqual(soleTools.togglePattern({[key]:"Too much rollout"},key,"Rolls as intended"),["Rolls as intended"]);
 }
 console.log("PASS independent carry and rollout tests for pitches, chips and open-face shots");
+
+const broadSW={...reliable,shots:"All-around versatility",play:{results:"Most of the time",second:"Bunkers"}};
+assert.match(wd.playSummary(broadSW),/Tie-breaker · Bunkers/);
+assert.doesNotMatch(wd.decision(broadSW).reason,/main shot|priority shot/);
+assert.match(wd.playSummary(reliable),/Most of the time/);
+console.log("PASS versatile wedge feedback and optional tie-breaker");
