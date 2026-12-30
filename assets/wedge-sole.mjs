@@ -39,28 +39,32 @@ const finish=["Finishes at target distance","Finishes short","Finishes long","Di
 const carry=["Consistent carry","Carry varies"];
 const landing=["Hits landing spot","Misses landing spot"];
 const rollout=["Predictable rollout","Unpredictable rollout"];
+const touchCarry=["Lands at intended distance","Lands short","Lands long","Carry varies"];
+const touchRoll=["Rolls as intended","Too much rollout","Too little rollout","Unpredictable rollout"];
+const touch=[...direction,...touchCarry,...flight,...touchRoll];
 const outcomes={
  full:[...direction,...carry,...flight],
- pitch:[...direction,...landing,...carry,...flight,...rollout],
- chips:[...direction,...landing,...rollout],
- open:[...direction,...landing,...rollout],
+ pitch:touch, chips:touch, open:touch,
  sand:[...direction,...finish,...rollout]
 };
 // Positive answers are explicit. A skipped row has no signal.
 const strengths=new Map([[direction[0],"start line"],[flight[0],"trajectory"],[finish[0],"distance control"],
- [carry[0],"carry consistency"],[landing[0],"landing accuracy"],[rollout[0],"rollout control"]]);
+ [touchCarry[0],"carry distance"],[touchRoll[0],"rollout control"],[carry[0],"carry consistency"],[landing[0],"landing accuracy"],[rollout[0],"rollout control"]]);
 export const strengthName=value=>strengths.get(value);
 export const isShotIssue=value=>!strengths.has(value)&&value!==contact[0]&&value!==bunker[0];
 const contacts=k=>k==="sand"?bunker:k==="open"?[...contact,"Leading edge sits high","Slides under the ball"]:contact;
 // One usual pattern per dimension.
 function groups(k){
+ const short=outcomes[k]===touch;
  return [
   {label:k==="sand"?"Sand contact":"Contact",items:contacts(k),mixed:k==="sand"?"Inconsistent":"Inconsistent contact"},
   {label:"Start line",items:direction,mixed:"Start line varies"},
   ...(outcomes[k].includes(flight[0])?[{label:"Trajectory",items:flight,mixed:"Flight varies"}]:[]),
   ...(k==="sand"?[{label:"Distance",items:finish,mixed:"Distance varies"}]:[]),
-  ...[["Carry distance",carry],["Landing spot",landing],["Rollout",rollout]]
-   .filter(([,items])=>outcomes[k].includes(items[0])).map(([label,items])=>({label,items}))
+  ...(short?[
+   {label:"Carry distance",items:touchCarry,mixed:"Carry varies"},
+   {label:"Rollout",items:touchRoll,mixed:"Unpredictable rollout"}
+  ]:k==="full"?[{label:"Carry distance",items:carry}]:[{label:"Rollout",items:rollout}])
  ];
 }
 // Old saved arrays were sorted by display order. They cannot tell us the last tap.
@@ -69,6 +73,13 @@ export function patterns(s,k){
  const raw=s?.[k],values=Array.isArray(raw)?raw:[raw];
  if(k==="sand"&&values.includes("Digs and stays short"))return patterns({...s,sand:[...values.filter(x=>x!=="Digs and stays short"),"Digs into sand","Finishes short"]},k);
  const selected=new Set(values);
+ // Earlier answers about consistency or aim do not establish a specific carry distance.
+ const legacy=outcomes[k]===touch?[...landing,carry[0],rollout[0]]:[];
+ if(legacy.length){
+  if(touchCarry.some(v=>selected.has(v)))selected.delete(carry[0]);
+  if(touchRoll.some(v=>selected.has(v)))selected.delete(rollout[0]);
+  if(landing.every(v=>selected.has(v)))landing.forEach(v=>selected.delete(v));
+ }
  for(const {items,mixed} of groups(k)){
   const options=items===direction&&k==="full"?[...items,"Misses left or right"]:items;
   if(options.filter(v=>selected.has(v)).length>1){
@@ -76,7 +87,7 @@ export function patterns(s,k){
    if(mixed)selected.add(mixed);
   }
  }
- return [...contacts(k),...outcomes[k],...(k==="full"?["Misses left or right"]:[])].filter(v=>selected.has(v));
+ return [...contacts(k),...outcomes[k],...legacy,...(k==="full"?["Misses left or right"]:[])].filter(v=>selected.has(v));
 }
 export function contactRead(s,k){
  return patterns(s,k).find(v=>contacts(k).includes(v));
@@ -111,6 +122,10 @@ function shotForm(a){
    return `<fieldset><legend>${title}</legend><div class="feedbackOptions">${items.map(v=>`<button type="button" data-pattern="${k}" value="${v}" aria-pressed="${picked.includes(v)}">${v}</button>`).join("")}</div></fieldset>`;
   }
   const rows=groups(k);
+  if(outcomes[k]===touch){
+   const saved=picked.filter(v=>!outcomes[k].includes(v)&&!contacts(k).includes(v));
+   if(saved.length)rows.push({label:"Earlier answers · tap to remove",items:saved});
+  }
   if(picked.includes("Misses left or right"))rows[1].items=[...direction,"Misses left or right"];
   return `<details data-shot="${k}"><summary>${label}<span>${picked.join(" · ")||"Add details"}</span></summary>${rows.map(row=>group(row.label,row.items)).join("")}</details>`;
  }).join("");
@@ -119,7 +134,16 @@ export function togglePattern(s,k,v){
  const old=patterns(s,k);
  if(old.includes(v))return old.filter(x=>x!==v);
  const row=groups(k).find(({items})=>items.includes(v)||items===direction&&v==="Misses left or right");
- const kept=old.filter(x=>!row||!row.items.includes(x)&&!(row.items===direction&&x==="Misses left or right"));
+ const remove=new Set(row?.items);
+ if(row?.items===direction)remove.add("Misses left or right");
+ if(row?.items===touchCarry||v===carry[0]&&outcomes[k]===touch){
+  [...touchCarry,...landing,carry[0]].forEach(x=>remove.add(x));
+ }
+ if(landing.includes(v))landing.forEach(x=>remove.add(x));
+ if(row?.items===touchRoll||v===rollout[0]&&outcomes[k]===touch){
+  [...touchRoll,rollout[0]].forEach(x=>remove.add(x));
+ }
+ const kept=old.filter(x=>!remove.has(x));
  return patterns({[k]:[...kept,v]},k);
 }
 export function bindPatterns(root,club){
@@ -127,10 +151,16 @@ export function bindPatterns(root,club){
   e.stopPropagation();
   const k=button.dataset.pattern,v=button.value;
   const picked=togglePattern(club.sole,k,v);
+  if(outcomes[k]===touch&&touchRoll.includes(v)&&club.play&&({pitch:"Standard pitches",open:"Open-face shots"})[k]===club.shots&&k!=="chips")delete club.play.reaction;
   club.sole=cleanSole({...club,sole:{...club.sole,[k]:picked}});
   if(k==="chips"&&picked.length&&club.play?.chip==="I don’t chip with it")delete club.play.chip;
   for(const option of button.closest("details").querySelectorAll("[data-pattern]")){
    option.setAttribute("aria-pressed",String(picked.includes(option.value)));
+   if(outcomes[k]===touch&&!outcomes[k].includes(option.value)&&!contacts(k).includes(option.value)&&!picked.includes(option.value)){
+    const field=option.closest("fieldset");
+    option.remove();
+    if(!field.querySelector("button"))field.remove();
+   }
   }
   button.closest("details").querySelector("summary span").textContent=patterns(club.sole,k).join(" · ")||"Add details";
  };

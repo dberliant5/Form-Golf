@@ -260,6 +260,14 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      assert.equal(await root.locator('[data-pattern="full"][aria-pressed=true]').count(),0);
      await root.locator('[data-sole="stamp"]').selectOption({label:"60° · K grind · 6° bounce"});
      await patterns("sand","Clean exit");
+     for(const shot of ["pitch","chips","open"]){
+      const panel=root.locator('[data-shot="'+shot+'"]');
+      assert.deepEqual(await panel.locator("legend").allTextContents(),["Contact","Start line","Trajectory","Carry distance","Rollout"]);
+      await patterns(shot,"Lands short","Too little rollout","Lands at intended distance");
+      assert.deepEqual(await panel.locator('[aria-pressed=true]').evaluateAll(nodes=>nodes.map(n=>n.value)),["Lands at intended distance","Too little rollout"]);
+      await patterns(shot,"Lands at intended distance","Too little rollout");
+      await panel.locator("summary").click();
+     }
      await patterns("full","Clean contact","Digs into turf","Skips into the ball","Inconsistent contact","Starts left","Starts right","Carry varies","Flight too low","Flight too high");
      const pressed=()=>root.locator('[data-pattern="full"][aria-pressed=true]').evaluateAll(nodes=>nodes.map(n=>n.value));
      assert.deepEqual(await pressed(),["Inconsistent contact","Starts right","Flight too high","Carry varies"]);

@@ -771,3 +771,20 @@ assert.equal(steadyPull.title,"Check your start line");
 assert.match(steadyPull.reason,/carry consistency/);
 assert.deepEqual(steadyPull.issues,["full swings — starts left"]);
 console.log("PASS positive shot outcomes, independent misses and carry-gap advice");
+
+for(const key of ["pitch","chips","open"]){
+ const landed=["Clean contact","Starts on line","Lands at intended distance","Flight as intended","Too little rollout"];
+ const profile={shots:key==="open"?"Open-face shots":"Standard pitches",baseline:reliable.baseline,sole:{[key]:landed}};
+ const stopped=wd.decision(profile);
+ assert.match(stopped.plan,/shots that land there/);
+ assert.equal(stopped.issues.length,1);
+ assert.match(stopped.issues[0],/too little rollout/);
+ const short={...profile,sole:{[key]:["Lands short","Rolls as intended"]}};
+ assert.match(wd.decision(short).plan,/first bounces that fall short/);
+ if(key!=="chips")assert.equal(wd.cleanPlay({...profile,play:{reaction:"As intended"}}).reaction,undefined);
+ const changed=soleTools.togglePattern(profile.sole,key,"Lands long");
+ assert.ok(changed.includes("Too little rollout")&&!changed.includes("Lands at intended distance"));
+ assert.deepEqual(soleTools.togglePattern({[key]:["Misses landing spot","Starts left"]},key,"Lands short"),["Starts left","Lands short"]);
+ assert.deepEqual(soleTools.togglePattern({[key]:"Too much rollout"},key,"Rolls as intended"),["Rolls as intended"]);
+}
+console.log("PASS independent carry and rollout tests for pitches, chips and open-face shots");

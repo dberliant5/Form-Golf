@@ -11,17 +11,24 @@ const fields={
  reaction:["How does your wedge finish compared with what you want?","As intended","Rolls too far","Stops too soon","Unpredictable","Not sure"],
  chip:["How do you usually chip with this wedge?","Handle forward","Use the bounce","I use both","I don’t chip with it","Not sure"]
 };
+function reportedRoll(a){
+ const k=({"Standard pitches":"pitch","Open-face shots":"open"})[a.shots];
+ return k&&patterns(a.sole,k).find(v=>["Rolls as intended","Too much rollout","Too little rollout","Unpredictable rollout"].includes(v));
+}
 export function cleanPlay(a){
  const out={};
  if(a.shots&&extraShots.includes(a.play?.second)&&a.play.second!==a.shots)out.second=a.play.second;
  for(const [key,[, ...opts]] of Object.entries(fields)){
   if(a.baseline===none&&["results","reaction"].includes(key))continue;
+  if(key==="reaction"&&reportedRoll(a))continue;
   if(key==="chip"&&a.sole?.chips&&a.play?.chip==="I don’t chip with it")continue;
   if(opts.includes(a.play?.[key]))out[key]=a.play[key];
  }
  return out;
 }
 export function syncSecond(root,a){
+ const finish=root.querySelector('[data-play="reaction"]')?.closest("fieldset");
+ if(finish)finish.hidden=!!reportedRoll(a);
  const select=root.querySelector("[data-second-shot]");
  if(!select)return;
  select.parentElement.hidden=!a.shots;
@@ -38,6 +45,7 @@ export function playQuestions(a,role){
  const play=cleanPlay(a);
  return `<section data-play-for="${role}">
  <style>#ironRoot [data-play-for] .field[hidden]{display:none}
+ #ironRoot [data-play-for] fieldset[hidden]{display:none}
  #ironRoot [data-second-shot]{width:100%;min-height:46px;font:400 16px system-ui;margin:6px 0}
  #ironRoot [data-play-for] fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
  #ironRoot [data-play-for] legend{font:550 16px/1.4 system-ui;margin-bottom:9px}</style>
@@ -96,7 +104,11 @@ export function shotEvidence(a,s){
   "Flight too low":"Compare peak flight and stopping distance at the same carry target.",
   "Flight too high":"Compare flight and carry into the same wind without sacrificing stopping control.",
   "Misses landing spot":"Mark a landing towel and score first bounces separately from rollout.",
-  "Unpredictable rollout":"Land each chip on the same spot and compare the spread of finishing distances.",
+  "Lands short":"Mark the intended landing distance. Count first bounces that fall short, even when the ball rolls close to the hole.",
+  "Lands long":"Mark the intended landing distance. Count first bounces beyond it before judging rollout.",
+  "Too little rollout":"Use the same ball and landing zone. On shots that land there, measure how far short of your finish target the ball stops.",
+  "Too much rollout":"Use the same ball and landing zone. On shots that land there, measure how far past your finish target the ball rolls.",
+  "Unpredictable rollout":"Land each shot on the same spot and compare the spread of finishing distances.",
   "Leading edge sits high":"Open each face by the same amount on a tight lie. Compare leading-edge height and thin strikes.",
   "Slides under the ball":"Repeat from the same grass height. Count shots that slide under and finish short."
  }[miss];
@@ -137,7 +149,7 @@ export function decision(a){
    (cleanGrass&&cleanSand&&["Bunkers","Standard pitches","All-around versatility"].includes(a.shots));
  const evidence=success||failed;
  const specific=evidenceByShot.specific;
- const level=success&&specific&&(a.shots==="Bunkers"||p.reaction==="As intended")&&!issue&&s.stamp&&s.stamp!=="Other markings"&&a.baseline!==other?3:
+ const level=success&&specific&&(a.shots==="Bunkers"||reportedRoll(a)==="Rolls as intended"||p.reaction==="As intended")&&!issue&&s.stamp&&s.stamp!=="Other markings"&&a.baseline!==other?3:
   evidence||evidenceByShot.clean.length>=2||cleanGrass&&cleanSand||issue&&!!(s.sand||s.turf)?2:1;
  const basis=level===3?"Your usual result and contact support keeping this identified setup.":
    level===2?"Based on your reported results. A repeat comparison would strengthen the decision.":
@@ -178,6 +190,6 @@ export function comparisonNote(a,m,reference){
  if(relevant?.startsWith("Digs"))info.push("Count heavy strikes. Keep yours unless this reduces digging without adding thin shots.");
  else if(relevant?.startsWith("Skips"))info.push("Compare thin strikes without accepting more digging.");
  else if(relevant?.startsWith("Clean"))info.push("Reject it if clean contact becomes less reliable.");
- if(["Rolls too far","Stops too soon","Unpredictable"].includes(p.reaction))info.push("There’s no comparative spin measurement for your shot. Test rollout directly.");
+ if(["Too much rollout","Too little rollout","Unpredictable rollout"].includes(reportedRoll(a))||["Rolls too far","Stops too soon","Unpredictable"].includes(p.reaction))info.push("There’s no comparative spin measurement for your shot. Test rollout directly.");
  return info.join(" ");
 }
