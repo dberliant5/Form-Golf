@@ -1,4 +1,4 @@
-import {contrast} from "./fit-decisions.mjs";
+import {contrast,isolateMiss} from "./fit-decisions.mjs";
 // A golfer's own equipment remains a reference even outside the shopping filter.
 export const none="I don’t have one", other="Other / not sure";
 const topics={
@@ -123,21 +123,24 @@ export function ownership(id,a,{lead,own,reference,warning,openFit,only=false}){
  const control=own||reference;
  if(!Number.isFinite(control?.score)||control.unscored)return read("Test yours first","There’s no direct score for your current "+label+". "+repeat);
  if(control.score>=lead.score)return read(keep,(control.score===lead.score?"Yours matches the best fit score. ":"Yours scores higher than the shortlist. ")+repeat);
+ const gate=isolateMiss(id,a);
+ if(gate)return read(gate.title,gate.basis+" "+repeat);
  return read("Test before switching",repeat);
 }
 
 // Compare only traits available on both sides. A reference is never a candidate.
 // Keep fit evidence separate from the golfer's saved test counts.
-export function changeCase(id,reference,next,task,feedback){
+export function changeCase(id,reference,next,task,feedback,gate){
  const satisfied=id!=="wedges"&&feedback?.change==="Nothing — just comparing";
  const same=reference.score===next.score;
  const rated=[reference,next].every(m=>Number.isFinite(m.score)&&!m.unscored);
  const title=satisfied&&rated?"No reason to replace yours":!rated?"Compare in person":same?"No clear upgrade":reference.score>next.score?"Keep your current model":"Test before switching";
  const evidence=contrast(id,reference,next,task||[]);
+ if(gate&&rated&&!satisfied&&next.score>reference.score)return {title:gate.title,evidence,action:gate.check};
  const action=satisfied&&rated?"You didn’t identify a problem to solve. A different profile alone doesn’t justify a purchase.":!rated?"A direct ranking isn’t available.":same?"Keep yours unless the alternative wins on repeat tests.":reference.score>next.score?"Your model has the stronger overall fit on these answers.":"The challenger fits your answers better overall. Switch only if the gain holds up in use.";
  return {title,evidence,action};
 }
-export function compareCurrent(host,reference,models,id,task,feedback){
+export function compareCurrent(host,reference,models,id,task,feedback,gate){
  if(!host||!reference)return;
  const common=m=>Object.keys(reference.factors).filter(k=>reference.factors[k]?.value!=null&&m.factors?.[k]?.value!=null);
  const alternatives=models.filter(m=>m.model!==reference.model&&common(m).length);
@@ -157,7 +160,7 @@ export function compareCurrent(host,reference,models,id,task,feedback){
   const next=alternatives[picker.selectedIndex];
   panel.replaceChildren();
   if(id){
-   const result=changeCase(id,reference,next,task,feedback);
+   const result=changeCase(id,reference,next,task,feedback,gate);
    const headline=add(panel,"h3",result.title);
    headline.dataset.changeCase="";
    add(panel,"p",result.evidence+" "+result.action);

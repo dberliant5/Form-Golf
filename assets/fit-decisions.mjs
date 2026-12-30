@@ -1,11 +1,53 @@
+// A profile can suggest a comparison without isolating the cause of a miss.
+// Keep this decision separate from scores and from the saved test counts.
+export function isolateMiss(id,a={}){
+ const rule=(title,basis,check)=>({title,basis,check});
+ if(id==="fairway"&&["Thin contact","Heavy contact","Contact varies"].includes(a.contact)&&["Too low","Too high"].includes(a.flight))
+  return rule("Check contact before loft","Mishits can change launch. We’ve left height out of the ranking until you check flight on solid strikes.","Compare height on solid strikes from the same lie before changing loft.");
+ if(id==="putter"&&["Start line","Short putts","Everything varies"].includes(a.miss)&&["Push","Pull","Both ways"].includes(a.start)){
+  if(a.evidence!=="Gate or measured data")
+   return rule("Verify the start line","A missed putt can reflect the read, aim or stroke. The finish alone can’t tell you which.","On a straight six-footer, use a gate a foot ahead. Count clean starts separately from makes.");
+  return rule("Separate aim from delivery","You’ve checked the start line. A push or pull alone can’t tell you which neck to buy.","Check face aim at address with a mirror, then roll through a gate. Compare heads at the same length and pace.");
+ }
+ if(id==="ball"&&a.priority?.startsWith("Driver")&&["Feels low","Feels high"].includes(a.driverSpin))
+  return rule("Verify flight before changing balls","You estimated spin by feel. Strike and launch can also change flight.","Alternate balls with one driver and tee height. Compare carry and misses on similar strikes. Check spin on a monitor if available.");
+ if(id==="irons"){
+  const goal=a.priorities?.[0];
+  if(goal==="forgiveness"&&(a.strikeSource!=="confirmed"||a.strikeConsistency!=="consistent"||!a.strike||a.strike==="unknown"))
+   return rule("Map your strike first","A broad dispersion result can’t show how a particular miss performs for you.","Mark your 7-iron face with impact tape or spray. Compare carry on center strikes and your most common miss.");
+  if(goal==="dispersion"&&["left","right","both"].includes(a.direction)){
+   if(a.start===a.direction&&a.curve==="straight")
+    return rule("Check aim before changing irons","Your shots start "+a.direction+" and stay there. A tighter group could still miss the target.","Set an alignment stick on the ground parallel to your target. Check starting direction and dynamic lie before changing heads.");
+   if(a.start==="straight"&&["hook","draw","fade","slice"].includes(a.curve))
+    return rule("Separate curve from start line","You start near target and curve away. A tighter grouping alone doesn’t show that a head corrects the curve.","Mark face contact. Compare how far centered shots curve from the same start line with each 7-iron.");
+  }
+ }
+ return null;
+}
+
+function driverCheck(a){
+ const hit=a.impact;
+ if(!hit)return "";
+ const off=["toe","heel"].includes(hit.side)||["high","low"].includes(hit.height);
+ if(!off)return "";
+ if(hit.source!=="confirmed"||hit.frequency!=="mostly")
+  return "Mark the face with impact spray. Keep tee height fixed and check whether the same miss repeats before changing heads.";
+ const spot=[["high","low"].includes(hit.height)?hit.height:"",["toe","heel"].includes(hit.side)?hit.side:""].filter(Boolean).join(" ");
+ return "Alternate drivers at the same tee height. Compare "+(a.priority==="distance"?"carry":"fairways hit")+" on "+spot+" strikes separately from center strikes.";
+}
+
 // Keep the first exercise and the scorecard on the same goal. Scores and
 // per-trait weights stay in their original fitting's units.
 export function firstTest(id,a={}){
  switch(id){
- case "driver":
-  return a.priority==="distance"?
+ case "driver":{
+  const check=driverCheck(a);
+  const task=a.priority==="distance"?
    [1,"Carry past the same landmark and stay in play. Compare typical carry, including mishits.","Distance","Dispersion","Forgiveness"]:
    [0,"Pick a fairway-width target. Count drives inside it and check how much carry you keep on misses.","Dispersion","Forgiveness","Distance"];
+  if(check)task[1]=check;
+  return task;
+ }
  case "irons":{
   const goal=a.priorities?.[0];
   if(goal==="stopping")return [1,"Use the same approach and count shots that stay on the green after rollout.","Descent angle"];

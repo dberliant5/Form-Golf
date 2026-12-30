@@ -157,8 +157,9 @@ export function decision(a){
  const protect=f.keep&&!["Nothing in particular","Not sure"].includes(f.keep)?f.keep.toLowerCase():"";
  const protection=good.length||protect?" Preserve "+[...good,protect].filter(Boolean).join(" and ")+".":"";
  const checkLine=evidenceByShot.lineOnly&&!gap.concern&&!change&&(!p.reaction||["Not sure","As intended"].includes(p.reaction));
- const title=checkLine?"Check your start line":gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
- const reason=checkLine?issues[0][0].toUpperCase()+issues[0].slice(1)+". A directional miss alone doesn’t show that the grind needs to change."+protection:issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
+ const variable=["Inconsistent contact","Inconsistent"].includes(evidenceByShot.relevant)&&!gap.concern;
+ const title=variable?"Establish repeatable contact":checkLine?"Check your start line":gap.concern&&!evidenceByShot.issues.length?"Recheck your carry gaps":issue?"Test before switching":hold?"Keep your "+club:"Establish a baseline";
+ const reason=variable?"Contact varies on your main shot. Compare strikes from one lie at the same loft before deciding whether a different sole helps."+protection:checkLine?issues[0][0].toUpperCase()+issues[0].slice(1)+". A directional miss alone doesn’t show that the grind needs to change."+protection:issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
    hold?positives+(success?"Your main shot usually works. ":"")+"There’s no clear reason to replace this wedge."+(protect?" Make sure any alternative preserves "+protect+".":""):
    positives+"Check "+(a.shots||"your priority shot").toLowerCase()+" with your current wedge before judging a replacement.";
  return {title,reason,level,basis,plan,issues};

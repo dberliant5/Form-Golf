@@ -20,7 +20,7 @@ function sync(){
  host.dataset.clubTest="driver";
  const evidence=impactReport(report.formImpact);
  if(evidence)anchor.before(evidence);
- const task=firstTest("driver",{priority:report.formPriority});
+ const task=firstTest("driver",{priority:report.formPriority,impact:report.formImpact});
  const linkPair=report.formFinalists&&comparePair(anchor,report.formFinalists.map(row=>({
   model:row.model,current:row.model===current,score:row.score,factors:{"Fit score":{value:row.score.toFixed(1)+" / 100"},
    ...Object.fromEntries(row.factors.map(([name,value])=>[name,{value:value+" / 100",weight:value}]))}

@@ -129,6 +129,9 @@ function init(){
     if(ev.combined<72)return {level:'Worth a side-by-side test',text:`The best new fit is ${gap.toFixed(1)} points ahead, but recommendation support is ${Math.round(Number(ev.combined)||0)}%. FORM will use the result to prioritize testing; developing product evidence is not strong enough for a purchase-level upgrade claim on score separation alone.`};
     const losses=diff.filter(x=>x.delta<=-4);
     if(losses.length)return {level:"Check the trade-off",text:"The challenger leads on "+wins[0].label.toLowerCase()+", but yours leads on "+losses[0].label.toLowerCase()+". Test both on the same target before switching."};
+    const offCenter=['toe','heel'].includes(g?.strike)||['high','low'].includes(g?.strikeVertical);
+    if(offCenter&&(g.strikeSource!=='confirmed'||g.strikeConsistency!=='mostly'))
+      return {level:"Verify your strike first",text:"The challenger leads by "+gap.toFixed(1)+" modeled points. Your impact pattern is uncertain. Check whether that lead holds on comparable strikes before replacing your driver."};
     if(gap<6)return {level:'Worth a side-by-side test',text:`The modeled fit advantage is ${gap.toFixed(1)} points, led by ${wins.slice(0,2).map(x=>x.label.toLowerCase()).join(' and ')||'several smaller gains'}.`};
     return {level:'Strong candidate to test',text:`The challenger leads by ${gap.toFixed(1)} modeled points, mainly on ${wins.slice(0,3).map(x=>x.label.toLowerCase()).join(', ')}. Keep yours unless that advantage repeats on your usual misses as well as centered strikes.`};
   }

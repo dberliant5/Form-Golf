@@ -1,4 +1,4 @@
-import {firstTest} from "./fit-decisions.mjs";
+import {firstTest,isolateMiss} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {ownership,modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
@@ -169,8 +169,9 @@ function results(){
  const trade=comparisons.some(x=>x.advantage>0)&&comparisons.some(x=>x.advantage<0);
  const noSet=S.currentBrand==="No current set";
  const comparingOnly=S.feedback?.change==="Nothing — just comparing";
- const call=noSet?"Compare before choosing":comparingOnly?"Keep your current set":trade?"Weigh the trade-off before switching":hold?"Keep your current set":control?"Test the advantage on grass":"Test before switching";
- const basis=noSet?"Set a benchmark with one 7-iron and the same ball.":comparingOnly?
+ const gate=!noSet&&!comparingOnly&&!trade&&!hold&&control&&isolateMiss("irons",S);
+ const call=gate?gate.title:noSet?"Compare before choosing":comparingOnly?"Keep your current set":trade?"Weigh the trade-off before switching":hold?"Keep your current set":control?"Test the advantage on grass":"Test before switching";
+ const basis=gate?gate.basis:noSet?"Set a benchmark with one 7-iron and the same ball.":comparingOnly?
    ownership("irons",S,{}).basis:trade?"Each set leads on a different measure. Check both with your usual ball.":hold?
    "Yours already leads or ties on your first priority. Look for a repeatable gain before switching.":control?
    "The robot test favors the challenger. Check your own carry and dispersion, including mishits.":
@@ -238,7 +239,7 @@ function render(){
    const available=[...new Set([...(primary?.rows||[]).map(m=>m.model),...names])];
    const reference=current||(S.currentBrand==="No current set"?available[0]:S.currentBrand==="Not sure"?"My current 7-iron":[S.currentBrand,S.currentIrons].filter(x=>x&&x!=="Not sure").join(" "));
    const task=firstTest("irons",{priorities:S.priorities,primary:primary?.label});
-   root.querySelector(".ironHero").dataset.firstCheckText=task[1];
+   root.querySelector(".ironHero").dataset.firstCheckText=isolateMiss("irons",S)?.check||task[1];
    mountTest(testHost,"irons",reference,available,task[0]);
    if(primary)explorer(root.querySelector("[data-explorer]"),primary.rows.map(row=>{
      const factors={};

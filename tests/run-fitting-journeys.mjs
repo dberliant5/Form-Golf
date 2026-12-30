@@ -747,6 +747,7 @@ for(const mobile of [true,false]){
   await driver.locator('#results .formCompare197').first().waitFor();
   await checkOverview(driver.locator('#results'));
   const liveCheck=await driver.locator('#results [data-first-check]').innerText();
+  assert.match(liveCheck,/high toe strikes separately from center strikes/);
   const names=await driver.locator('#results .report100Card h2').allTextContents();
   assert.ok(names.length&&names.every(n=>!n.toLowerCase().startsWith(excluded.toLowerCase()+' ')),excluded);
   assert.ok((await driver.locator('#results').innerText()).includes(name),'missing current model '+name);

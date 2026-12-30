@@ -7,7 +7,7 @@ import {bindPatterns,wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm
 import {ballReferences} from "./release-catalog.mjs";
 import {additions} from "./release-catalog.mjs";
 import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
-import {firstTest} from "./fit-decisions.mjs";
+import {firstTest,isolateMiss} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
 import {ownership,compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
@@ -450,11 +450,12 @@ export function mountCategory(host,id,saved){
      }else mountTest(host,id,label(reference),names.map(label),goal);
    }
    if(done&&output.models.length){
-     const check=id==="fairway"?fairwayCheck(answers):id==="putter"?putterTask(answers).action:
+     const gate=isolateMiss(id,answers);
+     const check=id==="fairway"?[fairwayCheck(answers),gate?.check].filter(Boolean).join(" "):gate?gate.check:id==="putter"?putterTask(answers).action:
       id==="wedges"?shotEvidence(answers,cleanSole(answers)).drill||output.task[1]:output.task[1];
      root.querySelector(".ironHero,.report100Hero").dataset.firstCheckText=check;
    }
-   if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task,answers.feedback);
+   if(done&&output.models.length)compareCurrent(root.querySelector("[data-reference]"),output.reference,output.models,id,output.task,answers.feedback,isolateMiss(id,answers));
    if(done&&id==="wedges"&&output.models.length)wedgeTable(root.querySelector("[data-explorer]"),output.models,answers,output.task,output.reference);
    else if(done)explorer(root.querySelector("[data-explorer]"),output.models,id,output.task);
    if(done&&planned){

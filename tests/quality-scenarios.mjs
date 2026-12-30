@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import {guide} from "../assets/fit-guides.mjs";
-import {firstTest} from "../assets/fit-decisions.mjs";
+import {firstTest,isolateMiss} from "../assets/fit-decisions.mjs";
 import {modes} from "../assets/wedge-fit.mjs";
 import {ironReport} from "../assets/iron-comparison-v1.mjs";
 import {putterTask} from "../assets/putter-fit.mjs";
@@ -94,5 +94,50 @@ for(const id of ["putter","irons","ball","bags","gloves","apparel","fairway"]){
   assert.match(ownership(id,improve,{lead,openFit:true}).title,/in person/);
  });
 }
+scenario("Driver · same fit gap, different evidence",()=>{
+ const hit={strike:"toe",strikeSource:"confirmed",strikeConsistency:"mostly"};
+ assert.match(verdict(70,{combined:90},true,hit),/candidate/);
+ assert.match(verdict(70,{combined:90},true,{...hit,strikeSource:"repeated"}),/Verify/);
+ assert.match(verdict(70,{combined:90},true,{...hit,strikeConsistency:"tends"}),/Verify/);
+ assert.match(verdict(90,{combined:90},true,{...hit,strikeSource:"unknown"}),/Keep/);
+ assert.match(firstTest("driver",{impact:{side:"toe",height:"high",source:"confirmed",frequency:"mostly"}})[1],/high toe/);
+ assert.match(firstTest("driver",{impact:{side:"toe",source:"repeated",frequency:"mostly"}})[1],/spray/);
+});
+scenario("Irons · same finish, different starts",()=>{
+ const a={priorities:["dispersion"],direction:"left",start:"left",curve:"straight"};
+ assert.match(isolateMiss("irons",a).check,/alignment stick/);
+ assert.match(isolateMiss("irons",{...a,start:"straight",curve:"draw"}).check,/curve/);
+ assert.equal(isolateMiss("irons",{...a,direction:"none"}),null);
+ assert.equal(isolateMiss("irons",{...iron,strikeSource:"confirmed"}),null);
+ assert.match(isolateMiss("irons",{...iron,strikeSource:"guess"}).check,/tape/);
+});
+scenario("Fairway · isolate strike before crediting launch",()=>{
+ const ranks=a=>fit("fairway",{...wood,...a}).models.map(m=>[m.model,m.score]);
+ for(const contact of ["Thin contact","Heavy contact","Contact varies"]){
+  for(const flight of ["Too high","Too low"])assert.deepEqual(ranks({contact,flight}),ranks({contact,flight:"About right"}));
+ }
+ assert.notDeepEqual(ranks({contact:"Clean contact"}),ranks({contact:"Thin contact"}));
+});
+scenario("Putter · check evidence before testing a new head",()=>{
+ const a={...putt,baseline:other,evidence:"Mostly feel"};
+ const lead={score:9,factors:{}},reference={score:5,factors:{}};
+ assert.match(ownership("putter",a,{lead,reference}).title,/Verify/);
+ assert.match(changeCase("putter",reference,lead,[],{},isolateMiss("putter",a)).title,/Verify/);
+ assert.match(ownership("putter",putt,{lead,reference}).title,/Separate aim/);
+ assert.match(ownership("putter",a,{lead,own:lead}).title,/Keep/);
+ assert.equal(isolateMiss("putter",{...a,miss:"Speed control"}),null);
+});
+scenario("Ball · distinguish spin impressions from readings",()=>{
+ const a={priority:"Driver distance",driverSpin:"Feels low"};
+ assert.match(isolateMiss("ball",a).check,/similar strikes/);
+ assert.equal(isolateMiss("ball",{...a,driverSpin:"Under 2,000 rpm"}),null);
+ assert.equal(isolateMiss("ball",{...a,priority:"Feel"}),null);
+});
+scenario("Wedge · variable strike on priority shot",()=>{
+ const a={baseline:other,shots:"Standard pitches",sole:{pitch:"Inconsistent contact"}};
+ assert.match(wedgeCall(a).title,/repeatable contact/);
+ assert.equal(wedgeCall({...a,sole:{pitch:"Starts left"}}).title,"Check your start line");
+ assert.equal(wedgeCall({...a,sole:{pitch:"Digs into turf"}}).title,"Test before switching");
+});
 assert.deepEqual(errors,[]);
 console.log("PASS golfer quality scenarios",count);

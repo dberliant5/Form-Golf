@@ -1,3 +1,4 @@
+import {isolateMiss} from "./fit-decisions.mjs";
 import {additions} from "./release-catalog.mjs";
 import {ballGuide,ballBrands} from "./ball-fit.mjs";
 import {bagGuide,shoeGuide} from "./gear-catalog.mjs";
@@ -87,7 +88,8 @@ function baseGuide(id,a,balls,allowed,target){
     +({Rough:3,Tee:-2}[a.lie]||0)+({Hybrid:1,"Fairway wood":-1}[a.look]||0);
   const drawSide=a.handedness==="Left-handed"?"Right":"Left";
   const caution=a.miss===drawSide;
-  const lift=a.flight==="Too low"?1:a.flight==="Too high"?-1:0;
+  const uncertain=isolateMiss("fairway",a);
+  const lift=uncertain?0:a.flight==="Too low"?1:a.flight==="Too high"?-1:0;
   models=longClubs.map(([model,compact,high,draw,detail,watch,url])=>{
     const profile=compact?"Hybrid":"Fairway wood";
     const shape=compact?shapeVote:-shapeVote;
@@ -99,13 +101,13 @@ function baseGuide(id,a,balls,allowed,target){
     const drill="Hit five shots from "+a.lie.toLowerCase()+". Record carry for every shot. "+check;
     return {model,why,risk,drill,url,profile,score,factors:{
       Shape:{value:profile,weight:shape},
-      Flight:{value:high?"Higher launch test":"Check at chosen loft",weight:lift?(high?lift:0):null},
+      Flight:{value:uncertain?"Verify on solid strikes":high?"Higher launch test":"Check at chosen loft",weight:lift?(high?lift:0):null},
       Bias:{value:draw?"Draw tendency":model==="PING G440 Hybrid"?"Varies by loft":"Check setup",weight:caution?(draw?-1:0):null}
     }};
   }).sort((x,y)=>y.score-x.score);
   reason=`${a.role==="Not sure"?"Start with the lie you play most.":"Your main goal is “"+a.role+"”."} ${a.lie==="Tee"?"Tee shots favor testing a fairway wood.":a.lie==="Rough"?"Rough makes a hybrid worth testing first.":"Compare both shapes from "+a.lie.toLowerCase()+"."} ${a.look==="No preference"?"":"You prefer the "+a.look.toLowerCase()+" shape."}`;
   test=a.gap==="Under 15 yd"?"Check for overlap first. You may already have this shot.":a.gap==="Over 25 yd"?"Measure both ends of the gap. Test two lofts before deciding how many clubs belong here.":"Record the median carry of both neighboring clubs and test a club that splits the gap.";
-  extra=`${check} ${a.flight==="Too low"?"Include a higher loft and compare landing angles.":"Check the landing point as well as total distance."} Confirm ${a.handedness.toLowerCase()} availability.`;
+  extra=`${check} ${uncertain?uncertain.check:a.flight==="Too low"?"Include a higher loft and compare landing angles.":"Check the landing point as well as total distance."} Confirm ${a.handedness.toLowerCase()} availability.`;
   break;
  }
  case 'wedges':{
