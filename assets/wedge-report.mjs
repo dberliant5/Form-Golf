@@ -1,6 +1,6 @@
 import {testOrder} from "./wedge-fit.mjs";
 import {gapPanel} from "./wedge-performance.mjs";
-import {decision,comparisonNote} from "./wedge-decision.mjs";
+import {decision,comparisonPoints} from "./wedge-decision.mjs";
 import {buildRows,soleSpecs,soleAdvice,soleSummary,actualStamp} from "./wedge-sole.mjs";
 import {comparePair} from "./fit-explorer.mjs";
 
@@ -19,7 +19,45 @@ export function gradeDetail(m){
 }
 const keys=["Shots","Turf","Delivery"];
 const signal=f=>f.weight==null?"Open":["Different","Close","Match"][f.weight];
+const bullets=items=>'<ul class="wPoints">'+items.map(item=>'<li>'+item+'</li>').join("")+'</ul>';
+function decisionSummary(d){
+ if(!d.takeaway)return "<p>"+d.reason+"</p>";
+ const issue=d.issues[0],good=d.strengths;
+ const main=issue||d.takeaway;
+ return `<dl class="wRead"><div><dt>${issue?"Focus":"Why"}</dt><dd>${main[0].toUpperCase()+main.slice(1)}</dd></div>
+ ${good.length?"<div><dt>Preserve</dt><dd>"+good.slice(0,2).join(" · ")+"</dd></div>":""}</dl>`;
+}
+export function fitHeadline(m){
+ if(m.current)return "Your current model";
+ if(!m.points||grade(m)==="—")return "Compare in person";
+ const scored=keys.filter(k=>m.points[k][1]>0);
+ const hits=scored.filter(k=>m.points[k][0]===m.points[k][1]);
+ if(m.adjustment<0)return "Check the fixed loft gaps";
+ if(scored.length&&hits.length===scored.length)return "Matches all scored priorities";
+ return hits.length?"Matches "+hits.join(" and ").toLowerCase():"Check the trade-offs";
+}
 const css=`
+#ironRoot .wBoard .wSetup summary{cursor:pointer;min-height:44px;padding:11px 0;box-sizing:border-box;color:#234738;font-weight:600}
+#ironRoot .wBoard .wSetup ul{padding-left:19px;margin:3px 0}
+#ironRoot .wBoard .wRange{color:#234738;font-size:15px}
+#ironRoot .wReport .wRead{display:grid;gap:8px;margin:12px 0;font:400 15px/1.45 system-ui;color:white}
+#ironRoot .wRead div{display:grid;grid-template-columns:5em 1fr;gap:8px}
+#ironRoot .wRead dt{font-weight:650;color:#d1e5cc}
+#ironRoot .wRead dd{margin:0}
+#ironRoot .wReport .wGaps{width:100%;border-collapse:collapse;table-layout:fixed;font:400 15px/1.4 system-ui;font-variant-numeric:tabular-nums}
+#ironRoot .wGaps :is(th,td){text-align:right;border-bottom:1px solid #d7e1d9;padding:9px 5px;overflow-wrap:anywhere}
+#ironRoot .wGaps th:first-child{text-align:left}
+#ironRoot .wGaps th{font-weight:550}
+#ironRoot .wGaps .wNearby{color:#153e30;background:#ebf4ec}
+#ironRoot .wReport .wPoints{margin:5px 0 12px;padding-left:19px;font:400 15px/1.45 system-ui}
+#ironRoot .wPoints li+li{margin-top:5px}
+#ironRoot .wReport .wStoryTitle{font:650 18px/1.3 system-ui;margin:0 0 10px}
+#ironRoot .wTable .wStoryGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px 22px;margin-top:10px}
+#ironRoot .wTable .wStoryGrid>div{min-width:0;border-top:1px solid #cedcd1;padding-top:10px}
+#ironRoot .wTable .wStoryGrid b{font:650 15px/1.4 system-ui}
+#ironRoot .wTable .wMath summary{padding:10px 0;font-size:14px}
+#ironRoot .wTable .wMath{margin:0;border:0;background:transparent;padding:0}
+
 #ironRoot.formRead .wReport .confidence{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font:550 14px/1.4 system-ui;color:white}
 #ironRoot.formRead .wReport .confidence meter{height:16px;width:84px;accent-color:#b8e9c4}
 #ironRoot.formRead .wReport .confidence meter::-webkit-meter-bar{background:#ffffff33;border:0}
@@ -85,18 +123,19 @@ const css=`
 export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extra,wedgeNote}){
  const d=decision(a),s=soleSummary(a),label=["","Limited","Moderate","Strong"][d.level];
  const challenger=models.find(m=>!m.current);
- const compare=challenger?comparisonNote(a,challenger,reference):"";
+ const compare=challenger?comparisonPoints(a,challenger,reference):[];
  return `<div id="ironReviewPanel" class="wReport"><style>${css}</style>
  <div class="ironHero"><div class="eyebrow">${a.role?a.role+" · "+a.targetLofts.map(n=>n+"°").join(" / "):"Wedges"} · Your decision</div>
- <h1 tabindex="-1">${d.title}</h1><p>${d.reason}</p>
+ <h1 tabindex="-1">${d.title}</h1>${decisionSummary(d)}
  <div class="confidence"><meter aria-label="Decision confidence" min="0" max="3" value="${d.level}" aria-valuetext="${label}"></meter>Decision confidence · ${label}</div>
- <p class="basis">${d.basis}</p></div>
+ <p class="basis">${d.issues?.length?d.takeaway+" ":""}${d.basis}</p></div>
  ${d.title==="Recheck your carry gaps"?gapPanel(a,models):""}
  <section class="reportBlock"><div data-explorer></div></section>
  ${d.title!=="Recheck your carry gaps"?gapPanel(a,models):""}
  <section class="reportBlock currentIron"><div class="eyebrow">Your baseline</div><h2>${heading}</h2>
- ${s?'<p class="fine">'+s+'</p>':""}
- ${compare?'<p><b>Against '+challenger.model+'</b> · '+compare+'</p>':""}
+ ${s?bullets(s.split("  /  ")):""}
+ ${compare.length?'<b>Against '+challenger.model+'</b>'+bullets(compare):""}
+ ${d.strengths?.length>2?"<b>Also preserve</b>"+bullets(d.strengths.slice(2)):""}
  ${d.plan?'<p>'+d.plan+'</p>':""}
  ${d.issues?.length>1?'<p class="fine">Also check · '+d.issues.slice(1).join(" / ")+'</p>':""}
  <details><summary>How to test</summary>${a.setup?"":"<p>"+extra+"</p>"}<p>${feedbackLine} ${advice}</p><p>${soleAdvice(a)}</p><p class="fine">${wedgeNote}</p></details>
@@ -162,17 +201,23 @@ export function wedgeTable(host,models,a,task,reference){
   host.querySelector("[role=status]").textContent=list.length?"":"No matching wedge. Clear the search to see all options.";
   body.innerHTML=list.map((m,i)=>{
    const open=openFirst&&i===0;
-   const f=m.factors;
+   const f=m.factors,points=comparisonPoints(a,m,reference);
    return `<tr><td><span data-grade="${grade(m)}">${grade(m)}</span><small>#${m.rank}</small></td>
     <td><button type="button" data-row="${m.i}" aria-expanded="${open}" aria-controls="whyWedge${m.i}">${m.model} ${open?"−":"+"}</button>${m.current?"<small>Your wedge</small>":""}
     <small class="wCompact">${k&&keys.includes(k)?k:"Shots"} · ${signal(f[keys.includes(k)?k:"Shots"])}</small></td>
     <td>${m.spec.join("<br>")}</td>
     ${keys.map(key=>'<td class="wWide" data-match="'+f[key].weight+'">'+signal(f[key])+'<small>'+f[key].value+'</small></td>').join("")}</tr>
     <tr class="fitStory" id="whyWedge${m.i}" ${open?"":"hidden"}><td colspan="6">
-     <b>${m.score} of ${m.possible} fit points</b>${gradeDetail(m)}
+     <div class="wStoryTitle">${fitHeadline(m)}</div>
+     <details class="wMath"><summary>${m.score} of ${m.possible} fit points · See breakdown</summary>${gradeDetail(m)}
      ${a.play?.second?`<p>${broad?"Tie-breaker":"Second shot"} · ${a.play.second} · ${m.secondMatch?"Profile match":!m.points.Shots[0]?(broad?"No versatility match, so the tie-breaker doesn’t apply":"Main shot unmatched, so no second priority applied"):"No specific match in this profile"}. No extra points.</p>`:""}
      <p class="wCompact">${keys.map(key=>key+" · "+signal(f[key])+" ("+f[key].value+")").join("<br>")}</p>
-     <p>${m.why}</p>${comparisonNote(a,m,reference)?`<b>Compared with yours</b><p>${comparisonNote(a,m,reference)}</p>`:""}<b>Where it could fall short</b><p>${m.risk}</p><b>Your test</b><p>${m.drill}</p>
+     </details>
+     <div class="wStoryGrid">
+     ${points.length?"<div><b>Compared with yours</b>"+bullets(points)+"</div>":""}
+     <div><b>What to test</b><p>${m.drill}</p></div>
+     <div><b>Why it’s listed</b><p>${m.why}</p></div>
+     <div><b>Where it could fall short</b><p>${m.risk}</p></div></div>
      <a data-source href="${m.url}" target="_blank" rel="noopener noreferrer">Manufacturer specs ↗</a>
     </td></tr>`;
   }).join("");

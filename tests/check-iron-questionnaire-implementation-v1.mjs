@@ -819,3 +819,15 @@ for(let mask=0;mask<31;mask++){
  if(skip.includes("chips"))assert.equal(wd.cleanPlay(a).chip,undefined);
 }
 console.log("PASS independent wedge copies and all 31 nonempty shot combinations");
+
+const sampleSpacing={...gapCase,setup:wp.cleanPlan({PW:{state:"Keep",loft:44},GW:{state:"Keep",loft:50},SW:{state:"Fit",loft:54},LW:{state:"Fit",loft:58}}),
+ distances:{"9i":{carry:125},PW:{carry:115},GW:{carry:104},SW:{carry:95},LW:{carry:82}}};
+const spacingRead=perf.gapRead(sampleSpacing);
+assert.equal(wp.carryHeadline(spacingRead.pairs),"Recorded carry gaps span 9–13 yd");
+assert.match(perf.gapPanel(sampleSpacing),/Keep your spacing.*<details>.*93 yd/s);
+assert.doesNotMatch(perf.gapPanel(sampleSpacing).split("<details>")[0],/93 yd/);
+assert.match(wp.carryHeadline([]),/Add carry/);
+assert.match(wp.carryHeadline([{left:"PW",right:"GW",gap:-2}]),/reverse order/);
+assert.match(wp.carryHeadline([{left:"PW",right:"GW",gap:0}]),/same distance/);
+assert.match(wp.carryHeadline([{gap:11},{gap:11}]),/Even carry/);
+console.log("PASS range, optional midpoint, missing and reversed wedge spacing");

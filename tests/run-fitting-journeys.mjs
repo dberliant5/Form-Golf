@@ -576,11 +576,19 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(await table.locator("[data-pair-compare]").evaluate(el=>!!el.previousElementSibling));
    await rows.first().click();
    assert.equal(await table.locator(".fitStory:visible").count(),1);
+   const detail=table.locator(".fitStory:visible");
+   assert.ok(await detail.locator(".wStoryTitle").isVisible());
+   assert.ok(await detail.locator("[data-fit-math]").isHidden());
+   await detail.locator(".wMath summary").click();
+   assert.ok(await detail.locator("[data-fit-math]").isVisible());
+   await detail.locator(".wMath summary").click();
+   assert.ok(await detail.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+   if(!mobile)assert.deepEqual(await root.locator(".wRead dt").allTextContents(),["Focus","Preserve"]);
   }
   const story=await root.innerText();
   if(id==="wedges"){
     assert.match(story,/Loft, grind and bounce/i);
-    if(!mobile)assert.match(story,/56° · D grind · 12° bounce.*Digs into turf.*Clean exit/);
+    if(!mobile)assert.match(story,/56° · D grind · 12° bounce.*Digs into turf.*Clean exit/s);
   }
   if(id==='fairway'){
     assert.equal(await root.locator('.longRead dd').count(),3);
@@ -698,7 +706,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.match(await root.innerText(),/forward lean/);
    assert.equal(await root.locator(".confidence meter").getAttribute("value"),mobile?"1":"2");
   }
-  if(id==="wedges"&&!mobile)assert.match(await root.innerText(),/20 yd carry .*22 yd total/);
+  if(id==="wedges"&&!mobile){
+   const row=root.locator(".wGaps tbody tr").filter({hasText:"GW → SW"});
+   assert.deepEqual(await row.locator("td").allTextContents(),["20 yd","22 yd"]);
+   assert.equal(await root.locator(".wGaps .wNearby").count(),2);
+   assert.match(await root.locator("[data-gap-read] h2").innerText(),/Recheck spacing around your SW/);
+  }
   if(id==="wedges"&&!mobile)assert.match(await root.innerText(),/56° · D grind · 12° bounce/);
   if(id==='putter')assert.ok((await root.innerText()).includes(baseline));
   assert.deepEqual(errors,[]);

@@ -1,6 +1,6 @@
 import {isShotIssue,patterns,contactRead,stamps,cleanSole,wedgeFamily} from "./wedge-sole.mjs";
 import {none} from "./current-equipment.mjs";
-import {slots} from "./wedge-plan.mjs";
+import {slots,carryHeadline} from "./wedge-plan.mjs";
 
 const yard=n=>Number.isInteger(n)&&n>0&&n<1000?n:null;
 const roles=a=>["9i",...Object.keys(slots).filter(k=>a.setup?.[k]?.state&&a.setup[k].state!=="Skip"&&!(a.setup[k].state==="Fit"&&a[k]?.skip?.includes("full")))];
@@ -110,11 +110,18 @@ export function bindYards(root,a){
 }
 export function gapPanel(a,models=[]){
  if(!a.setup||a.skip?.includes("full"))return "";
- const {action,direction}=gapRead(a);
+ const {action,direction,pairs,midpoint,concern}=gapRead(a);
  const trial=loftTrial(a,models);
+ const nearby=pairs.filter(p=>p.left===a.role||p.right===a.role);
+ const title=direction?"Recheck spacing around your "+a.role:carryHeadline(nearby);
+ const show=n=>n==null?"—":n<0?"Reversed by "+(-n)+" yd":n+" yd";
+ const optional=midpoint&&!concern&&nearby.length===2;
+ const rows=pairs.map(p=>`<tr${nearby.includes(p)?' class="wNearby"':""}><th scope="row">${p.left} → ${p.right}</th><td>${show(p.gap)}</td><td>${show(p.total)}</td></tr>`).join("");
  return `<section class="reportBlock" data-gap-read><div class="eyebrow">Full-swing distances</div>
- <p class="fine">${gaps(a)}</p><p>${action}</p>
+ <h2>${title}</h2>
+ ${rows?'<table class="wGaps" aria-label="Current distance gaps"><thead><tr><th scope="col">Clubs</th><th scope="col">Carry gap</th><th scope="col">Total gap</th></tr></thead><tbody>'+rows+'</tbody></table>':""}
+ ${optional?'<p>Keep your spacing if it covers the shots you need.</p>':'<p>'+action+'</p>'}
  ${trial?'<p><b>Loft test</b> · '+trial+'</p>':""}
  ${direction?'<p class="fine"><a href="https://www.vokey.com/blog/b/vokey-blog/posts/how-to-fill-your-distance-gaps" target="_blank" rel="noopener noreferrer">Vokey’s 10–15 yard guide</a> flags a gap above and another below that range. Your shot needs come first.</p>':""}
- <details><summary>Current yardages</summary><p>${distanceSummary(a)}</p><p class="fine">Gaps use your entries. A test target doesn’t predict what a new wedge will carry.</p></details></section>`;
+ <details><summary>${optional?"Even spacing and current yardages":"Current yardages"}</summary>${optional?"<p><b>"+midpoint+" yd</b> is the midpoint between your neighboring clubs. That’s a reference for testing, not a target you have to hit.</p>":""}<p>${distanceSummary(a)}</p><p class="fine">Gaps use your entries. A test target doesn’t predict what a new wedge will carry.</p></details></section>`;
 }

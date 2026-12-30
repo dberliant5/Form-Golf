@@ -181,12 +181,15 @@ export function decision(a){
  const reason=variable?"Contact varies. Compare strikes from one lie at the same loft before deciding whether a different sole helps."+protection:checkLine?issues[0][0].toUpperCase()+issues[0].slice(1)+". A directional miss alone doesn’t show that the grind needs to change."+protection:issue?issues[0][0].toUpperCase()+issues[0].slice(1)+". Look for a repeatable improvement before switching."+protection:
    hold?positives+(success?(broad?"Your wedge usually works across your mix of shots. ":"Your main shot usually works. "):"")+"There’s no clear reason to replace this wedge."+(protect?" Make sure any alternative preserves "+protect+".":""):
    positives+"Check "+(a.shots||"your priority shot").toLowerCase()+" with your current wedge before judging a replacement.";
- return {title,reason,level,basis,plan,issues};
+ const strengths=[evidenceByShot.clean.join(" and "),...good.slice(evidenceByShot.clean.length),protect].filter(Boolean);
+ const takeaway=checkLine?"Check aim before changing the grind.":variable?"Start with the same lie and loft.":issue?"Switch only if the improvement repeats.":hold?(success?"Your usual shots are working.":"No clear reason to change yet."):"Test your current wedge first.";
+ return {title,reason,level,basis,plan,issues,strengths,takeaway};
 }
 
-export function comparisonNote(a,m,reference){
- if(a.baseline===none)return "";
- if(m.current)return "This is the same model and sole. Confirm the loft and bounce before treating it as the same build.";
+export function comparisonNote(a,m,reference){return comparisonPoints(a,m,reference).join(" ")}
+export function comparisonPoints(a,m,reference){
+ if(a.baseline===none)return [];
+ if(m.current)return ["This is the same model and sole. Confirm the loft and bounce before treating it as the same build."];
  const s=cleanSole(a),p=cleanPlay(a);
  const current=stamps(a.baseline,a.handedness).find(r=>r.label===s.stamp);
  const comparable=current&&(!a.targetLofts||a.targetLofts.includes(current.loft));
@@ -211,5 +214,5 @@ export function comparisonNote(a,m,reference){
  else if(relevant?.startsWith("Skips"))info.push("Compare thin strikes without accepting more digging.");
  else if(relevant?.startsWith("Clean"))info.push("Reject it if clean contact becomes less reliable.");
  if(["Too much rollout","Too little rollout","Unpredictable rollout"].includes(reportedRoll(a))||["Rolls too far","Stops too soon","Unpredictable"].includes(p.reaction))info.push("There’s no comparative spin measurement for your shot. Test rollout directly.");
- return info.join(" ");
+ return info;
 }

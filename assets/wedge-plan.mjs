@@ -74,6 +74,15 @@ export function setRead(plan,reads,pairs){
  const test=fitting(plan).filter(k=>!keep.includes(k)&&!aim.includes(k));
  return [aim.length?"Check the start line with "+aim.join(" + "):"",keep.length?"Keep "+keep.join(" + "):"",test.length?"Test "+test.join(" + "):"No clear reason to switch"].filter(Boolean).join(". ")+".";
 }
+export function carryHeadline(pairs){
+ const problem=pairs.find(p=>p.gap<=0);
+ if(problem)return problem.left+" and "+problem.right+(problem.gap?" carry in reverse order":" carry the same distance");
+ if(!pairs.length)return "Add carry distances to check spacing";
+ if(pairs.length===1)return pairs[0].left+" to "+pairs[0].right+" · "+pairs[0].gap+" yd carry gap";
+ const gaps=pairs.map(p=>p.gap),low=Math.min(...gaps),high=Math.max(...gaps);
+ if(low===high)return "Even carry gaps of "+low+" yd";
+ return "Recorded carry gaps span "+low+"–"+high+" yd";
+}
 export function planBar(plan,active,reads,pairs=[]){
  const keys=fitting(plan);
  const gap=roles.flatMap((k,i)=>{
@@ -85,9 +94,10 @@ export function planBar(plan,active,reads,pairs=[]){
   const retained=roles.filter(k=>plan[k].state==="Keep").map(k=>k+(plan[k].loft?" "+plan[k].loft+"°":""));
   return `<div class="wBoard"><div class="eyebrow">Your wedge setup</div>
    <strong>${setRead(plan,reads,pairs)}</strong>
-   ${retained.length?'<div>Keeping · '+retained.join(" / ")+'</div>':""}
-   ${pairs.length?'<div>Current carry gaps · '+pairs.map(p=>p.left+" → "+p.right+" "+p.gap+" yd").join(" / ")+'</div>':""}
-   ${gap.length?'<div>Planned loft gaps · '+gap.join(" / ")+'</div>':""}
+   ${pairs.length?'<div class="wRange">'+carryHeadline(pairs)+'</div>':""}
+   ${retained.length||gap.length?`<details class="wSetup"><summary>View lofts and spacing</summary>
+   ${retained.length?"<b>Keeping</b> · "+retained.join(" · "):""}
+   ${gap.length?'<div><b>Planned loft gaps</b></div><ul>'+gap.map(x=>"<li>"+x+"</li>").join("")+'</ul>':""}</details>`:""}
    <div role="group" aria-label="Wedge reports">${keys.map(k=>{
     const r=reads[k],keep=r.title==="Keep your "+k;
     return `<button type="button" data-report-slot="${k}" aria-pressed="${active===k}">
