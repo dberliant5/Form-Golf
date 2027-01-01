@@ -1,7 +1,7 @@
 import {firstTest} from "./fit-decisions.mjs";
 import {wedgePicks,modes} from "./wedge-fit.mjs";
 import {grade} from "./wedge-report.mjs";
-import {putterGuide,putterTask} from "./putter-fit.mjs";
+import {putterGuide} from "./putter-fit.mjs";
 import {pools} from "./fit-guides.mjs";
 
 // Read-only examples. No session, report storage or driver state.
@@ -25,7 +25,7 @@ export function sample(id){
   const a={...base,head:"Blade",stroke:"Slight arc",aim:"No preference",feel:"No preference",miss:"Short putts",start:"Push"};
   const {models}=putterGuide(a,pools.putter);
   return {profile:"I play right-handed with a slight arc. I prefer a blade and tend to push short putts.",
-   check:putterTask(a).action+" "+putterTask(a).check,label:"Heads to compare · shape",
+   check:"Hit five short putts with each putter from one spot. Keep the pace similar and count makes, misses left and misses right.",label:"Heads to compare · shape",
    rows:models.slice(0,3).map(x=>[x.model,x.factors.Shape.value]),note:"Check your start line before changing necks. A push alone can’t identify the cause."};
  }
  const a={...base,shots:"Bunkers",delivery:"Steep / digger",conditions:"Soft / lush",bunker:"Soft / fluffy",targetLofts:[56]};

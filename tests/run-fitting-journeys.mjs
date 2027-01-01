@@ -191,7 +191,18 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      assert.deepEqual(groups[1],Array(12).fill('on'));
     }else if(category==="wedges"||category==="putter"){
      const text=await home.locator('#fitGraphic svg').textContent();
-     assert.match(text,category==="wedges"?/Narrow sole.*Wider sole/s:/Gate.*Cup.*Misses right/s);
+     assert.match(text,category==="wedges"?/Narrow sole.*Wider sole/s:/Cup.*Just outside/s);
+     if(category==="putter"){
+      assert.doesNotMatch(await home.locator('.fitSheet').innerText(),/gate/i);
+      const gap=await home.locator('#fitGraphic svg').evaluate(svg=>{
+       const cup=svg.querySelector('circle');
+       const line=svg.querySelector('path[stroke-dasharray]');
+       const start=line.getPointAtLength(0),end=line.getPointAtLength(line.getTotalLength());
+       const slope=(end.y-start.y)/(end.x-start.x);
+       return start.y+slope*(cup.cx.baseVal.value-start.x)-cup.cy.baseVal.value-cup.r.baseVal.value;
+      });
+      assert.ok(gap>5&&gap<10);
+     }
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     assert.ok(await guide.isHidden());
