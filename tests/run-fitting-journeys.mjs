@@ -160,6 +160,24 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     assert.equal(await home.locator('[data-preview][aria-pressed=true]').count(),1);
     assert.equal((await home.locator('#fitKind').innerText()).toLowerCase(),category);
     await home.locator('#fitGraphic svg').waitFor();
+    if(category==="driver"){
+     const map=home.locator('#fitGraphic svg');
+     for(const zone of ['Fairway','Rough','OB'])assert.ok(await map.getByText(zone,{exact:true}).isVisible());
+     const [current,replacement]=await map.evaluate(svg=>{
+      const box=svg.getBoundingClientRect();
+      return [...svg.querySelectorAll('g[fill]')].filter(g=>g.querySelector('.fitShot')).map(g=>
+       [...g.querySelectorAll('.fitShot')].map(c=>{
+        const p=c.getBoundingClientRect();
+        return {x:(p.left+p.width/2-box.left)*400/box.width,y:p.top};
+       }));
+     });
+     assert.equal(current.length,12);
+     assert.equal(replacement.length,12);
+     assert.equal(current.filter(p=>p.x>334).length,2);
+     assert.ok(replacement.every(p=>p.x<334));
+     const averageY=shots=>shots.reduce((n,p)=>n+p.y,0)/shots.length;
+     assert.ok(averageY(replacement)<averageY(current));
+    }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     assert.ok(await guide.isHidden());
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
