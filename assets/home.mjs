@@ -12,31 +12,7 @@ function paragraph(label,text){
  p.append(node("strong",label),text);
  return p;
 }
-let version=0,spot="high";
-const study=home.querySelector(".strikeStudy");
-const points=[...study.querySelectorAll("[data-study]")];
-const engine=globalThis.FORM_DRIVER_VERTICAL_STRIKE_V235;
-const measured=new Map(points.filter(btn=>btn.dataset.study!=="center").map(btn=>[btn.dataset.study,engine?.verticalEvidence({brand:"PING",model:"G440 K"},
- {strike:"toe",strikeSource:"confirmed",strikeConsistency:"mostly",strikeVertical:btn.dataset.study})]));
-const reference=measured.get("high");
-if(reference&&[...measured.values()].every(row=>row?.eligible)){
- const caption=study.querySelector("figcaption");
- caption.hidden=false;
- caption.querySelector("a").href=reference.sourceUrl;
- function choose(btn){
-  spot=btn.dataset.study;
-  for(const point of points)point.setAttribute("aria-pressed",String(point===btn));
-  const row=measured.get(spot);
-  const delta=row?.deltaYards;
-  const text=row?(delta===0?"Same carry as center":Math.abs(delta).toFixed(1)+" yd "+(delta>0?"longer":"shorter")+" than center"):reference.centerCarry+" yd carry";
-  caption.querySelector("output").replaceChildren(node("b",btn.textContent)," · "+text);
-  if(version&&buttons[0].getAttribute("aria-pressed")==="true")display("driver");
- }
- for(const point of points){
-  point.onclick=()=>choose(point);
- }
- choose(points.find(btn=>btn.dataset.study===spot));
-}
+let version=0;
 async function display(id){
  const request=++version;
  for(const btn of buttons)btn.setAttribute("aria-pressed",String(btn.dataset.example===id));
@@ -45,7 +21,7 @@ async function display(id){
  try{
   const {sample}=await import("./home-samples.mjs");
   if(request!==version)return;
-  const {profile,check,label,rows,note,source}=sample(id,spot);
+  const {profile,check,label,rows,note,source}=sample(id);
   const left=node("div"),right=node("div");
   left.append(paragraph("The golfer",profile),paragraph("First check",check));
   if(rows){
@@ -67,7 +43,7 @@ async function display(id){
   body.replaceChildren(left,right);
   body.dataset.ready=id;
  }catch{
-  if(request===version)body.textContent="This example couldn’t load. You can still start your fitting.";
+  if(request===version)body.textContent="This guide couldn’t load. You can still start your fitting.";
  }
 }
 const load=()=>{if(!version)display(buttons[0].dataset.example)};
@@ -159,3 +135,15 @@ function preview(id){
 }
 for(const btn of home.querySelectorAll("[data-preview]"))btn.onclick=()=>preview(btn.dataset.preview);
 preview(selected);
+
+if("IntersectionObserver" in window){
+ const graphic=home.querySelector("#fitGraphic");
+ const reveal=new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)){
+   graphic.classList.remove("awaitView");
+   reveal.disconnect();
+  }
+ },{threshold:0.25});
+ graphic.classList.add("awaitView");
+ reveal.observe(graphic);
+}

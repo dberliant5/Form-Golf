@@ -30,38 +30,13 @@
 
   <section id="page-home" class="page active">
     <div class="homeFrame">
-  <div class="formHero">
-    <div class="formHeroCopy">
-      <div class="fitKicker">Online golf fitting</div>
-      <h1>Find the right clubs<br> for <em>your</em> game.</h1>
-      <p class="formHeroLead">Get equipment recommendations based on how you play.</p>
-      <div class="fitTabs" role="group" aria-label="Preview a fitting">
-        <button type="button" data-preview="driver" aria-pressed="true">Driver</button>
-        <button type="button" data-preview="irons" aria-pressed="false">Irons</button>
-        <button type="button" data-preview="wedges" aria-pressed="false">Wedges</button>
-        <button type="button" data-preview="putter" aria-pressed="false">Putter</button>
-        <button type="button" data-preview="ball" aria-pressed="false">Ball</button>
-      </div>
-      <div class="formHeroActions">
-        <button type="button" id="startHomeDriver" onclick="openFit('driver')">Start driver fitting →</button>
-        <button type="button" id="chooseHomeFit">All fittings ↓</button>
-      </div>
-      <div class="fitFree">Free · No launch monitor required</div>
-    </div>
-    <article class="fitSheet" aria-label="Illustrative fitting example">
-      <div class="fitKicker">Sample fitting <span id="fitKind">Driver</span></div>
-      <div aria-live="polite" aria-atomic="true">
-        <h2 id="fitHeadline">Tame the right miss.</h2>
-        <p id="fitProfile">For a right-handed golfer who often misses right.</p>
-      </div>
-      <div id="fitGraphic"></div>
-      <div class="fitKicker">What to try</div>
-      <p id="fitAdvice">Compare both drivers for carry and how often you miss right.</p>
-      <button type="button" id="seeExample">View sample report →</button>
-    </article>
+  <div class="fitIntro">
+    <div class="fitKicker">Online golf fitting</div>
+    <h1>Find the right clubs for <em>your</em> game.</h1>
+    <p>Choose a fitting to get started. Free · No launch monitor required.</p>
   </div>
   <div id="recentFit" hidden></div>
-  <h2 id="homeChoices" tabindex="-1">Explore all fittings</h2>
+  <h2 id="homeChoices" tabindex="-1">All fittings</h2>
   <div class="equipmentGrid"><button type="button" data-home-fit="driver" aria-label="Start Driver fitting · Strike and ball flight" onclick="openFit('driver')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M49 4 38 22M53 6 42 24M36 20Q7 13 6 29T35 44Q49 41 45 28Z M8 26Q18 19 35 24T39 40M12 30H24M12 34H26M16 38H28"/></svg>
  <span>Driver</span><small>Strike and ball flight</small><i aria-hidden="true">↗</i></button>
@@ -89,31 +64,44 @@
 <button type="button" data-home-fit="gloves" aria-label="Start Gloves fitting · Fit and grip" onclick="openFit('gloves')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M20 46V40L9 26Q9 21 14 23L20 29V11Q22 6 26 11V23 6Q29 1 32 6V22 9Q35 4 38 9V24 15Q41 11 44 15V29L40 40V46ZM20 40H40M27 29H39L37 35H27Z"/></svg>
  <span>Gloves</span><small>Fit and grip</small><i aria-hidden="true">↗</i></button></div>
+  <div class="formHero">
+    <div class="formHeroCopy">
+      <div class="fitKicker">Equipment guide</div>
+      <h2 class="guideTitle">What could <em>change?</em></h2>
+      <p class="formHeroLead">Explore what to look for when you test new equipment.</p>
+      <div class="fitTabs" role="group" aria-label="Choose an illustration">
+        <button type="button" data-preview="driver" aria-pressed="true">Driver</button>
+        <button type="button" data-preview="irons" aria-pressed="false">Irons</button>
+        <button type="button" data-preview="wedges" aria-pressed="false">Wedges</button>
+        <button type="button" data-preview="putter" aria-pressed="false">Putter</button>
+        <button type="button" data-preview="ball" aria-pressed="false">Ball</button>
+      </div>
+      <div class="formHeroActions">
+        <button type="button" id="startHomeDriver" onclick="openFit('driver')">Start driver fitting →</button>
+        <button type="button" id="chooseHomeFit">All fittings ↑</button>
+      </div>
+      <div class="fitFree">These illustrations show possible outcomes. FORM doesn’t calculate your shot dispersion.</div>
+    </div>
+    <article class="fitSheet" aria-label="Equipment illustration">
+      <div class="fitKicker">Illustration <span id="fitKind">Driver</span></div>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="fitHeadline">Tame the right miss.</h2>
+        <p id="fitProfile">For a right-handed golfer who often misses right.</p>
+      </div>
+      <div id="fitGraphic"></div>
+      <div class="fitKicker">What to try</div>
+      <p id="fitAdvice">Compare both drivers for carry and how often you miss right.</p>
+      <button type="button" id="seeExample">See what to test →</button>
+    </article>
+  </div>
   <section class="example" aria-labelledby="sampleHeading">
-    <div class="formEyebrow">Sample report · Illustrative golfer</div>
-    <h2 id="sampleHeading" tabindex="-1">See how a fitting works</h2>
-    <div class="sampleSwitch" role="group" aria-label="Sample fitting">
+    <div class="formEyebrow">On the range</div>
+    <h2 id="sampleHeading" tabindex="-1">What to test</h2>
+    <div class="sampleSwitch" role="group" aria-label="Choose a testing guide">
     <button type="button" data-example="driver" aria-pressed="true">Driver</button><button type="button" data-example="irons" aria-pressed="false">Irons</button><button type="button" data-example="wedges" aria-pressed="false">Wedges</button><button type="button" data-example="putter" aria-pressed="false">Putter</button><button type="button" data-example="ball" aria-pressed="false">Ball</button>
     </div>
     <div id="sampleBody" aria-live="polite" aria-atomic="true"></div>
     <button type="button" id="sampleStart" class="formPrimaryBtn">Start driver fitting →</button>
-  </section>
-  <section class="carryStudy">
-    <div><div class="fitKicker">Driver · Robot test</div><h2>Where do you strike it?</h2>
-    <p>Compare carry across the face of a PING G440 K at 95 mph. Select a strike to see the difference from center.</p></div>
-    <figure class="strikeStudy">
-     <div class="studyFace"><img src="assets/driver-study.webp" alt="Ink sketch of a driver face, toe on the left and heel on the right" width="1100" height="733" fetchpriority="high"></div>
-     <figcaption hidden>
-      <div class="studyChoices" role="group" aria-label="Compare carry by strike location">
-       <button type="button" data-study="center" aria-pressed="false">Center</button>
-       <button type="button" data-study="high" aria-pressed="true">High toe</button>
-       <button type="button" data-study="middle" aria-pressed="false">Middle toe</button>
-       <button type="button" data-study="low" aria-pressed="false">Low toe</button>
-      </div>
-      <output aria-live="polite" aria-atomic="true"></output>
-      <a target="_blank" rel="noopener noreferrer">PING G440 K · 95 mph robot test ↗</a>
-     </figcaption>
-    </figure>
   </section>
   <footer class="homeNote"><h2>Sometimes the best club is the one you already own.</h2>
   <p>Compare your current equipment against the same shots before you switch.</p>

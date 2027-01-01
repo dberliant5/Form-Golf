@@ -145,6 +145,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     assert.equal(await menu.getAttribute('aria-expanded'),'false');
     assert.ok(await menu.evaluate(el=>document.activeElement===el));
    }
+   const beforeSample=await page.evaluate(()=>JSON.stringify(localStorage));
+   assert.equal(await home.locator('.carryStudy,.strikeStudy,[data-study],img[src*="driver-study"]').count(),0);
+   assert.doesNotMatch(await home.innerText(),/sample fitting|sample report/i);
+   assert.ok(await home.evaluate(el=>el.querySelector('.equipmentGrid').getBoundingClientRect().bottom<=el.querySelector('.formHero').getBoundingClientRect().top));
+   assert.match(await home.locator('.fitFree').innerText(),/doesn’t calculate your shot dispersion/);
    for(const category of ['irons','wedges','putter','ball','driver']){
     const tab=home.locator('[data-preview="'+category+'"]');
     await tab.click();
@@ -156,27 +161,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     await home.locator('#seeExample').click();
     await home.locator('#sampleBody[data-ready="'+category+'"]').waitFor();
    }
-   await home.locator('img').evaluate(img=>img.decode());
    assert.ok(await home.locator('#recentFit').isHidden());
-   const beforeSample=await page.evaluate(()=>JSON.stringify(localStorage));
-   const figure=home.locator(".strikeStudy");
-   assert.equal(await figure.locator('.studyFace button').count(),0);
-   for(const [spot,result] of [["high","3.1 yd shorter"],["middle","1.6 yd longer"],["center","226.7 yd carry"],["low","13.1 yd shorter"]]){
-    const point=figure.locator('[data-study="'+spot+'"]');
-    const face=await figure.locator('img').boundingBox();
-    const bounds=await point.boundingBox();
-    assert.ok(bounds.y>=face.y+face.height-1&&bounds.height>=44);
-    assert.ok((await point.innerText()).toLowerCase().includes(spot));
-    if(mobile)await point.tap();else await point.click();
-    assert.ok((await figure.locator("output").innerText()).includes(result));
-    assert.equal(await figure.locator('[aria-pressed=true]').count(),1);
-   }
    await home.locator('#seeExample').click();
-   await home.locator('#sampleBody').getByText("Low toe",{exact:true}).waitFor();
    await home.locator('#sampleBody[data-ready="driver"]').waitFor();
    assert.equal(await home.locator('[data-example]').first().getAttribute('aria-pressed'),'true');
    assert.match(await home.locator('#sampleStart').innerText(),/start driver fitting/i);
-   assert.match(await home.locator('.carryStudy img').getAttribute('src'),/driver-study\.webp/);
    for(const id of ["wedges","driver","putter","irons"]){
     await home.locator('[data-example="'+id+'"]').click();
     const body=home.locator('#sampleBody[data-ready="'+id+'"]');
