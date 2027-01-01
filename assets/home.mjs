@@ -101,7 +101,7 @@ refreshRecent();
 new MutationObserver(()=>{if(home.classList.contains("active"))refreshRecent();else collapseGuide()}).observe(home,{attributes:true,attributeFilter:["class"]});
 window.addEventListener("storage",refreshRecent);
 const previews={
- driver:["Tame the right miss.","For a right-handed golfer who often misses right.","Compare both drivers for carry and how often you miss right.","Current driver","Potential replacement","Two current drives finish out of bounds on the right. The potential replacement lands farther up the hole, with ten drives on the fairway and two in the rough."],
+ driver:["Tame the right miss.","For a right-handed golfer who often misses right.","Compare both drivers for carry and how often you miss right.","Current driver","Potential replacement","Two current drives finish out of bounds on the right. The potential replacement lands farther up the hole, with ten drives on the fairway and two in the right rough."],
  irons:["Hold more greens.","For a golfer whose approaches roll off the back.","Aim for the same landing spot with both irons. Compare how far each ball rolls after it lands.","Current iron","Potential replacement","Five current shots finish long. The potential replacement holds the green on ten of twelve shots, with two just short."],
  wedges:["Match the sole to the turf.","For a steep swing in soft conditions.","Try a wider sole with more bounce. Check whether it glides through the turf without digging.","Deeper divot","Shallower divot","Soft turf in cross section. The narrow sole digs deeper. The wider sole leaves a shallower divot."],
  putter:["Start it on line.","For a golfer who pushes short putts.","Alternate putters on the same short, straight putt. At a consistent pace, which one misses right less often?","Right lip","On line","Overhead view. The solid line leads to the cup. The dashed putt grazes the right edge of the cup."],
@@ -119,7 +119,7 @@ function cloud(x,y,rx,ry,angle,color,offset,pattern){
 // The driver guide is a fixed overhead illustration. Up the page is longer.
 function driverMap(){
  const current=[[-.84,.05],[-.62,-.55],[-.5,.5],[-.32,-.18],[-.18,.73],[.025,-.51],[.06,.24],[.26,-.09],[.42,.61],[.54,-.56],[.76,.14],[.9,-.1]];
- const replacement=[[-.94,-.1],[-.58,-.51],[-.5,.25],[-.28,-.19],[-.23,.79],[.04,.58],[.17,-.64],[.29,.06],[.42,.61],[.54,-.56],[.7,.14],[.95,-.1]];
+ const replacement=[[-.74,.1],[-.43,-.63],[-.5,.25],[-.28,-.19],[-.23,.79],[.04,.58],[.08,-.53],[.29,.06],[.42,.61],[.54,-.56],[.87,.36],[.95,-.1]];
  return `<defs>
    <pattern id="fairwayStripe" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
     <rect width="40" height="40" fill="#dce8bf"/><rect width="20" height="40" fill="#cfdfb2"/>
@@ -137,7 +137,7 @@ function driverMap(){
   <text x="10" y="21">Longer ↑</text><text x="10" y="183">Shorter ↓</text>
   <g stroke="#fffaf0" stroke-width="1.1">
    ${cloud(253,110,128,36,21,copper,0,current)}
-   ${cloud(190,69,96,30,10,green,420,replacement)}
+   ${cloud(204,69,86,30,10,green,420,replacement)}
   </g>`;
 }
 function ironMap(){

@@ -176,7 +176,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      assert.equal(replacement.length,12);
      assert.equal(current.filter(p=>p.x>334).length,2);
      assert.ok(replacement.every(p=>p.x<334));
-     assert.equal(replacement.filter(p=>!p.fairway).length,2);
+     const rough=replacement.filter(p=>!p.fairway);
+     assert.equal(rough.length,2);
+     assert.ok(rough.every(p=>p.x>190),'Both replacement misses stay in the right rough');
      const averageY=shots=>shots.reduce((n,p)=>n+p.y,0)/shots.length;
      assert.ok(averageY(replacement)+30<averageY(current));
     }else if(category==="irons"){
