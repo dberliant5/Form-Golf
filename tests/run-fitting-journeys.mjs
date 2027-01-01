@@ -145,6 +145,17 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     assert.equal(await menu.getAttribute('aria-expanded'),'false');
     assert.ok(await menu.evaluate(el=>document.activeElement===el));
    }
+   for(const category of ['irons','wedges','putter','ball','driver']){
+    const tab=home.locator('[data-preview="'+category+'"]');
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-pressed'),'true');
+    assert.equal(await home.locator('[data-preview][aria-pressed=true]').count(),1);
+    assert.equal((await home.locator('#fitKind').innerText()).toLowerCase(),category);
+    await home.locator('#fitGraphic svg').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    await home.locator('#seeExample').click();
+    await home.locator('#sampleBody[data-ready="'+category+'"]').waitFor();
+   }
    await home.locator('img').evaluate(img=>img.decode());
    assert.ok(await home.locator('#recentFit').isHidden());
    const beforeSample=await page.evaluate(()=>JSON.stringify(localStorage));
@@ -165,7 +176,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await home.locator('#sampleBody[data-ready="driver"]').waitFor();
    assert.equal(await home.locator('[data-example]').first().getAttribute('aria-pressed'),'true');
    assert.match(await home.locator('#sampleStart').innerText(),/start driver fitting/i);
-   assert.match(await home.locator('.formHero img').getAttribute('src'),/driver-study\.webp/);
+   assert.match(await home.locator('.carryStudy img').getAttribute('src'),/driver-study\.webp/);
    for(const id of ["wedges","driver","putter","irons"]){
     await home.locator('[data-example="'+id+'"]').click();
     const body=home.locator('#sampleBody[data-ready="'+id+'"]');

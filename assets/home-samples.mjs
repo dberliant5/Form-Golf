@@ -8,11 +8,13 @@ import {pools} from "./fit-guides.mjs";
 // Read-only examples. No session, report storage or driver state.
 export function sample(id,spot="high"){
  const base={handedness:"Right-handed",brandMode:modes[0][0]};
+ if(id==="ball")return {profile:"My short pitches tend to roll past the hole.",check:"Use the same wedge and landing spot with each ball. Alternate balls for three rounds.",
+ label:"What to compare",rows:[["Pitch","Rollout"],["Approach","Stopping distance"],["Driver","Carry and spread"]],note:"Check that better greenside control still gives you the flight you want on full swings."};
  if(id==="driver"){
   const height=spot==="center"?"high":spot;
   const a={priority:"accuracy",impact:{side:"toe",height,source:"confirmed",frequency:"mostly"}};
   const evidence=globalThis.FORM_DRIVER_VERTICAL_STRIKE_V235?.verticalEvidence({brand:"PING",model:"G440 K"},{strike:"toe",strikeSource:"confirmed",strikeConsistency:"mostly",strikeVertical:height});
-  if(evidence?.eligible)return {profile:spot==="center"?"I play a PING G440 K. I want to compare centered hits with high toe strikes.":"I play a PING G440 K. Impact tape shows I usually make contact "+({high:"high on the toe",middle:"toward the toe at mid-height",low:"low on the toe"})[height]+".",
+  if(evidence?.eligible)return {profile:spot==="center"?"I miss right with my PING G440 K. I want to compare centered hits with high toe strikes.":"I miss right with my PING G440 K. Impact tape shows I usually make contact "+({high:"high on the toe",middle:"toward the toe at mid-height",low:"low on the toe"})[height]+".",
    check:spot==="center"?firstTest(id,a)[1]:techniqueTrial(id,a)||firstTest(id,a)[1],label:"PING G440 K · robot carry at 95 mph",
    rows:[["Center",evidence.centerCarry+" yd"],[height[0].toUpperCase()+height.slice(1)+" toe",evidence.zoneCarry+" yd"]],
    note:"These test distances describe one head. Your carry will vary.",source:evidence.sourceUrl};
