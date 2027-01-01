@@ -1,5 +1,4 @@
 import {firstTest} from "./fit-decisions.mjs";
-import {ironReport} from "./iron-comparison-v1.mjs";
 import {wedgePicks,modes} from "./wedge-fit.mjs";
 import {grade} from "./wedge-report.mjs";
 import {putterGuide,putterTask} from "./putter-fit.mjs";
@@ -16,13 +15,12 @@ export function sample(id){
   label:"Compare equal sets of shots",
   rows:[["Direction","Misses right of the fairway"],["Distance","Typical carry"]],
   note:"Check for new misses left, too. Use your own range results to decide whether the change is worth it."};
- if(id==="irons"){
-  const a={brandMode:"all",priorities:["dispersion","stopping"]};
-  const {shortlist,primary}=ironReport(a);
-  return {profile:"I want a tighter left-to-right spread with my irons.",check:firstTest(id,a)[1],
-   label:primary.label,rows:shortlist.slice(0,3).map(x=>[x.model,x.value+" "+primary.unit]),
-   note:"Published test results. Smaller spreads are tighter. Your distances may differ."};
- }
+ if(id==="irons")return {
+  profile:"I land my approach on the green, but it often rolls off the back.",
+  check:"Alternate irons with the same ball model and target. Mark where each shot lands and where it stops.",
+  label:"Compare shots with similar carry",
+  rows:[["Carry","Distance to first landing"],["Rollout","Landing to finish"],["Result","Shots that stay on the green"]],
+  note:"Use the same green and similar landing spots so changes in slope or firmness don’t skew the comparison."};
  if(id==="putter"){
   const a={...base,head:"Blade",stroke:"Slight arc",aim:"No preference",feel:"No preference",miss:"Short putts",start:"Push"};
   const {models}=putterGuide(a,pools.putter);

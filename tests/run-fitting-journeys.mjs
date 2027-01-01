@@ -177,6 +177,21 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      assert.ok(replacement.every(p=>p.x<334));
      const averageY=shots=>shots.reduce((n,p)=>n+p.y,0)/shots.length;
      assert.ok(averageY(replacement)<averageY(current));
+    }else if(category==="irons"){
+     const groups=await home.locator('#fitGraphic svg').evaluate(svg=>{
+      const surface=svg.querySelector('#puttingSurface');
+      return [...svg.querySelectorAll('g')].filter(g=>g.querySelector('.fitShot')).map(group=>
+       [...group.querySelectorAll('.fitShot')].map(shot=>{
+        const point=new DOMPoint(shot.cx.baseVal.value,shot.cy.baseVal.value)
+         .matrixTransform(shot.getCTM()).matrixTransform(surface.getCTM().inverse());
+        return surface.isPointInFill(point)?'on':point.y<surface.getBBox().y?'long':'other';
+       }));
+     });
+     assert.deepEqual(groups[0].sort(),[...Array(3).fill('long'),...Array(9).fill('on')]);
+     assert.deepEqual(groups[1],Array(12).fill('on'));
+    }else if(category==="wedges"||category==="putter"){
+     const text=await home.locator('#fitGraphic svg').textContent();
+     assert.match(text,category==="wedges"?/Narrow sole.*Wider sole/s:/Gate.*Cup.*Misses right/s);
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     assert.ok(await guide.isHidden());
