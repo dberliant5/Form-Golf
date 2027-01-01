@@ -149,8 +149,13 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(await home.locator('#recentFit').isHidden());
    const beforeSample=await page.evaluate(()=>JSON.stringify(localStorage));
    const figure=home.locator(".strikeStudy");
+   assert.equal(await figure.locator('.studyFace button').count(),0);
    for(const [spot,result] of [["high","3.1 yd shorter"],["middle","1.6 yd longer"],["center","226.7 yd carry"],["low","13.1 yd shorter"]]){
     const point=figure.locator('[data-study="'+spot+'"]');
+    const face=await figure.locator('img').boundingBox();
+    const bounds=await point.boundingBox();
+    assert.ok(bounds.y>=face.y+face.height-1&&bounds.height>=44);
+    assert.ok((await point.innerText()).toLowerCase().includes(spot));
     if(mobile)await point.tap();else await point.click();
     assert.ok((await figure.locator("output").innerText()).includes(result));
     assert.equal(await figure.locator('[aria-pressed=true]').count(),1);

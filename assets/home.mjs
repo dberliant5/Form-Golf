@@ -16,26 +16,26 @@ let version=0,spot="high";
 const study=home.querySelector(".strikeStudy");
 const points=[...study.querySelectorAll("[data-study]")];
 const engine=globalThis.FORM_DRIVER_VERTICAL_STRIKE_V235;
-const measured=points.slice(0,3).map(btn=>engine?.verticalEvidence({brand:"PING",model:"G440 K"},
- {strike:"toe",strikeSource:"confirmed",strikeConsistency:"mostly",strikeVertical:btn.dataset.study}));
-if(measured.every(row=>row?.eligible)){
+const measured=new Map(points.filter(btn=>btn.dataset.study!=="center").map(btn=>[btn.dataset.study,engine?.verticalEvidence({brand:"PING",model:"G440 K"},
+ {strike:"toe",strikeSource:"confirmed",strikeConsistency:"mostly",strikeVertical:btn.dataset.study})]));
+const reference=measured.get("high");
+if(reference&&[...measured.values()].every(row=>row?.eligible)){
  const caption=study.querySelector("figcaption");
  caption.hidden=false;
- caption.querySelector("a").href=measured[0].sourceUrl;
+ caption.querySelector("a").href=reference.sourceUrl;
  function choose(btn){
   spot=btn.dataset.study;
   for(const point of points)point.setAttribute("aria-pressed",String(point===btn));
-  const row=measured[points.indexOf(btn)];
+  const row=measured.get(spot);
   const delta=row?.deltaYards;
-  const text=row?(delta===0?"Same carry as center":Math.abs(delta).toFixed(1)+" yd "+(delta>0?"longer":"shorter")+" than center"):measured[0].centerCarry+" yd carry";
-  caption.querySelector("output").replaceChildren(node("b",btn.getAttribute("aria-label"))," · "+text);
+  const text=row?(delta===0?"Same carry as center":Math.abs(delta).toFixed(1)+" yd "+(delta>0?"longer":"shorter")+" than center"):reference.centerCarry+" yd carry";
+  caption.querySelector("output").replaceChildren(node("b",btn.textContent)," · "+text);
   if(version&&buttons[0].getAttribute("aria-pressed")==="true")display("driver");
  }
  for(const point of points){
-  point.hidden=false;
   point.onclick=()=>choose(point);
  }
- choose(points[0]);
+ choose(points.find(btn=>btn.dataset.study===spot));
 }
 async function display(id){
  const request=++version;

@@ -43,15 +43,14 @@
      <div class="formTrustLine">Free · No launch monitor required</div>
     </div>
     <figure class="strikeStudy">
-     <div class="studyFace" role="group" aria-label="Compare strike locations on a right-handed driver">
-      <img src="assets/driver-study.webp" alt="Ink sketch of a driver face, toe on the left and heel on the right" width="1100" height="733" fetchpriority="high">
-      <button hidden type="button" data-study="high" aria-label="High toe" aria-pressed="true" style="--x:24%;--y:32%"></button>
-      <button hidden type="button" data-study="middle" aria-label="Middle toe" aria-pressed="false" style="--x:24%;--y:55%"></button>
-      <button hidden type="button" data-study="low" aria-label="Low toe" aria-pressed="false" style="--x:24%;--y:78%"></button>
-      <button hidden type="button" data-study="center" aria-label="Center" aria-pressed="false" style="--x:46%;--y:55%"></button>
-     </div>
+     <div class="studyFace"><img src="assets/driver-study.webp" alt="Ink sketch of a driver face, toe on the left and heel on the right" width="1100" height="733" fetchpriority="high"></div>
      <figcaption hidden>
-      <div class="studyHint">Tap a strike point</div>
+      <div class="studyChoices" role="group" aria-label="Compare carry by strike location">
+       <button type="button" data-study="center" aria-pressed="false">Center</button>
+       <button type="button" data-study="high" aria-pressed="true">High toe</button>
+       <button type="button" data-study="middle" aria-pressed="false">Middle toe</button>
+       <button type="button" data-study="low" aria-pressed="false">Low toe</button>
+      </div>
       <output aria-live="polite" aria-atomic="true"></output>
       <a target="_blank" rel="noopener noreferrer">PING G440 K · 95 mph robot test ↗</a>
      </figcaption>

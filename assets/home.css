@@ -70,16 +70,15 @@
 }
 #page-home #sampleBody a{color:white;text-underline-offset:4px;display:inline-block;padding:12px 0;font:500 14px system-ui}
 #page-home .strikeStudy{margin:0 auto;width:100%;max-width:460px;color:#1c4336}
-#page-home .studyFace{position:relative}
+#page-home .studyFace{width:92%;margin:0 auto}
 #page-home .studyFace img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
-#page-home [data-study]{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:46px;height:min(46px,22%);padding:0;background:transparent;border:0;cursor:pointer;border-radius:50%}
-#page-home [data-study]::before{content:"";display:block;margin:auto;width:12px;height:12px;background:#fffdf6;border-radius:50%;border:2px solid #1c493b;box-shadow:0 0 0 3px #fffdf6bc}
-#page-home [data-study][aria-pressed=true]::before{background:#ad4b20;border:3px solid white;box-shadow:0 0 0 2px #ad4b20,0 0 0 8px #ad4b2026}
-#page-home [data-study]:hover::before{outline:2px solid #ad4b20;outline-offset:3px}
+#page-home .studyChoices{display:flex;justify-content:space-around;gap:4px;margin:0 auto 12px;max-width:380px;border-bottom:1px solid #d4ded6}
+#page-home [data-study]{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;min-height:44px;padding:0 2px;font:500 clamp(13px,3.5vw,15px)/1.25 system-ui;letter-spacing:normal;text-transform:none;color:#496354;cursor:pointer}
+#page-home [data-study][aria-pressed=true]{color:#173d30;font-weight:650;border-color:currentColor}
+#page-home [data-study]:hover{color:#173d30;background:#eef2ec}
 #page-home .strikeStudy figcaption{font:400 14px/1.45 system-ui;text-align:center}
-#page-home .studyHint{color:#455b50;font-size:13px}
 #page-home .strikeStudy output{display:block;margin:4px 0 0;font:500 clamp(18px,1.6vw,22px)/1.35 Georgia,serif;font-variant-numeric:tabular-nums}
 #page-home .strikeStudy output b{font-weight:600}
 #page-home .strikeStudy a{display:inline-block;font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#a5b6aa;color:#42594d;padding:8px 0}
-@media(prefers-reduced-motion:no-preference){#page-home [data-study]::before{transition:background .16s,box-shadow .16s}}
+@media(prefers-reduced-motion:no-preference){#page-home [data-study]{transition:background-color .16s,border-color .16s}}
 @media(max-width:760px){#page-home .strikeStudy{max-width:350px}#page-home #homeChoices{margin-top:14px}}
