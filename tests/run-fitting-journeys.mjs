@@ -164,19 +164,21 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      const map=home.locator('#fitGraphic svg');
      for(const zone of ['Fairway','Rough','OB'])assert.ok(await map.getByText(zone,{exact:true}).isVisible());
      const [current,replacement]=await map.evaluate(svg=>{
-      const box=svg.getBoundingClientRect();
+      const surface=svg.querySelector("#driverFairway");
       return [...svg.querySelectorAll('g[fill]')].filter(g=>g.querySelector('.fitShot')).map(g=>
        [...g.querySelectorAll('.fitShot')].map(c=>{
-        const p=c.getBoundingClientRect();
-        return {x:(p.left+p.width/2-box.left)*400/box.width,y:p.top};
+        const p=new DOMPoint(c.cx.baseVal.value,c.cy.baseVal.value)
+         .matrixTransform(c.getCTM()).matrixTransform(surface.getCTM().inverse());
+        return {x:p.x,y:p.y,fairway:surface.isPointInFill(p)};
        }));
      });
      assert.equal(current.length,12);
      assert.equal(replacement.length,12);
      assert.equal(current.filter(p=>p.x>334).length,2);
      assert.ok(replacement.every(p=>p.x<334));
+     assert.equal(replacement.filter(p=>!p.fairway).length,2);
      const averageY=shots=>shots.reduce((n,p)=>n+p.y,0)/shots.length;
-     assert.ok(averageY(replacement)<averageY(current));
+     assert.ok(averageY(replacement)+30<averageY(current));
     }else if(category==="irons"){
      const groups=await home.locator('#fitGraphic svg').evaluate(svg=>{
       const surface=svg.querySelector('#puttingSurface');
@@ -184,11 +186,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        [...group.querySelectorAll('.fitShot')].map(shot=>{
         const point=new DOMPoint(shot.cx.baseVal.value,shot.cy.baseVal.value)
          .matrixTransform(shot.getCTM()).matrixTransform(surface.getCTM().inverse());
-        return surface.isPointInFill(point)?'on':point.y<surface.getBBox().y?'long':'other';
+        return surface.isPointInFill(point)?'on':point.y<surface.getBBox().y?'long':point.y>150&&point.y<175?'short':'other';
        }));
      });
-     assert.deepEqual(groups[0].sort(),[...Array(3).fill('long'),...Array(9).fill('on')]);
-     assert.deepEqual(groups[1],Array(12).fill('on'));
+     assert.deepEqual(groups[0].sort(),[...Array(5).fill('long'),...Array(7).fill('on')]);
+     assert.deepEqual(groups[1].sort(),[...Array(10).fill('on'),'short','short']);
     }else if(category==="wedges"||category==="putter"){
      const text=await home.locator('#fitGraphic svg').textContent();
      assert.match(text,category==="wedges"?/Narrow sole.*Wider sole/s:/Cup.*Right edge/s);

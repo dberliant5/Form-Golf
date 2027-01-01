@@ -101,8 +101,8 @@ refreshRecent();
 new MutationObserver(()=>{if(home.classList.contains("active"))refreshRecent();else collapseGuide()}).observe(home,{attributes:true,attributeFilter:["class"]});
 window.addEventListener("storage",refreshRecent);
 const previews={
- driver:["Tame the right miss.","For a right-handed golfer who often misses right.","Compare both drivers for carry and how often you miss right.","Current driver","Potential replacement","Two current drives finish out of bounds on the right. The potential replacement groups slightly farther up the fairway."],
- irons:["Hold more greens.","For a golfer whose approaches roll off the back.","Aim for the same landing spot with both irons. Compare how far each ball rolls after it lands.","Current iron","Potential replacement","Three current iron shots finish beyond the back edge. All twelve potential replacement shots stop on the green."],
+ driver:["Tame the right miss.","For a right-handed golfer who often misses right.","Compare both drivers for carry and how often you miss right.","Current driver","Potential replacement","Two current drives finish out of bounds on the right. The potential replacement lands farther up the hole, with ten drives on the fairway and two in the rough."],
+ irons:["Hold more greens.","For a golfer whose approaches roll off the back.","Aim for the same landing spot with both irons. Compare how far each ball rolls after it lands.","Current iron","Potential replacement","Five current shots finish long. The potential replacement holds the green on ten of twelve shots, with two just short."],
  wedges:["Match the sole to the turf.","For a steep swing in soft conditions.","Try a wider sole with more bounce. Check whether it glides through the turf without digging.","Deeper divot","Shallower divot","Soft turf in cross section. The narrow sole digs deeper. The wider sole leaves a shallower divot."],
  putter:["Start it on line.","For a golfer who pushes short putts.","Alternate putters on the same short, straight putt. At a consistent pace, which one misses right less often?","Right lip","On line","Overhead view. The solid line leads to the cup. The dashed putt grazes the right edge of the cup."],
  ball:["Control the first bounce.","For a golfer whose pitches roll past the hole.","Land two balls on the same spot. Compare rollout before testing full shots.","More rollout","Less rollout","Two pitches landing together and rolling different distances."]
@@ -119,14 +119,14 @@ function cloud(x,y,rx,ry,angle,color,offset,pattern){
 // The driver guide is a fixed overhead illustration. Up the page is longer.
 function driverMap(){
  const current=[[-.84,.05],[-.62,-.55],[-.5,.5],[-.32,-.18],[-.18,.73],[.025,-.51],[.06,.24],[.26,-.09],[.42,.61],[.54,-.56],[.76,.14],[.9,-.1]];
- const replacement=[[-.84,-.1],[-.62,-.55],[-.44,.53],[-.32,-.18],[-.23,.79],[.04,.58],[.17,-.64],[.26,-.4],[.42,.61],[.54,-.56],[.7,.14],[.9,-.1]];
+ const replacement=[[-.94,-.1],[-.58,-.51],[-.5,.25],[-.28,-.19],[-.23,.79],[.04,.58],[.17,-.64],[.29,.06],[.42,.61],[.54,-.56],[.7,.14],[.95,-.1]];
  return `<defs>
    <pattern id="fairwayStripe" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
     <rect width="40" height="40" fill="#dce8bf"/><rect width="20" height="40" fill="#cfdfb2"/>
    </pattern>
   </defs>
   <rect width="400" height="194" fill="#94b293"/>
-  <path d="M104 0 C133 66 91 135 112 194 H264 C247 130 288 72 265 0Z" fill="url(#fairwayStripe)" stroke="#72936c" stroke-width="1.5"/>
+  <path id="driverFairway" d="M104 0 C133 66 91 135 112 194 H264 C247 130 288 72 265 0Z" fill="url(#fairwayStripe)" stroke="#72936c" stroke-width="1.5"/>
   <rect x="334" width="66" height="194" fill="#ebcdbc"/>
   <path d="M334 0V194" stroke="#965636" stroke-width="2"/>
   <path d="M334 0V194" stroke="white" stroke-width="2.5" stroke-dasharray="8 5"/>
@@ -137,12 +137,12 @@ function driverMap(){
   <text x="10" y="21">Longer ↑</text><text x="10" y="183">Shorter ↓</text>
   <g stroke="#fffaf0" stroke-width="1.1">
    ${cloud(253,110,128,36,21,copper,0,current)}
-   ${cloud(190,83,78,30,10,green,420,replacement)}
+   ${cloud(190,69,96,30,10,green,420,replacement)}
   </g>`;
 }
 function ironMap(){
- const current=[[-51,-40],[-11,-56],[29,-45],[-64,-10],[18,-15],[49,-15],[-32,-17],[-54,21],[30,7],[60,20],[-13,34],[52,41]];
- const replacement=[[-48,-5],[-37,17],[-31,-21],[-18,4],[-7,23],[10,8],[17,-16],[34,18],[46,1],[28,-6],[-12,-19],[3,26]];
+ const current=[[-51,-40],[-11,-56],[29,-45],[-68,-7],[18,-15],[45,-41],[-26,-43],[-54,21],[30,7],[60,20],[-13,34],[52,41]];
+ const replacement=[[-48,-5],[-28,58],[-31,-21],[-18,4],[-7,23],[10,8],[17,-16],[34,18],[46,1],[28,-6],[-12,-19],[23,62]];
  function group(points,x,y,rx,ry,angle,color,delay){
   return `<g transform="translate(${x} ${y})" fill="${color}" stroke="#fff9ed">
    <ellipse class="fitOval" transform="rotate(${angle})" rx="${rx}" ry="${ry}" stroke="${color}" fill-opacity=".1"/>
@@ -160,8 +160,8 @@ function ironMap(){
  <path id="puttingSurface" d="M93 86C112 42 151 48 189 48S257 34 293 76S292 155 256 161C214 166 199 147 154 163S68 140 93 86Z" fill="url(#greenMow)" stroke="#719560" stroke-width="5"/>
  <g font-size="14" font-weight="600" fill="#173d2d">
  <text x="12" y="22">Long ↑</text><text x="15" y="183">Front</text></g>
- ${group(current,210,74,77,63,17,copper,0)}
- ${group(replacement,197,107,55,35,7,green,420)}
+ ${group(current,210,74,84,63,17,copper,0)}
+ ${group(replacement,197,107,56,39,7,green,420)}
  <ellipse cx="197" cy="107" rx="5" ry="2.6" fill="#15362b"/>
  <path d="M197 107V70" stroke="#233e2c" stroke-width="2"/>
  <path d="M198 70L218 76L198 83Z" fill="#b44326" stroke="#fff8e6" stroke-width=".8"/>`;
