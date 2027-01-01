@@ -12,7 +12,7 @@ const fields={
  chip:["How do you usually chip with this wedge?","Handle forward","Use the bounce","I use both","I don’t chip with it","Not sure"]
 };
 function reportedRoll(a){
- const k=({"Standard pitches":"pitch","Open-face shots":"open"})[a.shots];
+ const k=({"Standard pitches":"pitch","Open-face shots":"open",Chips:"chips"})[a.shots];
  return k&&patterns(a.sole,k).find(v=>["Rolls as intended","Too much rollout","Too little rollout","Unpredictable rollout"].includes(v));
 }
 function canAsk(a,key){
@@ -47,12 +47,16 @@ export function syncSecond(root,a){
  if(result)result.textContent=broad?"How often does your "+role+" work well across the shots you play?":fields.results[0];
  select.parentElement.hidden=!a.shots||!otherShots(a).length;
  select.parentElement.querySelector("[data-shot-label]").textContent=broad?"Is there one shot you especially want to cover? (optional)":"Which other shot matters with your "+role+"? (optional)";
- select.parentElement.querySelector(".fine").textContent=broad?"Versatility comes first. This choice only breaks ties between equally versatile fits.":"Used only to separate equal fits for your main shot.";
+ const updateHint=()=>{
+  select.parentElement.querySelector(".fine").textContent=a.shots==="Chips"?"Test chips first. Grades use turf and delivery. The optional shot is for practice only.":select.value==="Chips"?"Adds a chipping test. Chips don’t change grades or break ties.":broad?"Versatility comes first. This choice only breaks ties between equally versatile fits.":"Used only to separate equal fits for your main shot.";
+ };
  select.replaceChildren(new Option(broad?"No preference":"No second priority",""),
   ...otherShots(a).map(v=>new Option(v,v)));
  if(a.play.second===a.shots)delete a.play.second;
  select.value=cleanPlay(a).second||"";
+ updateHint();
  select.onchange=()=>{
+  updateHint();
   if(select.value&&select.value!==a.shots)a.play.second=select.value;
   else delete a.play.second;
  };
@@ -77,7 +81,7 @@ export function playQuestions(a,role){
 }
 export function playSummary(a){
  const p=cleanPlay(a);
- return [p.second&&(a.shots==="All-around versatility"?"Tie-breaker · ":"Second shot · ")+p.second,p.results&&"Success · "+p.results,p.spin&&"Spin · "+p.spin,p.reaction&&"Finish · "+p.reaction,p.chip&&"Chips · "+p.chip].filter(Boolean).join(" / ");
+ return [p.second&&(p.second==="Chips"||a.shots==="Chips"?"Practice · ":a.shots==="All-around versatility"?"Tie-breaker · ":"Second shot · ")+p.second,p.results&&"Success · "+p.results,p.spin&&"Spin · "+p.spin,p.reaction&&"Finish · "+p.reaction,p.chip&&"Chips · "+p.chip].filter(Boolean).join(" / ");
 }
 function shotPlan(p){
  const chip={
@@ -148,7 +152,9 @@ export function decision(a){
  const p=cleanPlay(a),s=cleanSole(a),f=a.feedback||{},club=a.role||"wedge";
  const evidenceByShot=shotEvidence(a,s),gap=gapRead(a);
  const shaft=patterns(s,"full").some(v=>["Carry varies","Flight too high","Flight too low"].includes(v))?"If that pattern repeats on centered strikes, try a shaft comparison with the same head and loft. Change weight first, then flex separately. Compare carry spread and retest touch shots.":"";
- const plan=[evidenceByShot.drill,shaft,shotPlan(p)].filter(Boolean).join(" ");
+ const practice=p.second==="Chips"?"Chip from the same lie with both wedges. Compare rollout and count finishes inside a marked circle.":
+  a.shots==="Chips"&&p.second?"After chipping, compare both wedges on "+p.second.toLowerCase()+".":"";
+ const plan=[evidenceByShot.drill,practice,shaft,shotPlan(p)].filter(Boolean).join(" ");
  if(a.baseline===none)return {title:"Find your first "+club,level:1,reason:"Use the shortlist to set a benchmark. Compare two options on the same shots.",basis:"No current wedge to compare.",plan};
  const cleanGrass=s.turf==="Clean contact",cleanSand=contactRead(s,"sand")==="Clean exit";
  const good=[...evidenceByShot.clean,...evidenceByShot.strengths.slice(0,1),cleanGrass&&"clean turf contact",cleanSand&&"clean bunker exits",p.reaction==="As intended"&&"the rollout you want"].filter(Boolean);

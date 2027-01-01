@@ -38,7 +38,7 @@ export function activeShots(a){
 export function shotChoices(a){
  const keys=activeShots(a);
  if(keys.length===1)return [uses[keys[0]]];
- return [...keys.filter(k=>k!=="chips").map(k=>uses[k]),"All-around versatility"];
+ return [...keys.map(k=>uses[k]),"All-around versatility"];
 }
 export function copyWedge(source){
  const sole={};
@@ -169,7 +169,7 @@ export function bindPatterns(root,club){
   e.stopPropagation();
   const k=button.dataset.pattern,v=button.value;
   const picked=togglePattern(club.sole,k,v);
-  if(outcomes[k]===touch&&touchRoll.includes(v)&&club.play&&({pitch:"Standard pitches",open:"Open-face shots"})[k]===club.shots&&k!=="chips")delete club.play.reaction;
+  if(outcomes[k]===touch&&touchRoll.includes(v)&&club.play&&uses[k]===club.shots)delete club.play.reaction;
   club.sole=cleanSole({...club,sole:{...club.sole,[k]:picked}});
   if(k==="chips"&&picked.length&&club.play?.chip==="I don’t chip with it")delete club.play.chip;
   for(const option of button.closest("details").querySelectorAll("[data-pattern]")){

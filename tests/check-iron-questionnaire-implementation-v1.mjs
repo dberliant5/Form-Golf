@@ -657,7 +657,8 @@ for(const shots of [...extraShots,"All-around versatility"]){
     assert.equal(m.score,old.score);
     assert.equal(m.possible,old.possible);
     assert.equal(wedgeGrade(m),wedgeGrade(old));
-    if(second===shots||!m.points.Shots[0])assert.equal(m.secondMatch,"");
+    if(second==="Chips")assert.equal(m.model,before[i].model);
+    if(second==="Chips"||second===shots||!m.points.Shots[0])assert.equal(m.secondMatch,"");
     if(i)assert.ok(testOrder(after[i-1],m)<=0);
    }
   }
@@ -793,6 +794,11 @@ for(const key of ["pitch","chips","open"]){
 console.log("PASS independent carry and rollout tests for pitches, chips and open-face shots");
 
 const broadSW={...reliable,shots:"All-around versatility",play:{results:"Most of the time",second:"Bunkers"}};
+const chipTrial={...broadSW,skip:[],play:{second:"Chips"}};
+assert.match(wd.playSummary(chipTrial),/Practice · Chips/);
+assert.match(wd.decision(chipTrial).plan,/Chip from the same lie/);
+assert.equal(wd.cleanPlay({...chipTrial,shots:"Chips"}).second,undefined);
+assert.equal(wd.cleanPlay({...chipTrial,skip:["chips"]}).second,undefined);
 assert.match(wd.playSummary(broadSW),/Tie-breaker · Bunkers/);
 assert.doesNotMatch(wd.decision(broadSW).reason,/main shot|priority shot/);
 assert.match(wd.playSummary(reliable),/Most of the time/);
@@ -809,6 +815,7 @@ for(let mask=0;mask<31;mask++){
  const a={...fromSW,skip};
  const allowed=soleTools.shotChoices(a);
  assert.ok(allowed.length);
+ for(const k of soleTools.activeShots(a))assert.ok(allowed.includes(soleTools.uses[k]));
  for(const k of skip){
   assert.ok(!allowed.includes(soleTools.uses[k]));
   assert.equal(soleTools.cleanSole(a)[k],undefined);

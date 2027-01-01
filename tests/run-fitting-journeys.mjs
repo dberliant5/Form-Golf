@@ -404,14 +404,20 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        assert.equal(await second.inputValue(),"");
        assert.match(await root.innerText(),/one shot you especially want to cover/);
        assert.match(await root.innerText(),/work well across the shots you play/);
-       assert.equal(await second.locator("option").count(),5);
+       assert.equal(await second.locator("option").count(),6);
        assert.equal(await second.locator("option").first().innerText(),"No preference");
+       await second.selectOption("Chips");
+       assert.match(await root.innerText(),/Adds a chipping test/);
+       await click("Chips");
+       assert.equal(await second.locator('option[value="Chips"]').count(),0);
+       assert.match(await root.innerText(),/Test chips first/);
+       await click("All-around versatility");
        await second.selectOption("Standard pitches");
        await click("Bunkers");
        assert.match(await root.innerText(),/Which other shot matters/);
        assert.equal(await second.inputValue(),"");
        assert.equal(await second.locator('option[value="Bunkers"]').count(),0);
-       assert.equal(await second.locator("option").count(),4);
+       assert.equal(await second.locator("option").count(),5);
        await second.selectOption("Full swings");
        await click("Most of the time","Check then release","As intended","Use the bounce");
      }else{

@@ -1,4 +1,4 @@
-import {stamps,wedgeFamily} from "./wedge-sole.mjs";
+import {uses,stamps,wedgeFamily} from "./wedge-sole.mjs";
 import {additions} from "./release-catalog.mjs";
 // Tags describe test scenarios, not measured performance.
 const catalog=[
@@ -59,11 +59,11 @@ export function eligibleBrands({brandMode,brands=[]},pool=wedgeBrands){
  if(mode<1||!picked.length||mode===3&&picked.length!==1)return [];
  return mode===2?pool.filter(b=>!picked.includes(b)):picked;
 }
-export const extraShots=["Full swings","Standard pitches","Open-face shots","Bunkers"];
+export const extraShots=Object.values(uses);
 function secondaryMatch(a,tags){
  const shot=a.play?.second;
  if(a.skip?.includes({"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[shot]))return "";
- if(!extraShots.includes(shot)||shot===a.shots)return "";
+ if(shot==="Chips"||!extraShots.includes(shot)||shot===a.shots)return "";
  const key={"Full swings":"full","Standard pitches":"pitch","Open-face shots":"open",
   Bunkers:a.bunker==="Firm / shallow sand"?"tight":"sand"}[shot];
  return tags.includes(key)?shot:"";

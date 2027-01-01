@@ -57,7 +57,7 @@ export function firstTest(id,a={}){
  case "wedges":
   if(a.shots==="Bunkers")return [1,"From "+({"Soft / fluffy":"soft sand","Firm / shallow sand":"firm sand"}[a.bunker]||"your usual bunker")+", count first attempts that clear the lip and stay on the green. Compare the same loft where possible.","Shots","Turf","Delivery"];
   if(a.shots==="Full swings")return [2,"Pick a carry window between your neighboring clubs. Count full swings landing inside it, then check for overlap.","Shots","Delivery","Turf"];
-  if(a.shots==="Chips")return [0,"Chip from the same lie to a marked circle. Count finishes inside it and compare rollout.","Turf","Delivery"];
+  if(a.shots==="Chips"||(a.shots==="All-around versatility"&&a.play?.second==="Chips"&&!a.skip?.includes("chips")))return [0,"Chip from the same lie to a marked circle. Count finishes inside it and compare rollout.","Turf","Delivery"];
   if(a.shots==="All-around versatility"&&a.skip?.length)return [0,"Alternate the shots you use with this wedge. Pick a target for each and compare results shot by shot.","Shots","Turf","Delivery"];
   if(!a.skip?.includes("pitch")&&["Rolls too far","Stops too soon","Unpredictable"].includes(a.play?.reaction))
    return [3,"Use the same ball and landing spot. Mark a finish window and count pitches that land on target and stop inside it.","Shots","Turf","Delivery"];
