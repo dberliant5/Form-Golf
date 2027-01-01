@@ -56,10 +56,10 @@ export function explorer(host,models,category,task){
    ${traits.map(([k,v])=>`<div class="putterMetric"><span>${escape(k)}</span><span>${escape(v.value)}</span><strong>${v.weight==null?"Open":["Different","Close","Match"][v.weight]}</strong></div>`).join("")}
    <div class="report100Read"><section><b>What makes the case</b><p>${escape(m.why)}</p></section><section><b>What to watch</b><p>${escape(m.risk)}</p></section></div>
    `:`${traits.length?`<div class="fitTraits">${traits.map(([k,v])=>`<span>${escape(k)} · ${escape(v.value)}</span>`).join("")}</div>`:""}
-   <b>Why it could fit</b><p>${escape(m.why)}</p>
-   <b>Where it could fall short</b><p>${escape(m.risk)}</p>
+   <div class="fitReasons"><section><b>Why it could fit</b><p>${escape(m.why)}</p></section>
+   <section><b>Where it could fall short</b><p>${escape(m.risk)}</p></section></div>
    `}
-   ${comparison}<b>What to test</b><p>${escape(m.drill)}</p>
+   ${comparison}<div class="fitTry"><b>What to test</b><p>${escape(m.drill)}</p></div>
    ${m.url?`<a data-source href="${escape(m.url)}" target="_blank" rel="noopener noreferrer">${category==="ball"?"2025 robot test ↗":"View source ↗"}</a>`:""}
    </td></tr>`;
   }).join("");

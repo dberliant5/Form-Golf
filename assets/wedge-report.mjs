@@ -25,7 +25,7 @@ function decisionSummary(d){
  const issue=d.issues[0],good=d.strengths;
  const main=issue||d.takeaway;
  return `<dl class="wRead"><div><dt>${issue?"Focus":"Why"}</dt><dd>${main[0].toUpperCase()+main.slice(1)}</dd></div>
- ${good.length?"<div><dt>Preserve</dt><dd>"+good.slice(0,2).join(" · ")+"</dd></div>":""}</dl>`;
+ ${good.length?"<div><dt>Preserve</dt><dd>"+(good.length>1?bullets(good.slice(0,2)):good[0])+"</dd></div>":""}</dl>`;
 }
 export function fitHeadline(m){
  if(m.current)return "Your current model";
@@ -58,8 +58,15 @@ const css=`
 #ironRoot .wTable .wMath summary{padding:10px 0;font-size:14px}
 #ironRoot .wTable .wMath{margin:0;border:0;background:transparent;padding:0}
 
-#ironRoot.formRead .wReport .confidence{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font:550 14px/1.4 system-ui;color:white}
-#ironRoot.formRead .wReport .confidence meter{height:16px;width:84px;accent-color:#b8e9c4}
+#ironRoot .wReport .wRead .wPoints{margin:0}
+#ironRoot .wReport .fitCover .wConfidence{background:none;border:0;padding:0;margin:4px 0 0;color:white}
+#ironRoot .wReport .fitCover .wConfidence summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font:inherit;color:inherit;padding:0;background:none}
+#ironRoot .wConfidence summary::-webkit-details-marker{display:none}
+#ironRoot .wConfidence summary:after{content:"+";font:20px system-ui;color:#d1e5cc}
+#ironRoot .wConfidence[open] summary:after{content:"−"}
+#ironRoot .wReport .currentIron h3{margin:18px 0 8px;border-top:1px solid #ccd9d1;padding-top:16px;font:600 18px/1.3 system-ui}
+#ironRoot.formRead .wReport .confidence{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:550 14px/1.4 system-ui;color:white}
+#ironRoot.formRead .wReport .confidence meter{height:16px;width:clamp(40px,13vw,84px);accent-color:#b8e9c4}
 #ironRoot.formRead .wReport .confidence meter::-webkit-meter-bar{background:#ffffff33;border:0}
 #ironRoot.formRead .wReport .confidence meter::-webkit-meter-optimum-value{background:#b8e9c4}
 #ironRoot.formRead .wReport .fitCover .basis{font-size:14px;color:#dbece2;margin:4px 0}
@@ -127,8 +134,9 @@ export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extr
  return `<div id="ironReviewPanel" class="wReport"><style>${css}</style>
  <div class="ironHero"><div class="eyebrow">${a.role?a.role+" · "+a.targetLofts.map(n=>n+"°").join(" / "):"Wedges"} · Your decision</div>
  <h1 tabindex="-1">${d.title}</h1>${decisionSummary(d)}
- <div class="confidence"><meter aria-label="Decision confidence" min="0" max="3" value="${d.level}" aria-valuetext="${label}"></meter>Decision confidence · ${label}</div>
- <p class="basis">${d.issues?.length?d.takeaway+" ":""}${d.basis}</p></div>
+ ${d.issues?.length?`<p class="wRule"><strong>${d.takeaway}</strong></p>`:""}
+ <details class="wConfidence"><summary><span class="confidence"><meter aria-label="Decision confidence" min="0" max="3" value="${d.level}" aria-valuetext="${label}"></meter>Decision confidence · ${label}</span></summary>
+ <p class="basis">${d.basis}</p></details></div>
  ${d.title==="Recheck your carry gaps"?gapPanel(a,models):""}
  <section class="reportBlock"><div data-explorer></div></section>
  ${d.title!=="Recheck your carry gaps"?gapPanel(a,models):""}
@@ -136,9 +144,9 @@ export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extr
  ${s?bullets(s.split("  /  ")):""}
  ${compare.length?'<b>Against '+challenger.model+'</b>'+bullets(compare):""}
  ${d.strengths?.length>2?"<b>Also preserve</b>"+bullets(d.strengths.slice(2)):""}
- ${d.plan?'<p>'+d.plan+'</p>':""}
- ${d.issues?.length>1?'<p class="fine">Also check · '+d.issues.slice(1).join(" / ")+'</p>':""}
- <details><summary>How to test</summary>${a.setup?"":"<p>"+extra+"</p>"}<p>${feedbackLine} ${advice}</p><p>${soleAdvice(a)}</p><p class="fine">${wedgeNote}</p></details>
+ ${d.steps.length?'<h3>Your practice plan</h3><ul class="fitSteps">'+d.steps.map(([label,text])=>'<li><strong>'+label+'</strong> '+text+'</li>').join("")+'</ul>':""}
+ ${d.issues?.length>1?'<b>Also check</b>'+bullets(d.issues.slice(1)):""}
+ <details><summary>How to test</summary>${a.setup?"":"<p>"+extra+"</p>"}${[feedbackLine,advice,soleAdvice(a)].some(Boolean)?bullets([feedbackLine,advice,soleAdvice(a)].filter(Boolean)):""}<p class="fine">${wedgeNote}</p></details>
  </section></div>`;
 }
 export function closeRead(a,models,reference){

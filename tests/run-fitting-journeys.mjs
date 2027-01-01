@@ -481,6 +481,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.equal(await root.locator(".fitCover h1").innerText(),"Keep your LW");
    assert.match(await table.locator(".fitStory").first().textContent(),/Second shot · Full swings/);
    assert.equal(await root.locator(".confidence meter").getAttribute("value"),"3");
+   const confidence=root.locator(".wConfidence");
+   assert.ok(await confidence.locator(".basis").isHidden());
+   await confidence.locator("summary").click();
+   assert.ok(await confidence.locator(".basis").isVisible());
+   await confidence.locator("summary").click();
+   assert.ok(await root.locator(".currentIron .fitSteps li strong").first().isVisible());
    assert.match(await root.innerText(),/normal release/);
    assert.match(await root.innerText(),/60° · K grind · 6° bounce/);
    assert.ok((await table.locator(".wTable tbody tr:not(.fitStory) td:nth-child(3)").allTextContents()).every(x=>x.includes("60°")&&!x.includes("56°")));

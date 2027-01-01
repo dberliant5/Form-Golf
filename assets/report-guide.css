@@ -97,3 +97,22 @@
 #ironRoot .wBoard button[data-report-slot]{display:grid;grid-template-columns:minmax(5em,auto) 1fr auto;gap:10px;align-items:center;padding:9px 12px;min-height:46px;background:white;color:#204537;border:1px solid #ccd8cf;border-radius:9px;font:450 15px/1.4 system-ui;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 #ironRoot .wBoard button[data-report-slot][aria-pressed=true]{background:#e6f1e9;border-color:#38604d}
 #ironRoot .wBoard button b{color:inherit;font:600 15px/1.4 system-ui}
+
+/* Separate the decision, evidence and first action at reading size. */
+:is(#ironRoot,#results).formRead .fitCover [data-first-check]{
+ padding:10px 14px;border-left:3px solid #b4dbba;background:#ffffff0c;
+ border-radius:0 8px 8px 0;box-sizing:border-box;min-width:0;text-wrap:pretty
+}
+#ironRoot.formRead .reportBlock .fitSteps{
+ margin:8px 0 14px;padding-left:1.18em;max-width:66ch;
+ font:400 15px/1.5 system-ui;color:#314d42;text-wrap:pretty
+}
+#ironRoot.formRead .fitSteps li+li{margin-top:8px}
+#ironRoot.formRead .reportBlock :is(.fitSteps,.wPoints) li::marker{color:#527f64}
+#ironRoot.formRead .fitSteps strong{color:#153d30;font:650 15px/1.5 system-ui;margin-right:.3em}
+#ironRoot.formRead .fitReasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 24px}
+#ironRoot.formRead .fitReasons section{padding:14px 0 0;border-top:1px solid var(--rule)}
+#ironRoot.formRead .fitStory :is(.fitReasons,.fitTry) b{color:var(--pine);font:650 16px/1.4 system-ui}
+#ironRoot.formRead .fitStory .fitTry{border-left:3px solid #86ad8e;padding:4px 14px;margin-bottom:14px}
+#ironRoot.formRead .fitStory .fitTry p{margin:4px 0 0}
+#ironRoot.formRead .fitStory p{max-width:62ch;text-wrap:pretty}

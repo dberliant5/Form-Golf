@@ -97,7 +97,7 @@ function shotPlan(p){
   "Depends on the shot":"score a checking pitch and a running pitch separately"
  }[p.spin];
  const outcome=spin||p.reaction&&p.reaction!=="Not sure"&&"compare the spread of finishing positions";
- return [chip,outcome&&"Use the same ball, green and landing spot, then "+outcome+". Rollout alone can’t establish spin rate."].filter(Boolean).join(" ");
+ return [["Chipping",chip],["Rollout",outcome&&"Use the same ball, green and landing spot, then "+outcome+". Rollout alone can’t establish spin rate."]];
 }
 export function shotEvidence(a,s){
  const priority={"Chips":"chips","Full swings":"full","Standard pitches":"pitch","Open-face shots":"open","Bunkers":"sand"}[a.shots];
@@ -154,8 +154,9 @@ export function decision(a){
  const shaft=patterns(s,"full").some(v=>["Carry varies","Flight too high","Flight too low"].includes(v))?"If that pattern repeats on centered strikes, try a shaft comparison with the same head and loft. Change weight first, then flex separately. Compare carry spread and retest touch shots.":"";
  const practice=p.second==="Chips"?"Chip from the same lie with both wedges. Compare rollout and count finishes inside a marked circle.":
   a.shots==="Chips"&&p.second?"After chipping, compare both wedges on "+p.second.toLowerCase()+".":"";
- const plan=[evidenceByShot.drill,practice,shaft,shotPlan(p)].filter(Boolean).join(" ");
- if(a.baseline===none)return {title:"Find your first "+club,level:1,reason:"Use the shortlist to set a benchmark. Compare two options on the same shots.",basis:"No current wedge to compare.",plan};
+ const steps=[["First check",evidenceByShot.drill],["Second shot",practice],...shotPlan(p),["Shaft check",shaft]].filter(([,text])=>text);
+ const plan=steps.map(([,text])=>text).join(" ");
+ if(a.baseline===none)return {title:"Find your first "+club,level:1,reason:"Use the shortlist to set a benchmark. Compare two options on the same shots.",basis:"No current wedge to compare.",plan,steps};
  const cleanGrass=s.turf==="Clean contact",cleanSand=contactRead(s,"sand")==="Clean exit";
  const good=[...evidenceByShot.clean,...evidenceByShot.strengths.slice(0,1),cleanGrass&&"clean turf contact",cleanSand&&"clean bunker exits",p.reaction==="As intended"&&"the rollout you want"].filter(Boolean);
  const success=p.results==="Most of the time";
@@ -189,7 +190,7 @@ export function decision(a){
    positives+"Check "+(a.shots||"your priority shot").toLowerCase()+" with your current wedge before judging a replacement.";
  const strengths=[evidenceByShot.clean.join(" and "),...good.slice(evidenceByShot.clean.length),protect].filter(Boolean);
  const takeaway=checkLine?"Check aim before changing the grind.":variable?"Start with the same lie and loft.":issue?"Switch only if the improvement repeats.":hold?(success?"Your usual shots are working.":"No clear reason to change yet."):"Test your current wedge first.";
- return {title,reason,level,basis,plan,issues,strengths,takeaway};
+ return {title,reason,level,basis,plan,steps,issues,strengths,takeaway};
 }
 
 export function comparisonNote(a,m,reference){return comparisonPoints(a,m,reference).join(" ")}
