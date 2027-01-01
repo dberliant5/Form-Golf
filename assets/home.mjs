@@ -46,7 +46,7 @@ async function display(id){
   if(request===version)body.textContent="This example couldn’t load. You can still start your fitting.";
  }
 }
-const load=()=>{if(!version)display("wedges")};
+const load=()=>{if(!version)display(buttons[0].dataset.example)};
 for(const btn of buttons)btn.onclick=()=>display(btn.dataset.example);
 home.querySelector("#seeExample").onclick=()=>{
  load();

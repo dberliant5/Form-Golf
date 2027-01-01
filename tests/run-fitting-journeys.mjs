@@ -149,6 +149,10 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.ok(await home.locator('#recentFit').isHidden());
    const beforeSample=await page.evaluate(()=>JSON.stringify(localStorage));
    await home.locator('#seeExample').click();
+   await home.locator('#sampleBody[data-ready="driver"]').waitFor();
+   assert.equal(await home.locator('[data-example]').first().getAttribute('aria-pressed'),'true');
+   assert.match(await home.locator('#sampleStart').innerText(),/start driver fitting/i);
+   assert.match(await home.locator('.formHero img').getAttribute('src'),/form-driver\.webp/);
    for(const id of ["wedges","driver","putter","irons"]){
     await home.locator('[data-example="'+id+'"]').click();
     const body=home.locator('#sampleBody[data-ready="'+id+'"]');
@@ -764,7 +768,7 @@ for(const mobile of [true,false]){
  }
  try{
   await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
-  await pick('[data-home-fit="driver"]');
+  await pick(mobile?'#startHomeDriver':'[data-home-fit="driver"]');
   await pick('#handedQuestion [data-driver-handed="'+(mobile?'left':'right')+'"]');
   await pick('#handedQuestion .driverHandedContinueV136 button');
   await pick('#brandQuestion [data-brand-mode="exclude"]');
