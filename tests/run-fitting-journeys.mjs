@@ -191,7 +191,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
      assert.deepEqual(groups[1],Array(12).fill('on'));
     }else if(category==="wedges"||category==="putter"){
      const text=await home.locator('#fitGraphic svg').textContent();
-     assert.match(text,category==="wedges"?/Narrow sole.*Wider sole/s:/Cup.*Just outside/s);
+     assert.match(text,category==="wedges"?/Narrow sole.*Wider sole/s:/Cup.*Right edge/s);
      if(category==="putter"){
       assert.doesNotMatch(await home.locator('.fitSheet').innerText(),/gate/i);
       const gap=await home.locator('#fitGraphic svg').evaluate(svg=>{
@@ -201,7 +201,13 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        const slope=(end.y-start.y)/(end.x-start.x);
        return start.y+slope*(cup.cx.baseVal.value-start.x)-cup.cy.baseVal.value-cup.r.baseVal.value;
       });
-      assert.ok(gap>5&&gap<10);
+      // The center passes just outside the cup while the ball overlaps the rim.
+      assert.ok(gap>0&&gap<1.5);
+      const clearance=await home.locator('#fitGraphic svg').evaluate(svg=>{
+       const cup=svg.querySelector('circle'),ball=svg.querySelector('circle.lipMiss');
+       return Math.hypot(ball.cx.baseVal.value-cup.cx.baseVal.value,ball.cy.baseVal.value-cup.cy.baseVal.value)-cup.r.baseVal.value-ball.r.baseVal.value;
+      });
+      assert.ok(clearance<0&&clearance>-4.8);
      }
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));

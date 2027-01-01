@@ -104,7 +104,7 @@ const previews={
  driver:["Tame the right miss.","For a right-handed golfer who often misses right.","Compare both drivers for carry and how often you miss right.","Current driver","Potential replacement","Two current drives finish out of bounds on the right. The potential replacement groups slightly farther up the fairway."],
  irons:["Hold more greens.","For a golfer whose approaches roll off the back.","Aim for the same landing spot with both irons. Compare how far each ball rolls after it lands.","Current iron","Potential replacement","Three current iron shots finish beyond the back edge. All twelve potential replacement shots stop on the green."],
  wedges:["Match the sole to the turf.","For a steep swing in soft conditions.","Try a wider sole with more bounce. Check whether it glides through the turf without digging.","Deeper divot","Shallower divot","Soft turf in cross section. The narrow sole digs deeper. The wider sole leaves a shallower divot."],
- putter:["Start it on line.","For a golfer who pushes short putts.","Alternate putters on the same short, straight putt. At a consistent pace, which one misses right less often?","Push right","On line","Overhead view. The solid line leads to the cup. The dashed line passes just outside the right edge."],
+ putter:["Start it on line.","For a golfer who pushes short putts.","Alternate putters on the same short, straight putt. At a consistent pace, which one misses right less often?","Right lip","On line","Overhead view. The solid line leads to the cup. The dashed putt grazes the right edge of the cup."],
  ball:["Control the first bounce.","For a golfer whose pitches roll past the hole.","Land two balls on the same spot. Compare rollout before testing full shots.","More rollout","Less rollout","Two pitches landing together and rolling different distances."]
 };
 let selected="driver";
@@ -178,34 +178,31 @@ function turfDefs(){
 function wedgeMap(){
  function cutaway(wide){
   const accent=wide?green:copper;
-  const edge=wide?107:132;
-  const sole=wide?"M52 -35Q43 -10 70 3Q102 16 136 0":"M52 -35Q49 -17 73 -10Q112 4 136 0";
+  const edge=wide?105:132;
+  // Toe view. Both lofts share the same leading edge and face plane.
+  const sole=wide?"M84 4Q105 16 136 0":"M103 2Q118 7 136 0";
+  const back=wide?"Q80 -15 84 4Q105 16 136 0":"Q97 -11 103 2Q118 7 136 0";
   return `<g transform="translate(${wide?200:0} 0)">
-   <text x="100" y="23" text-anchor="middle" font-weight="600" font-size="15" fill="#203f30">${wide?"Wider sole":"Narrow sole"}</text>
+   <text x="59" y="23" text-anchor="middle" font-weight="600" font-size="15" fill="#203f30">${wide?"Wider sole":"Narrow sole"}</text>
    <path d="M0 106H200V194H0Z" fill="url(#soil)"/>
    <path d="M0 106H200" stroke="#46653a" stroke-width="9"/>
    <path d="${Array.from({length:50},(_,i)=>'M'+(i*4)+' 104l-2 -'+(5+i%4)+' 4 6 2 -7').join('')}" fill="none" stroke="#78974c" stroke-width="1.7"/>
-   <path d="${wide?"M25 92Q82 123 136 106L134 92Z":"M24 92Q57 128 138 133L135 92Z"}" fill="#f6efdf"/>
+   <path d="${wide?"M25 92Q82 126 136 106L134 92Z":"M24 92Q65 136 136 133L134 92Z"}" fill="#f6efdf"/>
    <path d="${wide?"M25 99Q82 127 136 109":"M24 99Q65 135 138 135"}" stroke="${accent}" fill="none" stroke-width="3"/>
    <path d="M9 105H192" stroke="#4b503b" stroke-dasharray="4 4" opacity=".65"/>
-   <g transform="translate(0 ${edge})">
-    <g stroke="#293c36" stroke-width="1.4" stroke-linejoin="round">
-     <path d="M132 -17L${wide?164:172} ${-1-edge}h8L141 -15Z" fill="url(#hoselMetal)"/>
-     <g transform="translate(138 -23) rotate(20)">
-      <path d="M-5 -24H5L6 -14H-6Z" fill="#24312e"/>
-      <path d="M-5 -21H5" stroke="#c9bb8c"/>
-      <path d="M-6 -14H6V8Q6 21 1 23L-13 10Q-6 8 -6 1Z" fill="url(#hoselMetal)"/>
-     </g>
-     <path d="${sole}Z" fill="url(#hoselMetal)"/>
-     <path d="${sole}" fill="none" stroke="${accent}" stroke-width="3"/>
-     <path d="M136 0Q96 -5 65 -20C47 -29 40 -61 59 -64C83 -67 104 -41 121 -32Q127 -29 134 -32L141 -21Q142 -7 136 0Z" fill="url(#steelFace)"/>
-     <path d="M68 -58L124 -26L127 -6Q98 -12 70 -22Z" fill="#899590" fill-opacity=".48" stroke="none"/>
-     <path d="M72 -57L74 -22M123 -27L126 -7" stroke="#fffdf2" stroke-width="1"/>
-     <path d="M75 -49L96 -41M75 -44L108 -32M76 -39L119 -24M76 -34L120 -19M77 -29L121 -14M78 -24L116 -11" stroke="#394743" stroke-width="1.3"/>
-     <path d="M53 -51Q54 -31 69 -25M71 -19Q102 -6 134 -3" stroke="#fffff6" fill="none"/>
+   <g transform="translate(0 ${edge})" stroke-linejoin="round">
+    <g stroke="#35423f" stroke-width="1.25">
+     <path d="M121 ${-edge-2}h9v${edge-53}h-9Z" fill="url(#hoselMetal)"/>
+     <path d="M121 -67H130L132 -53H119Z" fill="#192825"/>
+     <path d="M119 -54H132V-24Q132 -10 135 -3L89 -28Q118 -17 119 -42Z" fill="url(#hoselMetal)"/>
+     <path d="M41 -60Q37 -55 44 -50L${wide?'75 -30':'88 -23'}${back}Q139 -3 133 -6L47 -60Q43 -63 41 -60Z" fill="url(#steelFace)"/>
     </g>
+    <path d="M120 -57H131M122 -50V-35Q122 -24 116 -22" stroke="#fffef4" stroke-width="1.5" fill="none"/>
+    <path d="M44 -58L134 -2" stroke="#fffef6" stroke-width="2.3"/>
+    <path d="M45 -54L130 -1" stroke="#495450" stroke-width="1.4"/>
+    <path d="${sole}" fill="none" stroke="${accent}" stroke-linecap="round" stroke-width="3"/>
    </g>
-   <path d="M12 46L36 63m-11 0h11l-4 -11" fill="none" stroke="${accent}" stroke-width="2.5"/>
+   <path d="M11 39L30 52m-10 0h10l-4 -10" fill="none" stroke="${accent}" stroke-width="2.5"/>
    <path d="M157 105V${wide?117:140}m-5 0h10M152 105h10" stroke="#47351e" stroke-width="1.6"/>
    <text x="100" y="177" font-size="15" fill="#30271c" font-weight="600" text-anchor="middle">${wide?"Glides through":"Digs in"}</text>
   </g>`;
@@ -224,12 +221,12 @@ function puttMap(){
   </g>
   <g fill="#1a3a29" font-size="14" text-anchor="middle" font-weight="600">
    <text x="338" y="60">Cup</text>
-   <text x="332" y="144">Just outside</text>
+   <text x="332" y="137">Right edge</text>
   </g>
-  <path d="M52 88L365 109" stroke="${copper}" stroke-width="2.4" stroke-dasharray="6 4"/>
+  <path d="M52 88L345 101" stroke="${copper}" stroke-width="2.4" stroke-dasharray="6 4"/>
   <path d="M52 88H335" stroke="${green}" stroke-width="2.4"/>
   <path d="M322 84L330 88L322 92" stroke="${green}" stroke-width="2.4" fill="none"/>
-  <circle cx="365" cy="109" r="4.8" fill="url(#ballLight)" stroke="${copper}" stroke-width="1.8"/>
+  <circle class="lipMiss" cx="345" cy="101" r="4.8" fill="url(#ballLight)" stroke="${copper}" stroke-width="1.8"/>
   <circle cx="53" cy="90" r="5.4" fill="#53684c" opacity=".3"/>
   <circle cx="52" cy="88" r="4.8" fill="url(#ballLight)" stroke="#72876c"/>
   <path d="M49 88H55" stroke="#203929" stroke-width="1.2"/>`;
