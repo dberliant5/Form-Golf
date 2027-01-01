@@ -45,31 +45,31 @@
   </div>
   <div id="recentFit" hidden></div>
   <h2 id="homeChoices" tabindex="-1">Choose a fitting</h2>
-  <div class="equipmentGrid"><button type="button" data-home-fit="driver" onclick="openFit('driver')">
+  <div class="equipmentGrid"><button type="button" data-home-fit="driver" aria-label="Start Driver fitting · Strike and ball flight" onclick="openFit('driver')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M49 4 38 22M53 6 42 24M36 20Q7 13 6 29T35 44Q49 41 45 28Z M8 26Q18 19 35 24T39 40M12 30H24M12 34H26M16 38H28"/></svg>
  <span>Driver</span><small>Strike and ball flight</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="ball" onclick="openFit('ball')">
+<button type="button" data-home-fit="ball" aria-label="Start Golf Ball fitting · Flight and feel" onclick="openFit('ball')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M14 26a15 15 0 1 0 30 0a15 15 0 1 0-30 0M10 46H48M18 43H40M21 22l1 1m6-6 1 1m6 3 1 1m-10 5 1 1m7 2 1 1m-14 1 1 1m6 2 1 1"/></svg>
  <span>Golf Ball</span><small>Flight and feel</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="fairway" onclick="openFit('fairway')">
+<button type="button" data-home-fit="fairway" aria-label="Start Fairways + Hybrids fitting · Carry gaps" onclick="openFit('fairway')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M52 4 40 27M55 6 43 28M42 28Q24 18 10 26T12 43Q31 49 44 39L46 32ZM8 31Q26 26 40 33L38 41M13 34H26M15 38H31"/></svg>
  <span>Fairways + Hybrids</span><small>Carry gaps</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="irons" onclick="openFit('irons')">
+<button type="button" data-home-fit="irons" aria-label="Start Irons fitting · Carry and control" onclick="openFit('irons')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M48 3 37 25 14 16Q6 14 7 25L10 40Q11 44 17 44H36L42 30 52 5M13 24 33 30M14 29 32 34M15 34 30 38"/></svg>
  <span>Irons</span><small>Carry and control</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="wedges" onclick="openFit('wedges')">
+<button type="button" data-home-fit="wedges" aria-label="Start Wedges fitting · Bounce and grind" onclick="openFit('wedges')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M50 5 38 25Q36 29 30 24L19 14Q12 8 9 18L5 35Q3 44 15 44H29Q37 44 41 29L54 7M14 21 27 30M12 26 26 34M11 31 24 38M41 39a5 5 0 1 0 10 0a5 5 0 1 0-10 0"/></svg>
  <span>Wedges</span><small>Bounce and grind</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="putter" onclick="openFit('putter')">
+<button type="button" data-home-fit="putter" aria-label="Start Putter fitting · Start line and pace" onclick="openFit('putter')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M45 3 37 22V31H42V38L35 44H8V33L14 28H32V22L41 3M8 33H35V44M35 33 37 31M15 36V41M19 36V41M23 36V41M27 36V41"/></svg>
  <span>Putter</span><small>Start line and pace</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="bags" onclick="openFit('bags')">
+<button type="button" data-home-fit="bags" aria-label="Start Golf Bag fitting · Carry and storage" onclick="openFit('bags')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16H39L36 46H23ZM24 16 21 6H15V10H20M29 15V3H35V7H30M35 15 40 7H45V11H39M23 25H32L33 39H23M39 21 49 46M20 20Q9 28 22 37"/></svg>
  <span>Golf Bag</span><small>Carry and storage</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="apparel" onclick="openFit('apparel')">
+<button type="button" data-home-fit="apparel" aria-label="Start Golf Shoes fitting · Comfort and traction" onclick="openFit('apparel')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M7 29 13 16Q14 13 18 17Q21 23 27 17L30 13 41 26Q56 29 54 37L49 40H7ZM7 34 20 33Q44 39 54 34M28 22 33 18M32 26 37 22M36 29 41 26M12 40V43M20 40V43M39 40V43M47 40V43"/></svg>
  <span>Golf Shoes</span><small>Comfort and traction</small><i aria-hidden="true">↗</i></button>
-<button type="button" data-home-fit="gloves" onclick="openFit('gloves')">
+<button type="button" data-home-fit="gloves" aria-label="Start Gloves fitting · Fit and grip" onclick="openFit('gloves')">
  <svg aria-hidden="true" viewBox="0 0 60 50" width="60" height="50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M20 46V40L9 26Q9 21 14 23L20 29V11Q22 6 26 11V23 6Q29 1 32 6V22 9Q35 4 38 9V24 15Q41 11 44 15V29L40 40V46ZM20 40H40M27 29H39L37 35H27Z"/></svg>
  <span>Gloves</span><small>Fit and grip</small><i aria-hidden="true">↗</i></button></div>
   <section class="example" aria-labelledby="sampleHeading">
