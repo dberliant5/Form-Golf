@@ -150,6 +150,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.doesNotMatch(await home.innerText(),/sample fitting|sample report/i);
    assert.ok(await home.evaluate(el=>el.querySelector('.equipmentGrid').getBoundingClientRect().bottom<=el.querySelector('.formHero').getBoundingClientRect().top));
    assert.match(await home.locator('.fitFree').innerText(),/doesn’t calculate your shot dispersion/);
+   const toggle=home.locator('#seeExample'), guide=home.locator('#testGuide');
+   assert.ok(await guide.isHidden());
+   assert.equal(await toggle.getAttribute('aria-controls'),'testGuide');
    for(const category of ['irons','wedges','putter','ball','driver']){
     const tab=home.locator('[data-preview="'+category+'"]');
     await tab.click();
@@ -158,23 +161,25 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     assert.equal((await home.locator('#fitKind').innerText()).toLowerCase(),category);
     await home.locator('#fitGraphic svg').waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
-    await home.locator('#seeExample').click();
-    await home.locator('#sampleBody[data-ready="'+category+'"]').waitFor();
-   }
-   assert.ok(await home.locator('#recentFit').isHidden());
-   await home.locator('#seeExample').click();
-   await home.locator('#sampleBody[data-ready="driver"]').waitFor();
-   assert.equal(await home.locator('[data-example]').first().getAttribute('aria-pressed'),'true');
-   assert.match(await home.locator('#sampleStart').innerText(),/start driver fitting/i);
-   for(const id of ["wedges","driver","putter","irons"]){
-    await home.locator('[data-example="'+id+'"]').click();
-    const body=home.locator('#sampleBody[data-ready="'+id+'"]');
+    assert.ok(await guide.isHidden());
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    await toggle.click();
+    const body=home.locator('#sampleBody[data-ready="'+category+'"]');
     await body.waitFor();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
     assert.doesNotMatch(await body.innerText(),/undefined|NaN/);
-    assert.equal(await body.locator("dt").count(),id==="driver"?2:3);
-    assert.equal(await home.locator('[data-example][aria-pressed=true]').count(),1);
+    assert.equal(await body.locator("dt").count(),category==="driver"?2:3);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    }
+   assert.ok(await home.locator('#recentFit').isHidden());
+   assert.match(await home.locator('#sampleStart').innerText(),/start driver fitting/i);
+   await toggle.click();
+   assert.ok(await guide.isHidden());
+   await toggle.press('Enter');
+   await home.locator('#sampleBody[data-ready="driver"]').waitFor();
+   await home.locator('#closeGuide').click();
+   assert.ok(await guide.isHidden());
+   assert.ok(await toggle.evaluate(el=>document.activeElement===el));
    assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),beforeSample);
    await home.locator('#chooseHomeFit').click();
    assert.ok(await page.locator('#homeChoices').evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().top>=68));

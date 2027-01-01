@@ -1,6 +1,6 @@
 const home=document.querySelector("#page-home");
 const body=home.querySelector("#sampleBody"),start=home.querySelector("#sampleStart");
-const buttons=[...home.querySelectorAll("[data-example]")];
+const toggle=home.querySelector("#seeExample"),guide=home.querySelector("#testGuide");
 const labels={ball:"ball",driver:"driver",wedges:"wedge",irons:"iron",putter:"putter"};
 function node(tag,text){
  const el=document.createElement(tag);
@@ -15,7 +15,9 @@ function paragraph(label,text){
 let version=0;
 async function display(id){
  const request=++version;
- for(const btn of buttons)btn.setAttribute("aria-pressed",String(btn.dataset.example===id));
+ home.querySelector("#sampleHeading").textContent=home.querySelector("#fitKind").textContent+" · What to test";
+ body.textContent="Loading…";
+ delete body.dataset.ready;
  start.textContent="Start "+labels[id]+" fitting →";
  start.onclick=()=>openFit(id);
  try{
@@ -46,20 +48,31 @@ async function display(id){
   if(request===version)body.textContent="This guide couldn’t load. You can still start your fitting.";
  }
 }
-const load=()=>{if(!version)display(buttons[0].dataset.example)};
-for(const btn of buttons)btn.onclick=()=>display(btn.dataset.example);
-home.querySelector("#seeExample").onclick=()=>{
- display(selected);
- const title=home.querySelector("#sampleHeading");
- title.focus({preventScroll:true});
- title.scrollIntoView({block:"start"});
+function collapseGuide(restoreFocus=false){
+ version++;
+ guide.hidden=true;
+ toggle.setAttribute("aria-expanded","false");
+ toggle.textContent="See what to test";
+ if(restoreFocus){
+  toggle.focus({preventScroll:true});
+  toggle.scrollIntoView({block:"nearest"});
+ }
+}
+toggle.onclick=async()=>{
+ if(!guide.hidden)return collapseGuide(true);
+ toggle.focus({preventScroll:true});
+ toggle.setAttribute("aria-expanded","true");
+ toggle.textContent="Hide testing guide";
+ guide.hidden=false;
+ const pending=display(selected);
+ const request=version;
+ await pending;
+ if(request===version&&document.activeElement===toggle)guide.scrollIntoView({block:"nearest"});
 };
-if("IntersectionObserver" in window){
- const observer=new IntersectionObserver(entries=>{
-  if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load()}
- },{rootMargin:"300px"});
- observer.observe(body);
-}else load();
+home.querySelector("#closeGuide").onclick=()=>collapseGuide(true);
+guide.addEventListener("keydown",event=>{
+ if(event.key==="Escape")collapseGuide(true);
+});
 
 function refreshRecent(){
  const panel=home.querySelector("#recentFit");
@@ -85,7 +98,7 @@ function refreshRecent(){
  panel.hidden=false;
 }
 refreshRecent();
-new MutationObserver(()=>{if(home.classList.contains("active"))refreshRecent()}).observe(home,{attributes:true,attributeFilter:["class"]});
+new MutationObserver(()=>{if(home.classList.contains("active"))refreshRecent();else collapseGuide()}).observe(home,{attributes:true,attributeFilter:["class"]});
 window.addEventListener("storage",refreshRecent);
 const previews={
  driver:["Tame the right miss.","For a right-handed golfer who often misses right.","Compare both drivers for carry and how often you miss right.","Current driver","Potential replacement","Wide misses to the right compared with a tighter group around the target."],
@@ -119,6 +132,7 @@ function diagram(id){
  '<circle cx="365" cy="134" r="5" fill="'+copper+'"/><circle cx="255" cy="134" r="5" fill="'+green+'"/>';
 }
 function preview(id){
+ if(id!==selected)collapseGuide();
  selected=id;
  const [headline,profile,advice,a,b,description]=previews[id];
  for(const btn of home.querySelectorAll("[data-preview]")){

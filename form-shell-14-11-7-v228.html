@@ -91,18 +91,15 @@
       <div id="fitGraphic"></div>
       <div class="fitKicker">What to try</div>
       <p id="fitAdvice">Compare both drivers for carry and how often you miss right.</p>
-      <button type="button" id="seeExample">See what to test →</button>
+      <button type="button" id="seeExample" aria-expanded="false" aria-controls="testGuide">See what to test</button>
     </article>
+    <section id="testGuide" hidden aria-labelledby="sampleHeading">
+      <h3 id="sampleHeading">What to test</h3>
+      <div id="sampleBody" aria-live="polite" aria-atomic="true"></div>
+      <button type="button" id="sampleStart" class="formPrimaryBtn">Start driver fitting →</button>
+      <button type="button" id="closeGuide">Close guide</button>
+    </section>
   </div>
-  <section class="example" aria-labelledby="sampleHeading">
-    <div class="formEyebrow">On the range</div>
-    <h2 id="sampleHeading" tabindex="-1">What to test</h2>
-    <div class="sampleSwitch" role="group" aria-label="Choose a testing guide">
-    <button type="button" data-example="driver" aria-pressed="true">Driver</button><button type="button" data-example="irons" aria-pressed="false">Irons</button><button type="button" data-example="wedges" aria-pressed="false">Wedges</button><button type="button" data-example="putter" aria-pressed="false">Putter</button><button type="button" data-example="ball" aria-pressed="false">Ball</button>
-    </div>
-    <div id="sampleBody" aria-live="polite" aria-atomic="true"></div>
-    <button type="button" id="sampleStart" class="formPrimaryBtn">Start driver fitting →</button>
-  </section>
   <footer class="homeNote"><h2>Sometimes the best club is the one you already own.</h2>
   <p>Compare your current equipment against the same shots before you switch.</p>
   <button type="button" data-page-nav="methodology">How FORM fits →</button></footer>
