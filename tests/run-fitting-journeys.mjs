@@ -134,7 +134,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   await page.goto('http://127.0.0.1:8080/static-test-v995.html',{waitUntil:'networkidle'});
   if(id==='irons'){
    const home=page.locator('#page-home');
-   assert.equal(await home.locator('.homeFitHeader').count(),9);
+   assert.equal(await home.locator('[data-home-fit]').count(),9);
    assert.doesNotMatch(await home.innerText(),/prototype|roadmap|coming soon|purchase routing/i);
    if(mobile){
     const menu=page.locator('.formMenuBtn');
@@ -145,15 +145,26 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     assert.equal(await menu.getAttribute('aria-expanded'),'false');
     assert.ok(await menu.evaluate(el=>document.activeElement===el));
    }
+   await home.locator('img').evaluate(img=>img.decode());
+   assert.ok(await home.locator('#recentFit').isHidden());
+   const beforeSample=await page.evaluate(()=>JSON.stringify(localStorage));
+   await home.locator('#seeExample').click();
+   for(const id of ["wedges","driver","putter","irons"]){
+    await home.locator('[data-example="'+id+'"]').click();
+    const body=home.locator('#sampleBody[data-ready="'+id+'"]');
+    await body.waitFor();
+    assert.doesNotMatch(await body.innerText(),/undefined|NaN/);
+    assert.equal(await body.locator("dt").count(),id==="driver"?2:3);
+    assert.equal(await home.locator('[data-example][aria-pressed=true]').count(),1);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   }
+   assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),beforeSample);
    await home.locator('#chooseHomeFit').click();
    assert.ok(await page.locator('#homeChoices').evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().top>=68));
   }
   const tile=page.locator('[data-home-fit="'+id+'"]');
-  await tile.locator('.homeFitHeader').click();
-  assert.equal(await tile.locator('.homeFitHeader').getAttribute('aria-expanded'),'true');
-  assert.equal(await page.locator('.homeFitHeader[aria-expanded=true]').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'homepage overflow');
-  await tile.locator('.formPrimaryBtn').click();
+  await tile.click();
   await root.locator('h1').waitFor();
   async function exerciseFeedback(){
    const keep=root.locator('[data-feedback="keep"]'),change=root.locator('[data-feedback="change"]');
@@ -753,7 +764,7 @@ for(const mobile of [true,false]){
  }
  try{
   await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});
-  await pick('[data-home-fit="driver"] .formPrimaryBtn');
+  await pick('[data-home-fit="driver"]');
   await pick('#handedQuestion [data-driver-handed="'+(mobile?'left':'right')+'"]');
   await pick('#handedQuestion .driverHandedContinueV136 button');
   await pick('#brandQuestion [data-brand-mode="exclude"]');
@@ -872,7 +883,10 @@ for(const mobile of [true,false]){
   assert.doesNotMatch(rendered[2],/223.6|95 mph/);
   assert.equal(rendered[3],null);
   await pick('#results [data-driver-fits]');
-  await pick('[data-view-driver]');
+  if(mobile){
+   await pick('.formBrand');
+   await pick('#recentFit button');
+  }else await pick('[data-view-driver]');
   assert.equal(await page.locator('#page-guide #ironRoot [data-first-check]').innerText(),liveCheck);
   assert.equal(await page.locator('#page-guide #ironRoot [data-technique] div').textContent(),tipText);
   await checkPair(page.locator('#page-guide #ironRoot'));

@@ -852,15 +852,6 @@ function toggleFitAccordion(id){
 
 
 // FORM 5.5 simple homepage accordion
-function toggleHomeFit(id){
-  document.querySelectorAll('.homeFitItem').forEach(item=>{
-    const open=item.dataset.homeFit===id && !item.classList.contains('open');
-    item.classList.toggle('open',open);
-    item.querySelector('.homeFitHeader').setAttribute('aria-expanded',String(open));
-    const icon=item.querySelector('.homeFitHeader b');
-    if(icon) icon.textContent=open?'−':'+';
-  });
-}
 
 
 const _nextV58=next;
