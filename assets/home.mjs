@@ -12,7 +12,31 @@ function paragraph(label,text){
  p.append(node("strong",label),text);
  return p;
 }
-let version=0;
+let version=0,spot="high";
+const study=home.querySelector(".strikeStudy");
+const points=[...study.querySelectorAll("[data-study]")];
+const engine=globalThis.FORM_DRIVER_VERTICAL_STRIKE_V235;
+const measured=points.slice(0,3).map(btn=>engine?.verticalEvidence({brand:"PING",model:"G440 K"},
+ {strike:"toe",strikeSource:"confirmed",strikeConsistency:"mostly",strikeVertical:btn.dataset.study}));
+if(measured.every(row=>row?.eligible)){
+ const caption=study.querySelector("figcaption");
+ caption.hidden=false;
+ caption.querySelector("a").href=measured[0].sourceUrl;
+ function choose(btn){
+  spot=btn.dataset.study;
+  for(const point of points)point.setAttribute("aria-pressed",String(point===btn));
+  const row=measured[points.indexOf(btn)];
+  const delta=row?.deltaYards;
+  const text=row?(delta===0?"Same carry as center":Math.abs(delta).toFixed(1)+" yd "+(delta>0?"longer":"shorter")+" than center"):measured[0].centerCarry+" yd carry";
+  caption.querySelector("output").replaceChildren(node("b",btn.getAttribute("aria-label"))," · "+text);
+  if(version&&buttons[0].getAttribute("aria-pressed")==="true")display("driver");
+ }
+ for(const point of points){
+  point.hidden=false;
+  point.onclick=()=>choose(point);
+ }
+ choose(points[0]);
+}
 async function display(id){
  const request=++version;
  for(const btn of buttons)btn.setAttribute("aria-pressed",String(btn.dataset.example===id));
@@ -21,7 +45,7 @@ async function display(id){
  try{
   const {sample}=await import("./home-samples.mjs");
   if(request!==version)return;
-  const {profile,check,label,rows,note,source}=sample(id);
+  const {profile,check,label,rows,note,source}=sample(id,spot);
   const left=node("div"),right=node("div");
   left.append(paragraph("The golfer",profile),paragraph("First check",check));
   if(rows){
@@ -49,7 +73,7 @@ async function display(id){
 const load=()=>{if(!version)display(buttons[0].dataset.example)};
 for(const btn of buttons)btn.onclick=()=>display(btn.dataset.example);
 home.querySelector("#seeExample").onclick=()=>{
- load();
+ display("driver");
  const title=home.querySelector("#sampleHeading");
  title.focus({preventScroll:true});
  title.scrollIntoView({block:"start"});

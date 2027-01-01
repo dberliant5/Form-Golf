@@ -148,11 +148,19 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await home.locator('img').evaluate(img=>img.decode());
    assert.ok(await home.locator('#recentFit').isHidden());
    const beforeSample=await page.evaluate(()=>JSON.stringify(localStorage));
+   const figure=home.locator(".strikeStudy");
+   for(const [spot,result] of [["high","3.1 yd shorter"],["middle","1.6 yd longer"],["center","226.7 yd carry"],["low","13.1 yd shorter"]]){
+    const point=figure.locator('[data-study="'+spot+'"]');
+    if(mobile)await point.tap();else await point.click();
+    assert.ok((await figure.locator("output").innerText()).includes(result));
+    assert.equal(await figure.locator('[aria-pressed=true]').count(),1);
+   }
    await home.locator('#seeExample').click();
+   await home.locator('#sampleBody').getByText("Low toe",{exact:true}).waitFor();
    await home.locator('#sampleBody[data-ready="driver"]').waitFor();
    assert.equal(await home.locator('[data-example]').first().getAttribute('aria-pressed'),'true');
    assert.match(await home.locator('#sampleStart').innerText(),/start driver fitting/i);
-   assert.match(await home.locator('.formHero img').getAttribute('src'),/form-driver\.webp/);
+   assert.match(await home.locator('.formHero img').getAttribute('src'),/driver-study\.webp/);
    for(const id of ["wedges","driver","putter","irons"]){
     await home.locator('[data-example="'+id+'"]').click();
     const body=home.locator('#sampleBody[data-ready="'+id+'"]');
