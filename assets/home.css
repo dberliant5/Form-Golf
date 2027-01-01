@@ -50,7 +50,7 @@
 @media(max-width:760px){
  #page-home .formHero,#page-home #sampleBody{grid-template-columns:minmax(0,1fr);gap:18px}
  #page-home .formHero{padding-bottom:10px}
- #page-home .formHero img{aspect-ratio:2.05;object-position:50% 55%}
+ #page-home .formHero img{aspect-ratio:1.66;object-position:50% 50%}
  #page-home .formHero h1{font-size:clamp(42px,12vw,56px);margin:10px 0 12px}
  #page-home .formHeroLead{font-size:16px}
  #page-home .formHeroActions{margin:14px 0 4px;gap:0 12px}
