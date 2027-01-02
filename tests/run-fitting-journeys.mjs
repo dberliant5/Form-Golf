@@ -188,11 +188,19 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        [...group.querySelectorAll('.fitShot')].map(shot=>{
         const point=new DOMPoint(shot.cx.baseVal.value,shot.cy.baseVal.value)
          .matrixTransform(shot.getCTM()).matrixTransform(surface.getCTM().inverse());
-        return surface.isPointInFill(point)?'on':point.y<surface.getBBox().y?'long':point.y>150&&point.y<175?'short':'other';
+        const oval=group.querySelector('.fitOval');
+        const local=point.matrixTransform(surface.getCTM()).matrixTransform(oval.getCTM().inverse());
+        const rx=oval.rx.baseVal.value,ry=oval.ry.baseVal.value;
+        const margin=(1-Math.hypot(local.x/rx,local.y/ry))*Math.min(rx,ry);
+        if(margin<shot.r.baseVal.value+1)return 'outside ellipse';
+        if(surface.isPointInFill(point))return 'on';
+        if(point.y<surface.getBBox().y)return 'long';
+        if(point.x<=197||point.y<=160)return 'other';
+        return point.y<173?'near right':'far right';
        }));
      });
      assert.deepEqual(groups[0].sort(),[...Array(5).fill('long'),...Array(7).fill('on')]);
-     assert.deepEqual(groups[1].sort(),[...Array(10).fill('on'),'short','short']);
+     assert.deepEqual(groups[1].sort(),['far right','near right',...Array(10).fill('on')]);
     }else if(category==="wedges"||category==="putter"){
      const text=await home.locator('#fitGraphic svg').textContent();
      assert.match(text,category==="wedges"?/Narrow sole.*Wider sole/s:/Cup.*Right edge/s);

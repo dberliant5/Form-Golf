@@ -102,7 +102,7 @@ new MutationObserver(()=>{if(home.classList.contains("active"))refreshRecent();e
 window.addEventListener("storage",refreshRecent);
 const previews={
  driver:["Tame the right miss.","For a right-handed golfer who often misses right.","Compare both drivers for carry and how often you miss right.","Current driver","Potential replacement","Two current drives finish out of bounds on the right. The potential replacement lands farther up the hole, with ten drives on the fairway and two in the right rough."],
- irons:["Hold more greens.","For a golfer whose approaches roll off the back.","Aim for the same landing spot with both irons. Compare how far each ball rolls after it lands.","Current iron","Potential replacement","Five current shots finish long. The potential replacement holds the green on ten of twelve shots, with two just short."],
+ irons:["Hold more greens.","For a golfer whose approaches roll off the back.","Aim for the same landing spot with both irons. Compare how far each ball rolls after it lands.","Current iron","Potential replacement","Five current shots finish long. The potential replacement holds the green on ten of twelve shots, with two short-right misses, one just off the green and one farther back."],
  wedges:["Match the sole to the turf.","For a steep swing in soft conditions.","Try a wider sole with more bounce. Check whether it glides through the turf without digging.","Deeper divot","Shallower divot","Soft turf in cross section. The narrow sole digs deeper. The wider sole leaves a shallower divot."],
  putter:["Start it on line.","For a golfer who pushes short putts.","Alternate putters on the same short, straight putt. At a consistent pace, which one misses right less often?","Right lip","On line","Overhead view. The solid line leads to the cup. The dashed putt grazes the right edge of the cup."],
  ball:["Control the first bounce.","For a golfer whose pitches roll past the hole.","Land two balls on the same spot. Compare rollout before testing full shots.","More rollout","Less rollout","Two pitches landing together and rolling different distances."]
@@ -142,10 +142,10 @@ function driverMap(){
 }
 function ironMap(){
  const current=[[-51,-40],[-11,-56],[29,-45],[-68,-7],[18,-15],[45,-41],[-26,-43],[-54,21],[30,7],[60,20],[-13,34],[52,41]];
- const replacement=[[-48,-5],[-28,58],[-31,-21],[-18,4],[-7,23],[10,8],[17,-16],[34,18],[46,1],[28,-6],[-12,-19],[23,62]];
- function group(points,x,y,rx,ry,angle,color,delay){
+ const replacement=[[-48,-5],[22,61],[-31,-21],[-18,4],[-7,23],[10,8],[17,-16],[34,18],[42,6],[28,-6],[-12,-19],[46,72]];
+ function group(points,x,y,rx,ry,angle,color,delay,cx=0,cy=0){
   return `<g transform="translate(${x} ${y})" fill="${color}" stroke="#fff9ed">
-   <ellipse class="fitOval" transform="rotate(${angle})" rx="${rx}" ry="${ry}" stroke="${color}" fill-opacity=".1"/>
+   <ellipse class="fitOval" transform="translate(${cx} ${cy}) rotate(${angle})" rx="${rx}" ry="${ry}" stroke="${color}" fill-opacity=".1"/>
    ${points.map(([a,b],i)=>`<circle class="fitShot" cx="${a}" cy="${b}" r="3.65" style="--delay:${delay+35*i}ms"/>`).join("")}
   </g>`;
  }
@@ -161,7 +161,7 @@ function ironMap(){
  <g font-size="14" font-weight="600" fill="#173d2d">
  <text x="12" y="22">Long ↑</text><text x="15" y="183">Front</text></g>
  ${group(current,210,74,84,63,17,copper,0)}
- ${group(replacement,197,107,56,39,7,green,420)}
+ ${group(replacement,197,107,77,44,39,green,420,8,22)}
  <ellipse cx="197" cy="107" rx="5" ry="2.6" fill="#15362b"/>
  <path d="M197 107V70" stroke="#233e2c" stroke-width="2"/>
  <path d="M198 70L218 76L198 83Z" fill="#b44326" stroke="#fff8e6" stroke-width=".8"/>`;
