@@ -99,13 +99,12 @@ export function ironReport(s){
  // Do not replace the robot leader or a protected second recommendation.
  // Reserve the next open trial for a contrasting result in the same player test.
  const trial=primary&&testPriority("irons",primary.rows.slice(0,10),{goal:primary.goal});
- if(trial&&trial.best.rank>trial.base.rank&&trial.best.value-trial.base.value>=2&&
-    trial.best.model!==current&&!testOrder.slice(0,2).includes(trial.best.model)){
+ if(trial&&trial.best.model!==current&&!testOrder.slice(0,2).includes(trial.best.model)){
    const index=testOrder.indexOf(trial.best.model);
    if(index>=0)testOrder.splice(index,1);
    testOrder.splice(2,0,trial.best.model);
    testOrder.splice(5);
-   trial.note="Also test "+trial.best.model+" to check whether the player results hold for you. "+trial.note;
+   trial.note="Third test · "+trial.best.model+" is the strongest same-category alternative on "+trial.metric+" among the matched heads in your robot top ten. "+trial.note;
    trial.extra=true;
  }
  const comparisons=first?[primary,...metrics.filter(m=>m!==primary)].slice(0,2).flatMap(metric=>{

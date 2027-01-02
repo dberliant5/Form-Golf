@@ -287,6 +287,10 @@ scenario("Irons · preserve clear protocol boundaries",()=>{
  const a=ironReport({...iron,priorities:["distance","stopping"]});
  assert.equal(a.trial.metric,"carry");
  assert.equal(a.trial.base.model,a.first.model);
+ assert.ok(a.testOrder.slice(0,3).includes(a.trial.best.model));
+ const v=ironReport({...iron,priorities:["distance","dispersion"]});
+ assert.ok(v.testOrder.slice(0,3).includes(v.trial.best.model));
+ assert.equal(v.first.model,v.testOrder[0]);
  assert.equal(ironReport({...iron,priorities:["dispersion","distance"]}).trial,null);
 });
 scenario("Short game · test coverage and edition controls",()=>{
