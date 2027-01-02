@@ -89,7 +89,8 @@ function baseGuide(id,a,balls,allowed,target){
   const drawSide=a.handedness==="Left-handed"?"Right":"Left";
   const caution=a.miss===drawSide;
   const uncertain=isolateMiss("fairway",a);
-  const lift=uncertain?0:a.flight==="Too low"?1:a.flight==="Too high"?-1:0;
+  const landing=a.role==="Hold more greens"&&a.contact==="Clean contact"&&a.flight==="About right";
+  const lift=uncertain?0:a.flight==="Too low"||landing?1:a.flight==="Too high"?-1:0;
   models=longClubs.map(([model,compact,high,draw,detail,watch,url])=>{
     const profile=compact?"Hybrid":"Fairway wood";
     const shape=compact?shapeVote:-shapeVote;
@@ -106,6 +107,8 @@ function baseGuide(id,a,balls,allowed,target){
     }};
   }).sort((x,y)=>y.score-x.score);
   reason=`${a.role==="Not sure"?"Start with the lie you play most.":"Your main goal is “"+a.role+"”."} ${a.lie==="Tee"?"Tee shots favor testing a fairway wood.":a.lie==="Rough"?"Rough makes a hybrid worth testing first.":"Compare both shapes from "+a.lie.toLowerCase()+"."} ${a.look==="No preference"?"":"You prefer the "+a.look.toLowerCase()+" shape."}`;
+  if(landing)reason+=" With clean contact, try a higher-launch option at the same carry. Check descent and rollout before assuming it holds more greens.";
+  if(a.lie==="Mixed lies"&&a.role!=="Not sure")reason+=" Test from turf and a tee separately so a strong result from one lie can’t hide a weak one.";
   test=a.gap==="Under 15 yd"?"Check for overlap first. You may already have this shot.":a.gap==="Over 25 yd"?"Measure both ends of the gap. Test two lofts before deciding how many clubs belong here.":"Record the median carry of both neighboring clubs and test a club that splits the gap.";
   extra=`${check} ${uncertain?uncertain.check:a.flight==="Too low"?"Include a higher loft and compare landing angles.":"Check the landing point as well as total distance."} Confirm ${a.handedness.toLowerCase()} availability.`;
   break;
@@ -146,15 +149,19 @@ function baseGuide(id,a,balls,allowed,target){
   const wet=a.weather==="Wet"||a.material==="Wet-weather grip",touch=a.material==="Maximum feel"||a.material==="No preference"&&a.wear!=="Very quickly"&&a.fit==="Very tight / second skin";
   const availableRain=allowed.includes("FootJoy");
   const value=a.material==="Value";
+  const improve=a.material==="No preference"&&!wet?a.feedback?.change:null;
+  const preference=improve==="Durability"?"Practice":improve==="Feel"?"Touch":null;
   const neutral=value||a.material==="No preference"&&a.wear!=="Very quickly"&&!touch;
   models=[rain,feel,wear,leather,...additions.gloves.map(([name,,why,,url])=>item(name,why,url))].map((m,i)=>{
-    const purpose=["Rain","Touch","Practice","Touch"][i]??additions.gloves[i-4][1],ideal=wet?"Rain":touch?"Touch":neutral?null:"Practice";
+    const purpose=["Rain","Touch","Practice","Touch"][i]??additions.gloves[i-4][1],ideal=wet?"Rain":preference||(touch?"Touch":neutral?null:"Practice");
     return {...m,score:purpose===ideal?3:m===rain?0:1,profile:purpose,factors:{Use:{value:purpose,weight:Number(purpose===ideal)},Weather:{value:m===rain?"Wet":"Everyday",weight:Number((m===rain)===wet)}},
      why:m.why+" "+(!ideal?"Compare palm thickness and wear with your usual glove.":purpose===ideal?"This suits your "+ideal.toLowerCase()+" priority.":"Compare this if your priority shifts to "+purpose.toLowerCase()+"."),
      risk:["Test dry feel before relying on a rain pair every round.","Soft leather may wear quickly in long range sessions.","A practice glove may feel thicker through the fingertips.","Check how the leather fits after a damp round."][i]??additions.gloves[i-4][3],
      drill:"Try "+(a.side==="Both"?"both gloves":"the glove on your "+a.side.toLowerCase()+" hand")+". Check that the palm stays flat with a "+a.fit.toLowerCase()+" fit."};
   }).sort((x,y)=>y.score-x.score);
   reason=`Glove hand · ${a.side}. `+(value?"We don’t have comparable prices or wear tests. "+(wet?"Wet grip sets the order.":"Everyday gloves are tied. Divide the price by the rounds you get from each glove."):a.material==="No preference"?"You left material open. Check grip and fit in "+a.weather.toLowerCase()+" conditions.":`You prioritized ${a.material.toLowerCase()} in ${a.weather.toLowerCase()} conditions.`);
+  if(preference)reason+=" Your request for better "+improve.toLowerCase()+" puts "+(preference==="Practice"?"practice gloves":"feel-oriented gloves")+" first.";
+  if(a.wear==="Very quickly"&&touch&&!wet&&!preference)reason+=" Compare a practice glove too. Check palm wear after the same number of range sessions.";
   test=({"Fingers too long":"Try shorter fingers at a similar palm width, including cadet sizing.","Fingers too short":"Try longer fingers and check the webbing as you close your hand.","Palm too loose":"Compare the next smaller palm size without pulling the fingertips tight.","Too tight across knuckles":"Try a wider palm and make a full grip before checking the closure."})[a.hand]||"Compare adjacent sizes. Check the fingertips and make sure the palm stays smooth around the grip.";
   extra=`Preferred fit · ${a.fit}. ${wet&&!availableRain?"No dedicated rain option remains. Try expanding your brands before buying.":a.material==="Value"?"Compare price per round using your normal wear rate. Prices aren’t included in the ranking.":"Check wear after a range session before buying multiples."}`;break;
  }
@@ -164,3 +171,4 @@ function baseGuide(id,a,balls,allowed,target){
  }
  return {models,reason,test,extra};
 }
+

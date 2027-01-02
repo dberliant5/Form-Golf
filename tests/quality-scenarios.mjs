@@ -7,7 +7,7 @@ import {guide} from "../assets/fit-guides.mjs";
 import {techniqueTrial,firstTest,isolateMiss} from "../assets/fit-decisions.mjs";
 import {modes} from "../assets/wedge-fit.mjs";
 import {ironReport} from "../assets/iron-comparison-v1.mjs";
-import {putterTask} from "../assets/putter-fit.mjs";
+import {putterTask,putterTrial} from "../assets/putter-fit.mjs";
 import {ownership,none,other,choices,changeCase} from "../assets/current-equipment.mjs";
 import {decision as wedgeCall} from "../assets/wedge-decision.mjs";
 const errors=[];
@@ -165,5 +165,63 @@ scenario("Technique · carry and release are separate",()=>{
  assert.match(pick("Too much rollout"),/farther from the hole/);
  assert.equal(pick("Clean contact"),"");
 });
+scenario("Driver · other gains cannot establish better sound or carry",()=>{
+ const check=problems=>verdict(70,{combined:90},true,{currentClub:{problems}});
+ for(const issue of ["feel","looks","distance"])assert.match(check([issue]),/main concern/);
+ assert.match(check(["launch_high","launch_low"]),/flight window/);
+});
+scenario("Irons · retain stopping power when looking for distance",()=>{
+ const s={brandMode:"all",currentBrand:"Callaway",currentIrons:"X Forged",priorities:["distance","stopping"]};
+ const r=ironReport(s);
+ assert.equal(r.testOrder[1],r.protectedTrial.model);
+ const [carry,angle]=r.protectedTrial.checks;
+ assert.ok(carry.candidate>carry.owned&&angle.candidate>=angle.owned);
+ assert.equal(ironReport({...s,currentIrons:"Unknown"}).protectedTrial,null);
+ const filtered=ironReport({...s,brandMode:"single",brands:["Callaway"]});
+ assert.ok(filtered.testOrder.every(n=>n.startsWith("Callaway ")));
+});
+scenario("Ball · unknown swing speed respects all three test bands",()=>{
+ const scores=speed=>new Map(fit("ball",{speed,priority:"Driver distance"}).models.map(x=>[x.model,x.score]));
+ const known=["Under 85 mph","95–104 mph","115+ mph"].map(scores);
+ for(const [name,score] of scores("Not sure"))assert.equal(score,Math.min(...known.map(group=>group.get(name))));
+});
+scenario("Wedges · prioritize contact only for active shots",()=>{
+ const trial={...bunker,shots:"Chips",sole:{chips:["Digs into turf"]}};
+ const picks=a=>fit("wedges",a,"Callaway").models;
+ assert.ok(picks(trial).some(m=>m.contactTrial));
+ assert.ok(picks({...trial,skip:["chips"]}).every(m=>!m.contactTrial));
+ assert.ok(picks({...trial,sole:{chips:["Digs into turf","Skips into the ball"]}}).every(m=>!m.contactTrial));
+ const plain=picks({...trial,sole:{}});
+ for(const m of picks(trial))assert.equal(m.score,plain.find(x=>x.model===m.model).score);
+});
+scenario("Putter · select a meaningful contrast at equal fit",()=>{
+ const make=(Aim,Feel,score=1)=>({score,model:Aim+Feel,factors:{Aim:{value:Aim},Feel:{value:Feel}}});
+ const rows=[make("Dot","Soft"),make("Dot","Soft"),make("Line","Soft"),make("Dot","Firm")];
+ assert.equal(putterTrial(putt,rows).alt,rows[2]);
+ assert.equal(putterTrial({...putt,miss:"Speed control"},rows).alt,rows[3]);
+ assert.equal(putterTrial(putt,[rows[0],rows[1],make("Line","Soft",0)]),null);
+});
+scenario("Fairway · approach trial depends on clean contact",()=>{
+ const approach=contact=>fit("fairway",{...wood,contact,role:"Hold more greens",flight:"About right"}).models;
+ assert.equal(approach("Clean contact")[0].factors.Flight.weight,1);
+ assert.ok(approach("Thin contact").every(m=>m.factors.Flight.weight===null));
+});
+scenario("Bags · storage feedback emphasizes organization",()=>{
+ const p={...bag,storage:"A lot"};
+ const before=fit("bags",p).models;
+ assert.ok(fit("bags",{...p,feedback:{change:"Storage"}}).models.some(m=>m.score>before.find(x=>x.model===m.model).score));
+});
+scenario("Shoes · walking and heat cannot override waterproofing",()=>{
+ for(const width of ["Forefoot","Heel","Across the top","No trouble"]){
+  const rows=fit("apparel",{...shoe,width,climate:"Hot / humid"}).models;
+  assert.ok(Math.min(...rows.filter(m=>m.factors.Rain.value==="Waterproof").map(m=>m.score))>Math.max(...rows.filter(m=>m.factors.Rain.value!=="Waterproof").map(m=>m.score)));
+ }
+});
+scenario("Gloves · prioritize the stated concern unless wet grip is needed",()=>{
+ const trial={...glove,material:"No preference",weather:"Dry",feedback:{change:"Durability"}};
+ assert.equal(fit("gloves",trial).models[0].profile,"Practice");
+ assert.equal(fit("gloves",{...trial,weather:"Wet"}).models[0].profile,"Rain");
+});
 assert.deepEqual(errors,[]);
 console.log("PASS golfer quality scenarios",count);
+

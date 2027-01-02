@@ -11,7 +11,7 @@ import {firstTest,isolateMiss,techniqueTrial} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
 import {ownership,compareCurrent,none,other,modelFinder,longClubLabel,equipmentList,prompt,feedback,bindFeedback,choices,clean,summary,plan} from "./current-equipment.mjs";
-import {putterNames,putterShape,putterTask,putterContrast} from "./putter-fit.mjs";
+import {putterNames,putterShape,putterTask,putterContrast,putterTrial} from "./putter-fit.mjs";
 import {modes,eligibleBrands,wedgeNames} from "./wedge-fit.mjs";
 
 function brandQuestion(q,a,pool){
@@ -243,7 +243,8 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
   })():"";
   if(id==="wedges")return {models,reference,task,lead:decision(answers).title,html:wedgeLayout({a:answers,reference,models,titleLine,tied,heading,verdict,feedbackLine,advice,extra,reason,wedgeNote})};
   const {title:nextStep,basis}=ownership(id,answers,{lead,own,reference,warning,openFit,only:models.length===1});
-  if(id==="putter")return {models,reference,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
+  const pair=id==="putter"?putterTrial(answers,models):null;
+  if(id==="putter")return {models,reference,trialModel:pair?.alt.model,lead:savedTitle,html:`<div id="ironReviewPanel" class="putterReport">
     <style>
     #ironRoot .putterReport{--ink:#233f34;--rule:#d6ded7;color:var(--ink);overflow-wrap:anywhere}
     .putterReport .report100Hero{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:end;border-bottom:1px solid var(--rule);padding:22px 0}
@@ -278,7 +279,7 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
       <p>${caveat}</p></section>
       <section><div class="eyebrow">Your first test</div><h2>${putterTask(answers).title}</h2><p>${trial}</p></section>
     </div>
-    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>How the options differ</h2>${models.length>1?`<p>${putterContrast(models)}</p>`:""}<p>${extra}</p></section>
+    <section class="reportBlock"><div class="eyebrow">Your fitting read</div><h2>How the options differ</h2>${models.length>1?`<p>${pair?.note||putterContrast(models)}</p>`:""}<p>${extra}</p></section>
     <section class="reportBlock"><div data-explorer></div></section>
     <section class="reportBlock currentIron" data-decision="${nextStep}" data-basis="${basis}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<ul class="fitSteps">${[verdict,advice].filter(Boolean).map(t=>`<li>${t}</li>`).join("")}</ul>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     </div>`};
@@ -459,6 +460,7 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
      host.dataset.clubTest=id;
      root.querySelector(".currentIron").after(host);
      const names=output.models.map(m=>m.model);
+     if(output.trialModel)names.splice(1,0,...names.splice(names.indexOf(output.trialModel),1));
      if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):id==="wedges"?currentWedge(answers):answers.baseline;
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
@@ -494,7 +496,7 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
     for(const key of ["conditions","delivery","bunker","gapping",...clubs])data[key]=session[key];
     saveReport(root,id,title,data,clubs.join(" + ")+" · "+(clubs.length===1?output.lead:"Wedge fitting"),!saved,clubs.map(k=>k+" · "+reads[k].test));
     saved=data;
-   }else if(done)saveReport(root,id,title,answers,output.lead,!saved,output.models.map(x=>x.model));
+   }else if(done)saveReport(root,id,title,answers,output.lead,!saved,[output.models[0]?.model,output.trialModel,...output.models.slice(1).map(x=>x.model)]);
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}
    if(check&&returnTo!=null){
      const b=root.querySelector('[data-edit="'+returnTo+'"]');
@@ -604,4 +606,5 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
  };
  render();
 }
+
 

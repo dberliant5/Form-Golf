@@ -129,6 +129,16 @@ function init(){
     if(ev.combined<72)return {level:'Worth a side-by-side test',text:`The best new fit is ${gap.toFixed(1)} points ahead, but recommendation support is ${Math.round(Number(ev.combined)||0)}%. FORM will use the result to prioritize testing; developing product evidence is not strong enough for a purchase-level upgrade claim on score separation alone.`};
     const losses=diff.filter(x=>x.delta<=-4);
     if(losses.length)return {level:"Check the trade-off",text:"The challenger leads on "+wins[0].label.toLowerCase()+", but yours leads on "+losses[0].label.toLowerCase()+". Test both on the same target before switching."};
+    const issues=club?.problems||[];
+    const needs={distance:['speed','carry'],forgiveness:['strike','efficiency'],dispersion:['direction'],
+      spin_high:['spin'],spin_low:['spin'],launch_high:['launch'],launch_low:['launch'],feel:[],looks:[]};
+    const selected=issues.filter(k=>Object.hasOwn(needs,k));
+    const conflicting=['spin','launch'].find(k=>selected.includes(k+'_high')&&selected.includes(k+'_low'));
+    if(conflicting)return {level:'Check the flight window',text:'You reported both high and low '+conflicting+'. Group similar strikes together and compare the range before targeting a change in one direction.'};
+    if(selected.length&&!selected.some(k=>wins.some(w=>needs[k].includes(w.key)))){
+      const check={distance:'median carry',forgiveness:'carry lost on mishits',dispersion:'width of your shot pattern',spin_high:'spin on centered strikes',spin_low:'spin on centered strikes',launch_high:'launch on centered strikes',launch_low:'launch on centered strikes',feel:'sound and feel with the same ball',looks:'how the head sets up at address'};
+      return {level:'Test your main concern',text:'The modeled gain comes from '+wins[0].label.toLowerCase()+'. It doesn’t establish an improvement in what you flagged. Compare '+selected.map(k=>check[k]).slice(0,2).join(' and ')+' against your current driver.'};
+    }
     const offCenter=['toe','heel'].includes(g?.strike)||['high','low'].includes(g?.strikeVertical);
     if(offCenter&&(g.strikeSource!=='confirmed'||g.strikeConsistency!=='mostly'))
       return {level:"Verify your strike first",text:"The challenger leads by "+gap.toFixed(1)+" modeled points. Your impact pattern is uncertain. Check whether that lead holds on comparable strikes before replacing your driver."};
@@ -210,3 +220,4 @@ function init(){
 }
 let tries=0;const t=setInterval(()=>{tries++;if(init()||tries>300)clearInterval(t);},50);
 })();
+

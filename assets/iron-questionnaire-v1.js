@@ -135,7 +135,7 @@ function review(){
  </div>`;
 }
 function results(){
- const {metrics,primary,names,current,testOrder,first,alternative,comparisons,pair}=ironReport(S);
+ const {metrics,primary,names,current,testOrder,first,alternative,comparisons,pair,protectedTrial}=ironReport(S);
  const location=strikeZones.find(([k])=>k===S.strike)?.[1].toLowerCase();
  const gamer=[S.currentBrand,S.currentIrons].filter(Boolean).join(" ");
  const baseline=S.ironCarry ? `${S.launchMonitorDetail==="range"?"Monitor range":"Estimated carry"} · ${S.ironCarry}${S.high?"–"+S.high:""} yd` : "Measure your usual 7-iron carry first.";
@@ -188,7 +188,9 @@ function results(){
  </div>
  ${first?`<section class="reportBlock"><div class="eyebrow">Range session</div>
  <h2>${testOrder.slice(0,2).join(" vs. ")}</h2>
- <p>${S.ironCarry?"Aim at "+(S.high?Math.round((S.ironCarry+S.high)/2):S.ironCarry)+" yards based on your 7-iron carry. ":"Establish a 7-iron target first. "}Alternate five shots per head with the same ball. ${S.priorities.slice(0,2).map(k=>({distance:"Compare median carry.",stopping:"Mark where each shot lands and how far it rolls.",dispersion:"Measure the width of the group.",forgiveness:"Compare carry on centered strikes and mishits."})[k]).join(" ")}</p></section>`:""}
+ ${protectedTrial?`<p><b>${protectedTrial.model}</b> improves your first measure in the robot test while matching or improving the others below.</p>
+ <ul class="fitSteps">${protectedTrial.checks.map(x=>`<li>${x.label} · yours ${x.owned} → ${x.candidate} ${x.unit}</li>`).join("")}</ul>`:""}
+ <p>${S.ironCarry?"Aim at "+(S.high?Math.round((S.ironCarry+S.high)/2):S.ironCarry)+" yards based on your 7-iron carry. ":"Establish a 7-iron target first. "}Alternate five shots per head with the same ball.${S.high?" Count shots outside your usual "+S.ironCarry+"–"+S.high+" yard window.":""} ${S.priorities.slice(0,2).map(k=>({distance:"Compare median carry.",stopping:"Mark where each shot lands and how far it rolls.",dispersion:"Measure the width of the group.",forgiveness:"Compare carry on centered strikes and mishits."})[k]).join(" ")}</p></section>`:""}
  <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2>
  <p>You put ${priorityLabels[S.priorities[0]].toLowerCase()} first, followed by ${priorityLabels[S.priorities[1]].toLowerCase()}. ${first?tradeoff(first.model):""}</p>
  <p>${labels.start[S.start]} · ${labels.curve[S.curve]}${location?" · "+location+" contact":""}. ${test} ${faceNote}</p>
@@ -208,7 +210,7 @@ function results(){
  ${["combo","hybrid_heavy"].includes(S.currentSetMakeup)?"Check the gap where your set changes.":""}</p></section>
  ${first?`<section class="reportBlock"><div class="eyebrow">Your iron test list</div><div data-explorer></div><p class="fine">Fit order follows ${primary.label.toLowerCase()}. Sort by another measure to compare. A dash means no measurement.</p></section>`:""}
  <section class="reportBlock"><div class="eyebrow">Compare irons</div><h2>Head-to-head</h2>
- <div class="fields">${[first?.model||names[0],current&&current!==first?.model?current:pair&&pair.model!==first?.model?pair.model:alternative||names[1]].map((name,i)=>`<label>Club ${i+1}<select id="compare${i}">${options(names,name)}</select></label>`).join("")}</div>
+ <div class="fields">${[first?.model||names[0],current&&current!==first?.model?current:testOrder[1]||alternative||names[1]].map((name,i)=>`<label>Club ${i+1}<select id="compare${i}">${options(names,name)}</select></label>`).join("")}</div>
  <div id="comparison" aria-live="polite"></div><p class="fine">Tap a value for the source. A dash means the measurement is unavailable. Check availability for your playing hand.</p></section>
  </div>`;
 }
@@ -394,4 +396,5 @@ if(saved||draft){
 }
 render();
 }
+
 

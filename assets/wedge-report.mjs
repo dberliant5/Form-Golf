@@ -142,6 +142,7 @@ export function wedgeLayout({a,models,reference,heading,feedbackLine,advice,extr
  ${d.title!=="Recheck your carry gaps"?gapPanel(a,models):""}
  <section class="reportBlock currentIron"><div class="eyebrow">Your baseline</div><h2>${heading}</h2>
  ${s?bullets(s.split("  /  ")):""}
+ ${challenger?.contactTrial?`<p><b>Contact check · ${challenger.model}</b> ${challenger.contactTrial} Your reported contact breaks otherwise equal fits without adding points.</p>`:""}
  ${compare.length?'<b>Against '+challenger.model+'</b>'+bullets(compare):""}
  ${d.strengths?.length>2?"<b>Also preserve</b>"+bullets(d.strengths.slice(2)):""}
  ${d.steps.length?'<h3>Your practice plan</h3><ul class="fitSteps">'+d.steps.map(([label,text])=>'<li><strong>'+label+'</strong> '+text+'</li>').join("")+'</ul>':""}
@@ -162,7 +163,9 @@ export function closeRead(a,models,reference){
   lines.push(count+" tied on points.");
   if(primary.length<tied.length)lines.push(a.shots==="All-around versatility"?"Versatility comes first.":"Your main shot comes first.");
   if(leaders.length<primary.length){
-   lines.push("Test "+leaders.map(m=>m.model).join(" and ")+" first for added coverage of "+first.secondMatch.toLowerCase()+".");
+   const contactBreak=first.contactTrial&&primary.some(m=>!!m.secondMatch===!!first.secondMatch&&!m.contactTrial);
+   const why=contactBreak?" to check your reported contact":" for added coverage of "+first.secondMatch.toLowerCase();
+   lines.push("Test "+leaders.map(m=>m.model).join(" and ")+" first"+why+".");
   }else if(leaders.length===tied.length)lines.push("No clear winner on your shot priorities.");
   const split=keys.filter(k=>new Set(tied.map(m=>m.points[k][0])).size>1);
   if(split.length){
@@ -257,3 +260,4 @@ export function wedgeTable(host,models,a,task,reference){
  }})),"wedges",task);
  render();
 }
+

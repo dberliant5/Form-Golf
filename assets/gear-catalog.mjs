@@ -32,10 +32,14 @@ export function bagGuide(a){
   const weight=({"Critical":1,"Important":.6,"Somewhat important":.2})[a.weight]||0;
   const space=({"A lot":Math.min(4,(pockets-6)*.8),"Maximum organization":(pockets-6)*.5,"Moderate":pockets>=8?1:0,"Minimal":pockets<=6?1:0})[a.storage];
   const rain=wet&&dry?5:0;
-  const score=route+weight*(8-lbs)+space+rain+(div?5:0);
+  const comfort=a.feedback?.change==="Carrying comfort"&&(carry||mixed)&&weight>0;
+  const storage=a.feedback?.change==="Storage"&&["A lot","Maximum organization"].includes(a.storage);
+  const loadWeight=comfort?Math.min(1,weight+.4):weight;
+  const organization=storage?space*1.5:space;
+  const score=route+loadWeight*(8-lbs)+organization+rain+(div?5:0);
   return {model,brand:model.startsWith("Sun Mountain")?"Sun Mountain":model.split(" ")[0],score:Math.round(score*100)/100,url,
-    factors:{Use:factor(use,route),Dividers:factor(slots+"-way",Number(!!div)),Weight:factor(lbs+" lb",weight?weight*(8-lbs):null),Pockets:factor(pockets,space),Rain:factor(dry?"Waterproof":"Check version",rain)},
-    why:detail+(div?" The top matches your divider preference.":"")+(rain?" That suits your frequent wet rounds.":""),
+    factors:{Use:factor(use,route),Dividers:factor(slots+"-way",Number(!!div)),Weight:factor(lbs+" lb",loadWeight?loadWeight*(8-lbs):null),Pockets:factor(pockets,organization),Rain:factor(dry?"Waterproof":"Check version",rain)},
+    why:detail+(comfort?" Carrying comfort makes empty weight a stronger consideration. Check strap balance fully loaded.":"")+(storage?" Your storage concern gives pocket count more weight.":"")+(div?" The top matches your divider preference.":"")+(rain?" That suits your frequent wet rounds.":""),
     risk:(div===false?"You chose "+a.divider+". This top has "+slots+" sections. ":"")+risk,drill:test};
  }).sort(byScore);
  return {models,test,reason:"Your usual round · "+a.mode+". Your storage preference is "+a.storage.toLowerCase()+". The order weighs how you transport the bag, divider layout, empty weight and storage.",
@@ -48,11 +52,14 @@ export function shoeGuide(a){
    const fit=room?(wide?4:["Removable insole","Width options"].includes(feature)?3:0):a.width==="Heel"&&feature==="Padded ankle"?4:a.width==="Across the top"&&feature==="Midfoot wrap"?-2:0;
    const grip=a.shoe==="Traction"||a.feedback?.change==="Traction"&&a.shoe==="Style";
    const focus=grip?(cleats?7:0):(["Walking comfort","Lightweight feel"].includes(a.shoe)||walking)&&!cleats?5:0;
-   const water=a.shoe==="Waterproofing"&&rain==="Waterproof"?6:0;
+   // Keep verified options ahead of every unverified model when water
+   // protection is the explicit requirement, even for a hot walking round.
+   const water=a.shoe==="Waterproofing"&&rain==="Waterproof"?16:0;
    const style=a.shoe==="Style"&&({"Relaxed / lifestyle":"Removable insole","Athletic / technical":"Athletic"})[a.style]===feature?2:0;
-   const score=focus+water+fit+(hot&&air?2:0)+style+(wide&&!room?-2:0);
-   return {model,score,url,factors:{Focus:factor(cleats?"Stability":"Walking",focus),Sole:factor(sole,focus),Fit:factor(feature,fit+style+(hot&&air?2:0)+(wide&&!room?-2:0)),Rain:factor(rain,water)},
-    why:detail+(fit>0?" Compare pressure at the "+a.width.toLowerCase()+" with your current size.":"")+(hot&&air?" Ventilation is relevant in your usual heat.":""),
+   const relief=a.feedback?.change==="Toe room"&&room&&wide||a.feedback?.change==="Heel fit"&&a.width==="Heel"&&feature==="Padded ankle"?2:0;
+   const score=focus+water+fit+relief+(hot&&air?2:0)+style+(wide&&!room?-2:0);
+   return {model,score,url,factors:{Focus:factor(cleats?"Stability":"Walking",focus),Sole:factor(sole,focus),Fit:factor(feature,fit+relief+style+(hot&&air?2:0)+(wide&&!room?-2:0)),Rain:factor(rain,water)},
+    why:detail+(relief?" Your current shoe and pressure answers point to the same fit issue. Try this construction first.":"")+(fit>0?" Compare pressure at the "+a.width.toLowerCase()+" with your current size.":"")+(hot&&air?" Ventilation is relevant in your usual heat.":""),
     risk:(wide&&!room?"This is a wide version. Verify sizing first. ":"")+risk,
     drill:"Walk up and down a slope in your usual socks, then make three full turns. Check heel lift and toe pressure."};
  }).sort(byScore);
@@ -60,3 +67,4 @@ export function shoeGuide(a){
  test:"Try the same socks and compare both feet after walking. Check waterproof coverage for the exact version.",
  extra:"For clothing, try a "+(hot?"breathable polo":a.climate==="Mild"?"polo and light vest":"removable outer layer")+" with a "+a.fit.toLowerCase()+" fit. Test shoulder movement through a full swing."};
 }
+

@@ -96,6 +96,22 @@ export function putterContrast(models){
  if(!contrast)return first.model+" and "+next.model+" share the same four trait ratings. Check which is easier to set square at address.";
  return "Compare "+first.model+" ("+contrast.a.value.toLowerCase()+") with "+next.model+" ("+contrast.b.value.toLowerCase()+"). The difference in "+contrast.key+" doesn’t separate them in this fit.";
 }
+// Preserve fit order. Among equal alternatives vary the trait under test,
+ // then minimize the number of other changes from the leading design.
+export function putterTrial(a,models){
+ const [lead,runner]=models;
+ if(!runner)return null;
+ const key=putterTask(a).goal===1?"Feel":"Aim";
+ const value=(m,k)=>m.factors[k].value;
+ const changed=m=>Object.keys(lead.factors).filter(k=>k!==key&&value(lead,k)!==value(m,k));
+ const alt=models.slice(1).filter(m=>m.score===runner.score&&value(lead,key)!==value(m,key))
+   .sort((x,y)=>changed(x).length-changed(y).length)[0];
+ if(!alt)return null;
+ const others=changed(alt);
+ const trait=key==="Aim"?"alignment markings":"impact feel";
+ return {alt,key,note:"Compare "+lead.model+" ("+value(lead,key).toLowerCase()+") with "+alt.model+" ("+value(alt,key).toLowerCase()+") for "+trait+". "+
+   (others.length?"They also differ in "+others.join(" and ").toLowerCase()+". Keep length and ball constant.":"Their other three listed traits match. Use the same length and ball.")};
+}
 export function putterGuide(a,allowed){
  const prior=catalog.find(row=>row[0]===a.baseline);
  const f=a.feedback||{};
@@ -137,3 +153,4 @@ export function putterGuide(a,allowed){
  return {models,test,reason:context+(a.aim==="No alignment aid"?" Every option here has a marking. Compare a small mark with a plain head before buying.":"")+" Your main concern is “"+a.miss+"”. "+(lineFirst?"Direction alone cannot determine toe hang.":"Check that any gain in distance control holds up on short putts."),
  extra:(followFeel?"Your impact feedback gives "+followFeel.toLowerCase()+" faces a small preference. ":"")+(followHead||followAim?"We gave a small preference to the features you want to keep. ":"")+"Stroke · "+a.stroke+". Long putts · "+a.pace+". "+"Shape and feel are estimates. Keep your putter if another head does not improve starts or pace."};
 }
+

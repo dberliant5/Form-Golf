@@ -78,7 +78,22 @@ export function ironReport(s){
  const pair=pairedTest(metrics);
  const second=metrics.find(m=>m!==primary&&m.rows.length>=2);
  const partner=pair?.model!==first?.model?pair?.model:null;
- const next=partner||second?.rows.find(row=>row.value===second.rows[0].value&&row.model!==first?.model)?.model;
+ // Look for a direct challenger that improves the first metric without
+ // losing ground on the second or on a measurable strength the player values.
+ const guardGoal=({"Distance":"distance","Stopping power":"stopping","Dispersion":"dispersion"})[s.feedback?.keep];
+ const guard=guardGoal&&!metrics.slice(0,2).some(m=>m.goal===guardGoal)?compare(s,guardGoal):null;
+ const checks=[...metrics.slice(0,2),...(guard?[guard]:[])];
+ const covered=primary===metrics[0]&&metrics.length>=2&&checks.every(m=>m.benchmark&&m.rows.length>=2);
+ const protectedPick=covered?primary.rows.find(r=>checks.every((m,i)=>{
+   const row=m.rows.find(x=>x.model===r.model);
+   if(!row)return false;
+   const gain=(m.benchmark.value-row.value)*m.order;
+   return i===0?gain>0:gain>=0;
+ })):null;
+ const protectedTrial=protectedPick?{model:protectedPick.model,checks:checks.map(m=>({
+   label:m.label,unit:m.unit,owned:m.benchmark.value,candidate:m.rows.find(x=>x.model===protectedPick.model).value
+ }))}:null;
+ const next=(protectedPick?.model!==first?.model&&protectedPick?.model)||partner||second?.rows.find(row=>row.value===second.rows[0].value&&row.model!==first?.model)?.model;
  const testOrder=[...new Set([first?.model,next,...shortlist.map(r=>r.model)].filter(Boolean))].slice(0,5);
  const comparisons=first?[primary,...metrics.filter(m=>m!==primary)].slice(0,2).flatMap(metric=>{
    const club=metric.benchmark;
@@ -87,7 +102,7 @@ export function ironReport(s){
    const advantage=Math.sign((candidate.value-club.value)*metric.order);
    return [{metric,club,candidate,advantage}];
  }):[];
- return {metrics,primary,names,current,shortlist,first,alternative,comparisons,testOrder,pair};
+ return {metrics,primary,names,current,shortlist,first,alternative,comparisons,testOrder,pair,protectedTrial};
 }
 
 // A second lens on the first two priorities. Compare only heads with both
@@ -105,4 +120,5 @@ export function pairedTest(metrics){
  }).sort((x,y)=>x.worst-y.worst||x.ranks[0]-y.ranks[0]);
  return {...pairs[0],tied:pairs.filter(x=>x.worst===pairs[0].worst&&x.ranks[0]===pairs[0].ranks[0]).map(x=>x.model)};
 }
+
 

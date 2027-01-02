@@ -102,24 +102,31 @@ export function ballGuide(a){
  add("Pitch spin",12,check||(goal==="Greenside control"||a.conditions==="Firm greens"?5:null),goal==="Greenside control"?3:1);
  add("Feel",13,feel,goal==="Feel"?3:1);
  terms.sort((x,y)=>y.importance-x.importance||Number(y.label==="Feel"&&goal==="Feel")-Number(x.label==="Feel"&&goal==="Feel"));
+ const acrossSpeeds=!speed&&terms.some(t=>t.column<9);
  const models=field.map(([model,code])=>{
   const factors={};
   let score=0;
   const gaps=terms.map(t=>{
    const actual=Number(code[t.column]),delta=Math.abs(actual-t.want);
-   const cost=delta*t.importance;
+   // A missing speed cannot justify picking the middle robot table. Use
+   // the largest band miss across all three tests for each driver trait.
+   const values=acrossSpeeds&&t.column<9?[0,3,6].map(i=>Number(code[i+t.column%3])):[actual];
+   const gap=Math.max(...values.map(v=>Math.abs(v-t.want)));
+   const cost=gap*t.importance;
+   const low=Math.min(...values),high=Math.max(...values);
+   const value=low===high?band(t.label,low):band(t.label,low)+" to "+band(t.label,high);
    score-=cost;
-   factors[t.label]={value:band(t.label,actual),weight:-delta};
-   return {...t,cost,actual};
+   factors[t.label]={value,weight:-gap};
+   return {...t,cost,actual,low,high,gap,value};
   });
   // Always show comparable evidence, even if all preferences are open.
   for(const [label,column] of [["Driver carry",offset],["Iron spin",10],["Pitch spin",12]]){
    factors[label]??={value:band(label,+code[column]),weight:null};
   }
   // Prefer an exact fit, then the smallest gap. Terms are already in priority order.
-  const closest=gaps.slice().sort((x,y)=>Math.abs(x.actual-x.want)-Math.abs(y.actual-y.want))[0];
+  const closest=gaps.slice().sort((x,y)=>x.gap-y.gap)[0];
   const biggest=gaps.slice().sort((x,y)=>y.cost-x.cost)[0];
-  const description=x=>x.label+" falls in the "+band(x.label,x.actual).toLowerCase()+" band";
+  const description=x=>x.low!==x.high?x.label+" ranges from "+x.value.toLowerCase()+" across test speeds":x.label+" falls in the "+x.value.toLowerCase()+" band";
   return {model,score,factors,url:ballSource,unscored:!terms.length,
    why:!closest?"Your answers leave the measured traits open. Use this ball as a reference.":
     !closest.cost?description(closest)+", matching your target.":
@@ -139,7 +146,7 @@ export function ballGuide(a){
   feel?"Compression is a rough guide to feel. Verify it with your putter.":"",
   a.conditions==="Wind stability"?"The test doesn’t measure crosswind drift. Compare the balls in wind.":""
  ].filter(Boolean).join(" ");
- const extra="Today’s Golfer tested these 62 models in 2025. "+(speed?"Driver reference · "+speed+" mph.":"Speed unknown. The driver reference is 93 mph.")+" The iron test used an 80 mph 7-iron and the pitch was 40 yards. Five bands compare the tested versions from lowest to highest. Your distances and newer versions may differ.";
+ const extra="Today’s Golfer tested these 62 models in 2025. "+(speed?"Driver reference · "+speed+" mph.":acrossSpeeds?"At unknown speed, each driver preference uses its largest mismatch at 78, 93 and 114 mph. Unscored carry uses 93 mph.":"Speed unknown. The driver reference is 93 mph.")+" The iron test used an 80 mph 7-iron and the pitch was 40 yards. Five bands compare the tested versions from lowest to highest. Your distances and newer versions may differ.";
  return {models,reason,extra,test:task[1]};
 }
 
@@ -164,3 +171,4 @@ export function spinPanel(groups,current){
    <p class="fine"><a href="${source}" target="_blank" rel="noopener noreferrer">View robot test ↗</a> · Published sample. The 2025 comparison used a different pitch distance. These results stay separate from its full-game ranking.</p></section>`;
  }).join("");
 }
+

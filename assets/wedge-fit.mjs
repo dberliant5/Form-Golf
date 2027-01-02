@@ -1,4 +1,4 @@
-import {uses,stamps,wedgeFamily} from "./wedge-sole.mjs";
+import {uses,stamps,wedgeFamily,contactRead} from "./wedge-sole.mjs";
 import {additions} from "./release-catalog.mjs";
 // Tags describe test scenarios, not measured performance.
 const catalog=[
@@ -72,11 +72,23 @@ function secondaryMatch(a,tags){
 // adding points or implying a measured difference between products.
 export function testOrder(a,b){
  return b.score-a.score||b.points.Shots[0]-a.points.Shots[0]||
-   Number(!!b.secondMatch)-Number(!!a.secondMatch);
+   Number(!!b.secondMatch)-Number(!!a.secondMatch)||
+   Number(!!b.contactTrial)-Number(!!a.contactTrial);
 }
 export function wedgePicks(a){
  const allowed=eligibleBrands(a);
  if(!allowed.length)throw Error("Choose at least one available brand.");
+ // Only use the stated priority shot. Inconsistent contact or conflicting
+ // reports cannot justify a recommendation in either direction.
+ const shot=Object.keys(uses).find(k=>uses[k]===a.shots);
+ const issue=shot&&!a.skip?.includes(shot)?contactRead(a.sole,shot):null;
+ function contactTrial(tags){
+   if(issue==="Digs into turf"&&(tags.includes("soft")||tags.includes("dig")))return "Compare heavy strikes from the same lie with this soft-turf or digging option.";
+   if((issue==="Skips into the ball"||issue==="Leading edge sits high")&&tags.includes("firm"))return "Check leading-edge height and count thin strikes on a tight lie.";
+   if(issue==="Digs into sand"&&tags.includes("sand")&&a.bunker!=="Firm / shallow sand")return "Compare bunker entry depth and count clean exits.";
+   if(issue==="Skips or blades it"&&tags.includes("tight")&&a.bunker==="Firm / shallow sand")return "Check for thin strikes in shallow sand with the same face angle.";
+   return "";
+ }
  const weights={},rules=[];
  let group="Turf";
  const add=(k,n)=>{rules.push({group,k,n});weights[k]=(weights[k]||0)+n};
@@ -142,7 +154,7 @@ export function wedgePicks(a){
    return {
    brand,possible,tradeoff,model:[brand,line,sole].join(" "),url,
    why:why+(brand==="Kirkland"?" "+setNote:"")+(brand==="TaylorMade"&&sole==="HB"?(a.handedness==="Left-handed"?" TaylorMade lists a left-handed 60° HB with 12° of bounce. Check left-handed HB availability at other lofts before testing.":a.handedness==="Right-handed"?" TaylorMade lists a 56° HB with 14° of bounce and a 60° HB with 12°. Choose the loft that fills your carry gap.":""):""),
-   traits:tags,factors:factors(tags),...breakdown(tags,brand)
+   traits:tags,contactTrial:contactTrial(tags),factors:factors(tags),...breakdown(tags,brand)
   };
   })).filter(m=>!a.targetLofts||stamps(wedgeFamily(m.model),a.handedness).some(r=>r.model===m.model&&a.targetLofts.includes(r.loft))).sort((a,b)=>testOrder(a,b)||a.model.localeCompare(b.model));
  if(allowed.length===1)return ranked;
@@ -166,3 +178,4 @@ export function availableLofts(a){
  }
  return lofts;
 }
+
