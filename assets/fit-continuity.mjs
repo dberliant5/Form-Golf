@@ -26,14 +26,15 @@ export function clearDraft(id){
 // Capture after the question handler. Never turn a report view into a draft.
 export function trackDraft(root,id,read){
  function capture(){
-   queueMicrotask(()=>{
-     if(!root.isConnected)return;
-     const draft=read();
-     if(!draft)return;
-     try{sessionStorage.setItem(key,JSON.stringify({...draft,id,at:Date.now()}))}catch{}
-   });
+   if(!root.isConnected)return;
+   const draft=read();
+   if(!draft)return;
+   try{sessionStorage.setItem(key,JSON.stringify({...draft,id,at:Date.now()}))}catch{}
  }
- for(const event of ["click","change","input"])root.addEventListener(event,capture,true);
+ // Native events may flush microtasks between capture and the target.
+ // Bubble to the interview's shadow root after all delegated answer handlers.
+ const tree=root.getRootNode();
+ for(const event of ["click","change","input"])tree.addEventListener(event,capture);
 }
 
 export function plannedHand(plan,fits,id){
