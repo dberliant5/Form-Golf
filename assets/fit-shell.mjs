@@ -18,15 +18,22 @@ export function fittingRoot(host){
  return page.firstChild;
 }
 
-export function saveReport(root,category,title,answers,topMatch,generated=false){
+export function saveReport(root,category,title,answers,topMatch,generated=false,picks=[]){
  const box=document.createElement("div");
  box.className="flowNav";
  const status=document.createElement("span");
  try{
-   const record={title,answers:structuredClone(answers),topMatch,reportVersion:1};
    const prior=formLoad().fits?.[category];
-   if(generated || prior?.reportVersion!==1 || JSON.stringify(prior.answers)!==JSON.stringify(record.answers)||prior.topMatch!==topMatch)saveFit(category,record);
-   status.textContent="Saved on this browser";
+   if(generated){
+     const hero=root.querySelector(".ironHero,.report100Hero");
+     const snapshot={picks:[...new Set(picks.filter(Boolean))].slice(0,5),
+       check:hero?.dataset.firstCheckText||"",decision:root.querySelector(".currentIron")?.dataset.decision||""};
+     saveFit(category,{title,answers:structuredClone(answers),topMatch,reportVersion:1,snapshot});
+     status.textContent="Saved on this browser";
+   }else{
+     status.textContent=prior?.topMatch&&prior.topMatch!==topMatch?
+       "Originally saved · "+prior.topMatch+". Updated comparison below.":"Saved answers · Current comparison";
+   }
  }catch{status.textContent="Storage unavailable. Keep this page open."}
  const hub=document.createElement("button");
  hub.className="btn ghost";hub.textContent="My Fits →";
@@ -46,3 +53,4 @@ export function saveReport(root,category,title,answers,topMatch,generated=false)
   ["Evidence","Spin data",evidence]
  ]);
 }
+

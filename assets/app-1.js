@@ -109,21 +109,30 @@ const fitSchemas={
 
 let activeCat=null, catStep=0, catAnswers={};
 
-function startCategoryFit(id,saved){
+function startCategoryFit(id,saved,context={}){
  if(id==='irons'){
    const host=document.getElementById('page-irons');
    showPage('irons');
    host.textContent='Opening iron fitting…';
-   import('./iron-questionnaire-v1.js').then(({mountIron})=>mountIron(host,saved))
+   import('./iron-questionnaire-v1.js').then(({mountIron})=>mountIron(host,saved,context))
      .catch(()=>{host.innerHTML='<a href="iron-fitting-v1.html">Open iron fitting</a>';});
    return;
  }
- if(id==='driver'){showPage('driver');return;}
+ if(id==='driver'){
+   const data=formLoad();
+   const items=Array.isArray(data.bagItems)?data.bagItems:[{...data.bag?.driver,type:'driver'}];
+   const drivers=(Number.isInteger(context.bagIndex)?[items[context.bagIndex]]:items).filter(x=>x?.type==='driver'&&x.model);
+   const club=drivers.length===1?drivers[0]:null;
+   const lofts=driverDB[club?.brand]?.[club?.model];
+   Object.assign(state.currentClub,{brand:'',model:'',loft:'',flex:'',problems:[]});
+   if(Array.isArray(lofts))Object.assign(state.currentClub,{brand:club.brand,model:club.model,loft:lofts.find(v=>String(v)===String(club.loft))||''});
+   showPage('driver');return;
+ }
  if(!formFitCategoryMeta.some(x=>x.id===id))return showPage('fittings');
  const host=document.getElementById('page-guide');
  showPage('guide');
  host.textContent='Opening fitting…';
- import('./category-session.mjs').then(({mountCategory})=>mountCategory(host,id,saved))
+ import('./category-session.mjs').then(({mountCategory})=>mountCategory(host,id,saved,context))
    .catch(()=>{host.innerHTML='<button class="ghostBtn" onclick="showPage(\'fittings\')">Return to fittings</button>';});
 }
 
@@ -186,7 +195,7 @@ function showPage(name){
  document.querySelectorAll('[data-page-nav]').forEach(b=>b.classList.toggle('active',b.dataset.pageNav===name));
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function openFit(id){startCategoryFit(id)}
+function openFit(id,bagIndex){startCategoryFit(id,null,{bagIndex})}
 document.querySelectorAll('[data-page-nav]').forEach(b=>b.onclick=()=>showPage(b.dataset.pageNav));
 document.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>openFit(b.dataset.fit));
 const grid=document.getElementById('allFitCards');
@@ -674,3 +683,4 @@ function saveProfileFromUI(){
  ['name','handed','handicap','driverSpeed','style','email'].forEach(k=>{const e=document.getElementById('prof_'+k);if(e)d.profile[k]=e.value});
  formSave(d);toastSaved();renderProfilePage();
 }
+

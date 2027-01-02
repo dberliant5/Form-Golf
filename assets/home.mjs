@@ -74,10 +74,21 @@ guide.addEventListener("keydown",event=>{
  if(event.key==="Escape")collapseGuide(true);
 });
 
+import {readDraft,clearDraft} from "./fit-continuity.mjs";
 function refreshRecent(){
  const panel=home.querySelector("#recentFit");
  panel.hidden=true;
  panel.replaceChildren();
+ const draft=readDraft();
+ const item=formFitCategoryMeta.find(x=>x.id===draft?.id&&!x.future&&x.id!=="driver");
+ if(item){
+   const resume=node("button","Resume "+item.label+" →"),discard=node("button","Discard draft");
+   resume.onclick=()=>startCategoryFit(item.id,null,{draft});
+   discard.onclick=()=>{clearDraft(item.id);refreshRecent()};
+   panel.append(node("strong","In progress"),resume,discard);
+   panel.hidden=false;
+   return;
+ }
  const fits=formLoad()?.fits||{};
  const last=formFitCategoryMeta.filter(({id})=>fits[id]?.savedAt)
   .sort((a,b)=>String(fits[b.id].savedAt).localeCompare(String(fits[a.id].savedAt)))[0];
@@ -105,7 +116,7 @@ const previews={
  irons:["Hold more greens.","For a golfer whose approaches roll off the back.","Aim for the same landing spot with both irons. Compare how far each ball rolls after it lands.","Current iron","Potential replacement","Five current shots finish long. The potential replacement holds the green on ten of twelve shots, with two short-right misses, one just off the green and one farther back."],
  wedges:["Match the sole to the turf.","For a steep swing in soft conditions.","Try a wider sole with more bounce. Check whether it glides through the turf without digging.","Deeper divot","Shallower divot","Soft turf in cross section. The narrow sole digs deeper. The wider sole leaves a shallower divot."],
  putter:["Start it on line.","For a golfer who pushes short putts.","Alternate putters on the same short, straight putt. At a consistent pace, which one misses right less often?","Right lip","On line","Overhead view. The solid line leads to the cup. The dashed putt grazes the right edge of the cup."],
- ball:["Control the first bounce.","For a golfer whose pitches roll past the hole.","Land two balls on the same spot. Compare rollout before testing full shots.","More rollout","Less rollout","Two pitches landing together and rolling different distances."]
+ ball:["Control the first bounce.","For a golfer whose pitches roll past the hole.","Land two balls on the same spot. Compare rollout before testing full shots.","More rollout","Less rollout","Both pitches land on the same spot. One checks up near the flag. The other rolls well past the hole."]
 };
 let selected="driver";
 const green="#13563f",copper="#a24d1d";
@@ -232,15 +243,32 @@ function puttMap(){
   <path d="M49 88H55" stroke="#203929" stroke-width="1.2"/>`;
 }
 function diagram(id){
- const line=(d,color)=>'<path d="'+d+'" stroke="'+color+'" fill="none" stroke-width="3" stroke-linecap="round"/>';
- const label=(x,y,t)=>'<text x="'+x+'" y="'+y+'">'+t+'</text>';
  if(id==="driver")return driverMap();
  if(id==="irons")return ironMap();
  if(id==="wedges")return wedgeMap();
  if(id==="putter")return puttMap();
- return line("M12 134H388","#819580")+line("M24 88Q84 -41 154 134","#566754")+
- line("M154 134Q196 51 238 134Q260 99 280 134H365",copper)+line("M154 134Q180 81 206 134Q219 116 232 134H255",green)+label(108,155,"Landing spot")+
- '<circle cx="365" cy="134" r="5" fill="'+copper+'"/><circle cx="255" cy="134" r="5" fill="'+green+'"/>';
+ return turfDefs()+`
+ <path fill="#e9eedf" d="M0 0H400V174H0z"/>
+ <path fill="#c9d8b9" d="M0 95Q54 58 119 91T249 90T400 74V132H0Z"/>
+ <path fill="#a9bf96" d="M0 103Q37 87 85 103T195 108T320 101T400 98V134H0Z"/>
+ <path fill="#89a672" d="M0 119H400V174H0z"/>
+ <path fill="#d2e1ab" d="M0 119H400V157Q290 151 0 165Z"/>
+ <ellipse cx="257" cy="120" rx="11" ry="3.8" fill="#21392a"/>
+ <path d="M257 119V20" stroke="#21392a" stroke-width="2.6"/>
+ <path d="M258 20L294 30L258 42Z" fill="#b94c2c" stroke="#fffcef"/>
+ <g fill="none" stroke-linecap="round" stroke-width="3">
+  <path d="M-4 34Q54 1 121 117" stroke="#43584b" stroke-dasharray="4 6"/>
+  <path d="M121 117Q169 44 217 117Q240 87 263 117Q275 105 287 117H363" stroke="${copper}" stroke-dasharray="7 5"/>
+  <path d="M121 117Q151 73 181 117Q195 100 209 117H238" stroke="${green}"/>
+ </g>
+ <circle cx="121" cy="117" r="4" fill="#334339" stroke="white"/>
+ <g fill="url(#ballLight)" stroke-width="2.5">
+  <circle cx="238" cy="115" r="5.6" stroke="${green}"/>
+  <circle cx="363" cy="115" r="5.6" stroke="${copper}"/>
+ </g>
+ <path d="M121 125v9" stroke="#314c38"/>
+ <g text-anchor="middle"><text x="121" y="150">Landing spot</text>
+ <text x="345" y="94">Runs past</text><text x="196" y="57">Checks up</text></g>`;
 }
 function preview(id){
  if(id!==selected)collapseGuide();
@@ -272,3 +300,4 @@ if("IntersectionObserver" in window){
  graphic.classList.add("awaitView");
  reveal.observe(graphic);
 }
+

@@ -27,7 +27,9 @@ import {fittingRoot,saveReport} from "./fit-shell.mjs";
 import {explorer} from "./fit-explorer.mjs";
 import {fairwayCheck,guide,questions,pools,longClubNames} from "./fit-guides.mjs";
 
-export function mountCategory(host,id,saved){
+import {bagEntry,plannedHand,trackDraft,clearDraft} from "./fit-continuity.mjs";
+export function mountCategory(host,id,saved,{bagIndex,draft}={}){
+ if(draft)saved=draft.answers;
  const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
  const list=questions(id,fitSchemas);
  const names={
@@ -52,7 +54,7 @@ export function mountCategory(host,id,saved){
  }
  setPreferences(saved);
  for(const {id:key,opts} of list)if(opts.includes(saved?.[key]))answers[key]=saved[key];
- if(id==="fairway"&&saved&&!answers.contact){
+ if(id==="fairway"&&saved&&!draft&&!answers.contact){
    const strike=["Thin contact","Heavy contact"].includes(saved.miss);
    answers.contact=strike?saved.miss:"Not sure";
    if(strike)answers.miss="Not sure";
@@ -69,13 +71,16 @@ export function mountCategory(host,id,saved){
    }
    answers.sole=cleanSole({...answers,sole:saved.sole});
  }
- if(saved&&!answers.baseline)answers.baseline=options.find(x=>x===saved.currentBall||x.endsWith(" "+saved.currentBall))||other;
+ if(saved&&!draft&&!answers.baseline)answers.baseline=options.find(x=>x===saved.currentBall||x.endsWith(" "+saved.currentBall))||other;
  if(!saved){
-   const bag=formLoad()?.bag||{};
-   const entry=id==="fairway"&&!bag.fairway?.model?bag.hybrid:bag[({ball:"balls",putter:"putters"})[id]||id];
+   const data=formLoad();
+   const hand=plannedHand(readPlan(),data?.fits,id);
+   if(hand&&list.some(q=>q.id==="handedness"))answers.handedness=hand==="left"?"Left-handed":"Right-handed";
+   const entry=bagEntry(data,id,bagIndex);
    const label=entry?.brand+" "+entry?.model;
-   const name=id==="fairway"?longClubLabel(label,entry===bag.hybrid?"hybrid":"fairway"):label;
-   if(options.includes(name))answers.baseline=name;
+   const name=id==="fairway"?longClubLabel(label,entry?.type==="hybrid"?"hybrid":"fairway"):label;
+   const match=options.find(x=>x.toLowerCase()===name.toLowerCase());
+   if(match)answers.baseline=match;
  }
  answers.feedback=answers.baseline===none?{}:clean(id,saved?.feedback);
  // The interview's main concern is the only improvement goal.
@@ -144,6 +149,11 @@ export function mountCategory(host,id,saved){
  }
  let index=saved?list.findIndex(q=>!record(q)[q.id]):0;
  if(index<0)index=results;
+ if(draft){
+   index=Math.min(draft.step,review,index);
+   saved=null;
+ }
+ trackDraft(root,id,()=>index===results||saved?null:{step:index,answers:session});
  let editing=false,previous,returnTo;
  // Older saved wedge reports have no brand choice. Preserve the other answers.
  let legacy=!!saved&&id==="wedges"&&!answers.brandMode&&list.every(q=>q.id==="brandMode"||answers[q.id]);
@@ -315,6 +325,7 @@ export function mountCategory(host,id,saved){
    const grid=q?.role&&q.id==="baseline";
    const detail=grid?q.role:null;
    const answers=done&&planned?profile():record(q);
+   if(done&&!saved)clearDraft(id);
    if(q?.role)answers.handedness=session.handedness;
    const output=done?report(answers):null;
    const side=answers.handedness==="Left-handed"?["left","right"]:["right","left"];
@@ -481,8 +492,9 @@ export function mountCategory(host,id,saved){
     root.querySelector(".ironHero").insertAdjacentHTML("beforebegin",planBar(session.setup,active,reads,gapRead(session).pairs));
     const data={setup:session.setup,exactTests,distances:distances(session),handedness:session.handedness,brands:session.brands,brandMode:session.brandMode};
     for(const key of ["conditions","delivery","bunker","gapping",...clubs])data[key]=session[key];
-    saveReport(root,id,title,data,clubs.join(" + ")+" · "+(clubs.length===1?output.lead:"Wedge fitting"),!saved);
-   }else if(done)saveReport(root,id,title,answers,output.lead,!saved);
+    saveReport(root,id,title,data,clubs.join(" + ")+" · "+(clubs.length===1?output.lead:"Wedge fitting"),!saved,clubs.map(k=>k+" · "+reads[k].test));
+    saved=data;
+   }else if(done)saveReport(root,id,title,answers,output.lead,!saved,output.models.map(x=>x.model));
    if(focus){root.querySelector(focus).focus({preventScroll:true});return}
    if(check&&returnTo!=null){
      const b=root.querySelector('[data-edit="'+returnTo+'"]');
@@ -585,10 +597,11 @@ export function mountCategory(host,id,saved){
    }else if(b.id==="forward"){
      if(editing||legacy&&index===1){legacy=false;editing=false;index=review;
        const missing=list.findIndex(q=>!record(q)[q.id]);if(planned&&missing>=0){index=missing;returnTo=null}}
-     else if(index===results){for(const k in answers)delete answers[k];answers.feedback={};setPreferences();if(id==="wedges"){planned=true;exactTests=true;rebuild()}index=0}
+     else if(index===results){saved=null;for(const k in answers)delete answers[k];answers.feedback={};setPreferences();if(id==="wedges"){planned=true;exactTests=true;rebuild()}index=0}
      else {index++;if(index===results){saved=null;exactTests=true}}
    }else return;
    render();
  };
  render();
 }
+

@@ -44,12 +44,16 @@ function renderFitsHub(){
  try{history=JSON.parse(localStorage.getItem('formFitHistory')||'[]')}catch{}
  page.innerHTML=`<div class="heroSite"><div class="eyebrow">My Fits</div><h1>Your recommendations.</h1>
  <p class="heroSub">Latest results in this browser. Reopen a fitting to review the answers or start a fresh one.</p></div>
- ${pending.length?`<div class="watchFitBox"><h3>Your fitting plan</h3><p>${pending.length} remaining</p>${pending.map(x=>`<button class="ghostBtn" onclick="openFit('${x.id}')">${x.label} →</button>`).join('')}</div>`:""}
+ ${pending.length?`<div class="watchFitBox"><h3>Your fitting plan</h3><p>${available.filter(x=>plan.categories.includes(x.id)).length-pending.length} completed · ${pending.length} remaining</p>${pending.map(x=>`<button class="ghostBtn" onclick="openFit('${x.id}')">${x.label} →</button>`).join('')}</div>`:""}
  ${saved.map(({id,label})=>{
   const record=entries[id];
   const prior=history.filter(h=>h.category===id&&h.topMatch).slice(-2)[0];
   const changed=watch.enabled&&watch.categories?.includes(id)&&prior&&prior.topMatch!==record.topMatch&&record.savedAt>watch.savedAt;
   return `<div class="fitHistoryRow"><small>${label} · ${new Date(record.savedAt).toLocaleDateString()}</small><div><b>${savedText(record.topMatch||'Fit saved')}</b>
+  ${record.snapshot?`<details style="margin-top:8px;font-size:15px;line-height:1.5"><summary style="cursor:pointer;padding:6px 0">Original recommendation</summary>
+   ${record.snapshot.decision?`<strong>${savedText(record.snapshot.decision)}</strong>`:""}
+   <ul>${record.snapshot.picks.map(name=>`<li>${savedText(name)}</li>`).join("")}</ul>
+   ${savedText(record.snapshot.check)}</details>`:""}
   ${changed?`<p>Previously · ${savedText(prior.topMatch)}</p>`:""}</div>
   <div>${id==='driver'&&record.driverReportV1?'<button class="solidBtn" data-view-driver>View fit</button>':record.reportVersion===1?`<button class="solidBtn" onclick="startCategoryFit('${id}',formLoad().fits['${id}'].answers)">View fit</button>`:""}
   <button class="ghostBtn" onclick="openFit('${id}')">Refit</button></div></div>`;
@@ -825,7 +829,10 @@ function renderFitStart(){
 function beginSelectedFits(){
   const cats=formFitStartState.categories.filter(id=>!formFitCategoryMeta.find(x=>x.id===id)?.future);
   if(!cats.length)return;
-  localStorage.setItem('formSelectedFitPlan',JSON.stringify({...formFitStartState,categories:cats,savedAt:new Date().toISOString()}));
+  const prior=readPlan();
+  const entries=formLoad()?.fits;
+  const ongoing=Array.isArray(prior?.categories)&&prior.categories.length>1&&prior.categories.some(id=>!entries?.[id]||entries[id].savedAt<prior.savedAt);
+  if(cats.length>1||!ongoing)localStorage.setItem('formSelectedFitPlan',JSON.stringify({...formFitStartState,categories:cats,savedAt:new Date().toISOString()}));
   if(cats.length>1){showPage('resultsHub');return;}
   openFit(cats[0]);
 }
@@ -864,3 +871,4 @@ next=function(){
  }
  _nextV58();
 };
+

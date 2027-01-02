@@ -73,6 +73,13 @@ export function ironReport(s){
  const first=shortlist[0];
  const alternative=metrics.filter(m=>m!==primary).map(m=>m.rows[0]?.model)
    .find(n=>n && n!==first?.model) || shortlist[1]?.model;
+ // Keep the metric leaderboard intact. The test session also needs a head
+ // that addresses both goals, or a separate second-goal leader when sparse.
+ const pair=pairedTest(metrics);
+ const second=metrics.find(m=>m!==primary&&m.rows.length>=2);
+ const partner=pair?.model!==first?.model?pair?.model:null;
+ const next=partner||second?.rows.find(row=>row.value===second.rows[0].value&&row.model!==first?.model)?.model;
+ const testOrder=[...new Set([first?.model,next,...shortlist.map(r=>r.model)].filter(Boolean))].slice(0,5);
  const comparisons=first?[primary,...metrics.filter(m=>m!==primary)].slice(0,2).flatMap(metric=>{
    const club=metric.benchmark;
    const candidate=metric.rows.find(row=>row.model===first.model);
@@ -80,7 +87,7 @@ export function ironReport(s){
    const advantage=Math.sign((candidate.value-club.value)*metric.order);
    return [{metric,club,candidate,advantage}];
  }):[];
- return {metrics,primary,names,current,shortlist,first,alternative,comparisons};
+ return {metrics,primary,names,current,shortlist,first,alternative,comparisons,testOrder,pair};
 }
 
 // A second lens on the first two priorities. Compare only heads with both
@@ -98,3 +105,4 @@ export function pairedTest(metrics){
  }).sort((x,y)=>x.worst-y.worst||x.ranks[0]-y.ranks[0]);
  return {...pairs[0],tied:pairs.filter(x=>x.worst===pairs[0].worst&&x.ranks[0]===pairs[0].ranks[0]).map(x=>x.model)};
 }
+

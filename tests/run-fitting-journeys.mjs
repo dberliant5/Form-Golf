@@ -278,6 +278,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await root.locator('#high').fill('145');
    assert.ok(await root.locator('#ironReview').isDisabled());
    await root.locator('#high').fill('161');
+   if(mobile){
+    await page.reload({waitUntil:'networkidle'});
+    await page.locator('#recentFit button').filter({hasText:'Resume'}).click();
+    assert.equal(await root.locator('#ironCarry').inputValue(),'150');
+    assert.equal(await root.locator('#high').inputValue(),'161');
+   }
    await click(next,'Mishit forgiveness','Distance',next,'About right','Pretty consistent','Medium',next);
    await findModel('790 2023','TaylorMade P790 (2023)');
    assert.equal(await root.locator('#currentBrand').inputValue(),'TaylorMade');
@@ -799,8 +805,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
     assert.ok(await page.locator('#page-resultsHub').isVisible(),'second reload lost My Fits');
    }
   }
+  const original=await page.evaluate(id=>formLoad().fits[id],id);
+  assert.ok(original.snapshot.picks.length);
   await page.getByRole('button',{name:'View fit',exact:true}).click();
   await rows.first().waitFor();
+  assert.deepEqual(await page.evaluate(id=>formLoad().fits[id],id),original);
   assert.equal((await rows.first().innerText()).replace(/ [−+]$/,''),firstModel,'leader changed after restoring '+id);
   if(trial){
    await card.locator('summary').click();
@@ -1015,3 +1024,4 @@ for(const mobile of [true,false]){
 }
 await browser.close();
 assert.deepEqual(failures,[]);
+

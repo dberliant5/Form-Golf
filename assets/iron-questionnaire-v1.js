@@ -2,20 +2,21 @@ import {techniqueTrial,firstTest,isolateMiss} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {ownership,modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
 import {explorer} from "./fit-explorer.mjs";
-import {catalog,brands,ironReport,eligible,pairedTest} from "./iron-comparison-v1.mjs";
+import {catalog,brands,ironReport,eligible} from "./iron-comparison-v1.mjs";
 
 const clubs=catalog(historicalEquipmentDB.irons);
 const priorityLabels={dispersion:"Tighter dispersion",forgiveness:"Mishit forgiveness",stopping:"Stopping power",distance:"Distance"};
 const strikeZones=[["high_heel","High heel"],["high_center","High center"],["high_toe","High toe"],["mid_heel","Heel"],["mid_center","Center"],["mid_toe","Toe"],["low_heel","Low heel"],["low_center","Low center"],["low_toe","Low toe"]];
 
 import {fittingRoot,saveReport} from "./fit-shell.mjs";
-export function mountIron(host,saved){
- interview(fittingRoot(host),saved);
+import {bagEntry,plannedHand,trackDraft,clearDraft} from "./fit-continuity.mjs";
+export function mountIron(host,saved,context){
+ interview(fittingRoot(host),saved,context);
 }
 const standalone=document.getElementById("ironRoot");
 if(standalone)interview(standalone);
 
-function interview(root,saved){
+function interview(root,saved,{bagIndex,draft}={}){
 const labels={};
 function shared(field,group,fallback){
  const buttons=document.querySelectorAll('#driverExperience [data-group="'+group+'"] button[data-v]');
@@ -96,7 +97,7 @@ const pages=[
  (S.launchMonitorDetail==="general" || (S.high>=S.ironCarry && S.high<=350)))],
 
  ["Priorities",()=>`${question("What matters most in your next irons?","Tap at least two goals in order. Tap again to remove one. Your order sets the order of comparisons.")}
- <div class="choiceRow priorityRank" data-field="priorities">${Object.entries(priorityLabels).map(([v,l])=>`<button class="opt" data-v="${v}"><span class="priorityNumber"></span>${l}</button>`).join("")}</div>`,
+ <div class="choiceRow priorityRank" data-field="priorities">${Object.entries(priorityLabels).map(([v,l])=>`<button class="opt" data-v="${v}"><span class="priorityNumber"></span>${l}</button>`).join("")}</div><p id="coverageNote" role="status"></p><button class="ghostBtn" id="adjustScope" hidden>Compare all brands</button>`,
  ()=>S.priorities.length>=2],
  ["Iron delivery",()=>`${question("How is your ball flight?","Think about your typical 7-iron shot.")}${choice("trajectory",[["too_low","Too low"],["good","About right"],["too_high","Too high"],unknown])}
  <h2>How consistent is your carry?</h2>${choice("carryConsistency",[["consistent","Pretty consistent"],["variable","Varies noticeably"],unknown])}
@@ -134,8 +135,7 @@ function review(){
  </div>`;
 }
 function results(){
- const {metrics,primary,names,current,shortlist,first,alternative,comparisons}=ironReport(S);
- const pair=pairedTest(metrics);
+ const {metrics,primary,names,current,testOrder,first,alternative,comparisons,pair}=ironReport(S);
  const location=strikeZones.find(([k])=>k===S.strike)?.[1].toLowerCase();
  const gamer=[S.currentBrand,S.currentIrons].filter(Boolean).join(" ");
  const baseline=S.ironCarry ? `${S.launchMonitorDetail==="range"?"Monitor range":"Estimated carry"} · ${S.ironCarry}${S.high?"–"+S.high:""} yd` : "Measure your usual 7-iron carry first.";
@@ -186,6 +186,9 @@ function results(){
  <p>${primary!==metrics[0]?"Too few models have data for your first choice. Using "+priorityLabels[primary.goal].toLowerCase()+" instead. ":""}${notes[primary.key]} ${tied?"Also tied for first · "+leaderNames.slice(1).join(", ")+".":""}</p>
  <div class="coverage"><span><b>${primary.rows.length} / ${names.length}</b> models measured</span><span><b>${measured} / ${metrics.length}</b> priorities measured for this club</span></div>`:"<p>Fewer than two models have comparable data for any selected priority. Review your brand choices to include more irons.</p>"}
  </div>
+ ${first?`<section class="reportBlock"><div class="eyebrow">Range session</div>
+ <h2>${testOrder.slice(0,2).join(" vs. ")}</h2>
+ <p>${S.ironCarry?"Aim at "+(S.high?Math.round((S.ironCarry+S.high)/2):S.ironCarry)+" yards based on your 7-iron carry. ":"Establish a 7-iron target first. "}Alternate five shots per head with the same ball. ${S.priorities.slice(0,2).map(k=>({distance:"Compare median carry.",stopping:"Mark where each shot lands and how far it rolls.",dispersion:"Measure the width of the group.",forgiveness:"Compare carry on centered strikes and mishits."})[k]).join(" ")}</p></section>`:""}
  <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>How FORM reads your fit</h2>
  <p>You put ${priorityLabels[S.priorities[0]].toLowerCase()} first, followed by ${priorityLabels[S.priorities[1]].toLowerCase()}. ${first?tradeoff(first.model):""}</p>
  <p>${labels.start[S.start]} · ${labels.curve[S.curve]}${location?" · "+location+" contact":""}. ${test} ${faceNote}</p>
@@ -230,13 +233,14 @@ function render(){
  <div class="fitStage"><main class="mainPane"><section class="step" id="${last?"results":"step"+number}"><div class="openingQuestion"><div class="eyebrow">${group}</div>${content()}</div></section>
  <div class="flowNav">${step||editing?'<button class="btn ghost" id="back">← Back</button>':root===standalone?"<span></span>":'<button class="btn ghost" id="back">← All fittings</button>'}<button class="${step<2?"solidBtn":"btn primary"}" id="ironReview">${action}</button></div></main></div>`;
  if(last){
+   if(!saved&&root!==standalone)clearDraft("irons");
    byId("compare0").onchange=byId("compare1").onchange=updateComparison;
    updateComparison();
-   const {primary,metrics,names,current}=ironReport(S);
+   const {primary,metrics,names,current,testOrder,first}=ironReport(S);
    const testHost=document.createElement("div");
    testHost.dataset.clubTest="irons";
    root.querySelector(".currentIron").after(testHost);
-   const available=[...new Set([...(primary?.rows||[]).map(m=>m.model),...names])];
+   const available=[...new Set([...testOrder,...(primary?.rows||[]).map(m=>m.model),...names])];
    const reference=current||(S.currentBrand==="No current set"?available[0]:S.currentBrand==="Not sure"?"My current 7-iron":[S.currentBrand,S.currentIrons].filter(x=>x&&x!=="Not sure").join(" "));
    const task=firstTest("irons",{priorities:S.priorities,primary:primary?.label});
    root.querySelector(".ironHero").dataset.firstCheckText=isolateMiss("irons",S)?.check||task[1];
@@ -252,7 +256,7 @@ function render(){
      const risk=second?other.label+" was "+second.value+" "+other.unit+". "+(second.value===other.rows[0].value?"This also leads the comparison. Check whether it holds up on grass.":"The leading result was "+other.rows[0].value+" "+other.unit+" from "+other.rows[0].model+"."):"We lack a second measurement for this head. Verify your next priority in person.";
      return {model:row.model,score:row.value,current:row.model===current,factors,url:row.url,why:"Your ranking uses "+primary.label.toLowerCase()+". This head measured "+row.value+" "+primary.unit+" against the leading "+primary.rows[0].value+" "+primary.unit+".",risk,drill:(S.currentBrand==="No current set"?"Alternate two demo 7-irons with the same ball.":"Alternate this 7-iron with your current club.")+" Include "+(strikeZones.find(([v])=>v===S.strike)?.[1]?.toLowerCase()||"off-center")+" strikes and compare carry gaps."};
    }),"irons",task);
-   if(root!==standalone)saveReport(root,"irons","Iron Fit",S,ironReport(S).first?.model||"Review brand choices",!saved);
+   if(root!==standalone)saveReport(root,"irons","Iron Fit",S,first?.model||"Review brand choices",!saved,testOrder);
  }
  if(step===8){
    const sets=new Map();
@@ -302,13 +306,20 @@ function models(){
 }
 function sync(){
  root.querySelectorAll("[data-field] button").forEach(b=>{
-   const k=b.closest("[data-field]").dataset.field, v=b.dataset.v;
+   if(!b.closest("[data-field]"))return;
+ const k=b.closest("[data-field]").dataset.field, v=b.dataset.v;
    const on=Array.isArray(S[k])?S[k].includes(v):S[k]===v;
    b.classList.toggle("on",on);
    b.setAttribute("aria-pressed",String(on));
    if(k==="brandMode")b.classList.toggle("active",on);
    if(k==="priorities")b.firstElementChild.textContent=on?`#${S.priorities.indexOf(v)+1} `:"";
  });
+ if(step===6){
+   const {metrics,primary}=ironReport(S);
+   const limited=metrics.length>=2&&metrics.slice(0,2).some(m=>m.rows.length<2);
+   byId("coverageNote").textContent=!limited?"":(primary?"Your brand selection limits the comparison. ":"No comparison yet. ")+metrics.slice(0,2).map(m=>priorityLabels[m.goal]+" · "+m.rows.length+" measured").join(" / ")+". Each goal needs at least two models.";
+   byId("adjustScope").hidden=!limited||S.brandMode==="all";
+ }
  if(step===1){
    byId("ironBrandPicker").hidden=!S.brandMode||S.brandMode==="all";
    byId("scope").textContent=!S.brandMode||S.brandMode!=="all"&&!S.brands.length?"":eligible(S).length?`${eligible(S).length} models available`:"Include at least one brand.";
@@ -335,6 +346,7 @@ root.onclick=e=>{
  if(b.dataset.edit){
    returnTo=b.dataset.edit;previous=structuredClone(S);editing=true;step=Number(b.dataset.edit);render();return;
  }
+ if(b.id==="adjustScope"){S.brandMode="all";S.brands=[];sync();byId("ironReview").focus();return}
  if(b.id==="back"){
    if(!step&&!editing){showPage("fittings");return}
    if(editing){S=previous;editing=false;step=reviewStep}else step--;
@@ -362,12 +374,24 @@ root.onclick=e=>{
  }
  sync();
 };
-if(saved){
- S=structuredClone(saved);
+if(root!==standalone){
+ trackDraft(root,"irons",()=>step>reviewStep||saved?null:{step,answers:S});
+ if(!saved&&!draft){
+   const data=formLoad();
+   const club=bagEntry(data,"irons",bagIndex);
+   const brand=Object.keys(clubs).find(x=>x.toLowerCase()===club?.brand?.toLowerCase());
+   const model=clubs[brand]?.find(x=>x.toLowerCase()===club?.model?.toLowerCase());
+   if(model){S.currentBrand=brand;S.currentIrons=model}
+   S.handedness=plannedHand(readPlan(),data?.fits,"irons");
+ }
+}
+if(saved||draft){
+ S=structuredClone(saved||draft.answers);
  S.feedback=clean("irons",S.feedback);
  if(S.currentBrand==="No current set")delete S.currentSetMakeup;
  for(const [,content] of pages.slice(0,reviewStep))content();
- step=pages.length-1;
+ step=draft?Math.min(draft.step,reviewStep):pages.length-1;
 }
 render();
 }
+

@@ -292,7 +292,7 @@ renderBagIntelligence=function(){
       <small>${bagTypeLabel(item.type)}</small>
       <div><h3>${item.brand==="Other / not listed"?"":savedText(item.brand)} ${model}${item.loft?" · "+savedText(item.loft):""}</h3>
       <div class="dataConfidence">${fits[target]?.topMatch?"Last fit · "+savedText(fits[target].topMatch):"No fitting saved yet"}</div></div>
-      <button class="ghostBtn" onclick="openFit('${target}')">Fit →</button></div></div>`;
+      <button class="ghostBtn" onclick="openFit('${target}',${d.bagItems.indexOf(item)})">Fit →</button></div></div>`;
   }).join('');
   card.insertAdjacentHTML('afterend',`<div class="bagIntel"><div class="eyebrow">My bag</div><h2>Your equipment and latest fits</h2>${rows}</div>`);
 };
@@ -494,11 +494,12 @@ openFit=function(id){
     document.getElementById('results')?.classList.add('hidden');
     const nav=document.getElementById('flowNav');
     if(nav)nav.style.display='flex';
-    const result=_openFitV62QA(id);
+    const result=_openFitV62QA(...arguments);
     setTimeout(()=>renderStep(),0);
     return result;
   }
-  return _openFitV62QA(id);
+  return _openFitV62QA(...arguments);
 };
 
 }
+
