@@ -580,7 +580,11 @@ function formLoad(){try{return JSON.parse(localStorage.getItem(FORM_STORAGE_KEY)
 function formSave(data){localStorage.setItem(FORM_STORAGE_KEY,JSON.stringify(data))}
 function toastSaved(){const e=document.getElementById('savedToast');if(!e)return;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1500)}
 function saveFit(category, payload){
- const d=formLoad(); d.fits=d.fits||{}; d.fits[category]={...payload,savedAt:new Date().toISOString()}; formSave(d); toastSaved();
+ const d=formLoad(); d.fits=d.fits||{}; const previous=d.fits[category];
+ if(previous)d.fitArchive=[{category,record:previous},...(d.fitArchive||[])].slice(0,12);
+ d.fits[category]={...payload,savedAt:new Date().toISOString()};
+ formSave(d);
+ toastSaved();
 }
 
 const _renderCategoryFitBase=renderCategoryFit;
@@ -686,4 +690,5 @@ function saveProfileFromUI(){
  ['name','handed','handicap','driverSpeed','style','email'].forEach(k=>{const e=document.getElementById('prof_'+k);if(e)d.profile[k]=e.value});
  formSave(d);toastSaved();renderProfilePage();
 }
+
 

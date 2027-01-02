@@ -1,3 +1,4 @@
+import {offerNext} from "./fit-continuity.mjs";
 import {testPriority} from "./test-priority.mjs";
 import {mountField} from "./field-compare.mjs";
 import {reportGuide} from "./report-guide.mjs";
@@ -39,6 +40,7 @@ function sync(){
  hub.textContent="My Fits →";
  hub.onclick=()=>showPage("resultsHub");
  anchor.before(hub);
+ offerNext(hub,"driver");
  const hero=report.querySelector(".report100Hero");
  if(hero){
   const first=report.formFinalists?.[0];

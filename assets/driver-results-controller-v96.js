@@ -195,7 +195,9 @@ function init(){
       driverReportV1:{priority,impact,finalists,curScore,benchmark:current.note||current.label||'',advice:upgrade.text,
         separation:sep.text,guardNotes,insights,context,
         setup:Array.from(results.querySelectorAll('.report100SetupGrid>div'),el=>Array.from(el.children,node=>node.textContent.trim()).join(' · '))},
-      topMatch:best?`${best.p.brand} ${best.p.model}`:'',topScore:best?.s.overall||null,currentClub:currentName,currentScore:current.score,upgrade:upgrade.level,evidence:best?evidenceCopy(best.s):null});}catch(e){
+      topMatch:best?`${best.p.brand} ${best.p.model}`:'',topScore:best?.s.overall||null,currentClub:currentName,currentScore:current.score,upgrade:upgrade.level,evidence:best?evidenceCopy(best.s):null});
+      window.dispatchEvent(new Event('form-driver-saved'));
+    }catch(e){
       const warning=document.createElement('p');
       warning.setAttribute('role','status');
       warning.textContent='This report could not be saved. Keep this page open to review it.';
@@ -220,5 +222,6 @@ function init(){
 }
 let tries=0;const t=setInterval(()=>{tries++;if(init()||tries>300)clearInterval(t);},50);
 })();
+
 
 

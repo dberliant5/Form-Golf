@@ -838,6 +838,21 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
   }
   const original=await page.evaluate(id=>formLoad().fits[id],id);
   assert.ok(original.snapshot.picks.length);
+  const locker=page.locator('#locker');
+  await locker.locator('article').first().waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'locker overflow');
+  if(id==='irons'){
+   await locker.getByText('+ Shortlist',{exact:true}).first().click();
+   await page.reload({waitUntil:'networkidle'});
+   await locker.locator('nav button').nth(1).click();
+   assert.ok((await locker.locator('article').innerText()).includes(original.snapshot.picks[0]));
+   await locker.getByText('Remove from shortlist',{exact:true}).click();
+   if(trial){
+    await locker.locator('nav button').nth(2).click();
+    await locker.locator('.score').first().waitFor();
+   }
+   await locker.locator('nav button').first().click();
+  }
   await page.getByRole('button',{name:'View fit',exact:true}).click();
   await rows.first().waitFor();
   assert.deepEqual(await page.evaluate(id=>formLoad().fits[id],id),original);
@@ -931,6 +946,12 @@ for(const mobile of [true,false]){
   assert.ok(name.length);
   await answer('current','good');
   await pick('#problems [data-v="distance"]');
+  if(mobile){
+   await page.reload({waitUntil:'networkidle'});
+   await page.locator('#recentFit button').filter({hasText:'Resume'}).click();
+   await driver.locator('#step8').waitFor();
+   assert.equal(await model.inputValue(),name);
+  }
   await pick('#backBtn');
   await driver.locator('#step7').waitFor();
   assert.equal(await driver.locator('[data-transition-v150] .on').count(),1);
@@ -1057,5 +1078,6 @@ for(const mobile of [true,false]){
 }
 await browser.close();
 assert.deepEqual(failures,[]);
+
 
 

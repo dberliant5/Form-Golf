@@ -1,3 +1,4 @@
+import {offerNext} from "./fit-continuity.mjs";
 import {reportGuide,prepareReportStyles} from "./report-guide.mjs";
 // Keep global Driver selectors and event handlers outside each new interview.
 export function fittingRoot(host){
@@ -39,6 +40,7 @@ export function saveReport(root,category,title,answers,topMatch,generated=false,
  hub.className="btn ghost";hub.textContent="My Fits →";
  hub.onclick=e=>{e.stopPropagation();showPage("resultsHub")};
  box.append(status,hub);
+ offerNext(hub,category);
  box.className="fitReceipt";
  const panel=root.querySelector("#ironReviewPanel");
  panel.before(box);
@@ -53,4 +55,5 @@ export function saveReport(root,category,title,answers,topMatch,generated=false,
   ["Evidence","Spin data",evidence]
  ]);
 }
+
 

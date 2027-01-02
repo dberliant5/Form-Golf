@@ -35,6 +35,13 @@ function readPlan(){
  try{return JSON.parse(localStorage.getItem('formSelectedFitPlan')||'null')}catch{return null}
 }
 function renderFitsHub(){
+ const host=document.getElementById('page-resultsHub');
+ import('./locker.mjs').then(({mountLocker})=>mountLocker(host)).catch(error=>{
+   console.error(error);
+   renderBasicFits();
+ });
+}
+function renderBasicFits(){
  const page=document.getElementById('page-resultsHub');
  const entries=formLoad().fits||{},watch=getWatch(),plan=readPlan();
  const available=formFitCategoryMeta.filter(x=>!x.future);
@@ -871,4 +878,5 @@ next=function(){
  }
  _nextV58();
 };
+
 

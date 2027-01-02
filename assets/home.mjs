@@ -74,18 +74,22 @@ guide.addEventListener("keydown",event=>{
  if(event.key==="Escape")collapseGuide(true);
 });
 
-import {readDraft,clearDraft} from "./fit-continuity.mjs";
+document.querySelectorAll('[data-page-nav="resultsHub"]').forEach(el=>el.textContent="My locker");
+import {readDraft,clearDraft,resumeDraft,trackDriver} from "./fit-continuity.mjs";
+trackDriver();
 function refreshRecent(){
  const panel=home.querySelector("#recentFit");
  panel.hidden=true;
  panel.replaceChildren();
  const draft=readDraft();
- const item=formFitCategoryMeta.find(x=>x.id===draft?.id&&!x.future&&x.id!=="driver");
+ const item=formFitCategoryMeta.find(x=>x.id===draft?.id&&!x.future);
  if(item){
    const resume=node("button","Resume "+item.label+" →"),discard=node("button","Discard draft");
-   resume.onclick=()=>startCategoryFit(item.id,null,{draft});
+   resume.onclick=()=>resumeDraft(draft);
    discard.onclick=()=>{clearDraft(item.id);refreshRecent()};
-   panel.append(node("strong","In progress"),resume,discard);
+   const locker=node("button","My locker");
+   locker.onclick=()=>showPage("resultsHub");
+   panel.append(node("strong","In progress"),resume,discard,locker);
    panel.hidden=false;
    return;
  }
@@ -99,10 +103,10 @@ function refreshRecent(){
  link.onclick=()=>{
   const record=formLoad()?.fits?.[id];
   if(id!=="driver"&&record?.reportVersion===1&&record.answers)return startCategoryFit(id,structuredClone(record.answers));
+  if(id==="driver"&&record?.driverReportV1)return import("./saved-driver.mjs").then(m=>m.openSavedDriver(document.getElementById("page-guide"),record)).catch(()=>showPage("resultsHub"));
   showPage("resultsHub");
-  if(id==="driver")document.querySelector("#page-resultsHub [data-view-driver]")?.click();
  };
- const all=node("button","My Fits");
+ const all=node("button","My locker");
  all.type="button";
  all.onclick=()=>showPage("resultsHub");
  panel.append(node("strong","Welcome back"),link,all);
@@ -300,4 +304,5 @@ if("IntersectionObserver" in window){
  graphic.classList.add("awaitView");
  reveal.observe(graphic);
 }
+
 
