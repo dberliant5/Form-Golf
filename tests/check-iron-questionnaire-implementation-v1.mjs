@@ -46,7 +46,7 @@ assert.equal(compare({...toe,strike:"high_toe"},"forgiveness").key,"dispersion95
 
 const app=fs.readFileSync(new URL("../assets/app-1.js",import.meta.url),"utf8");
 assert.ok(driver.includes('id="page-irons"') && driver.includes("openFit('irons')"));
-assert.match(app,/function startCategoryFit\(id,saved\)\{\s*if\(id==='irons'\)[^]*?mountIron\(host,saved\)/);
+assert.match(app,/function startCategoryFit\(id,saved,context=\{\}\)\{\s*if\(id==='irons'\)[^]*?mountIron\(host,saved,context\)/);
 for(const title of ["Then what does it do?","Do you have launch-monitor data?","Review My Answers","Generate My Fit →","One-brand fitting"]){
  assert.ok(src.includes(title)&&driver.includes(title),title);
 }
@@ -54,6 +54,19 @@ assert.deepEqual(eligible({...only,brandMode:"single"}),eligible(only));
 assert.ok(src.includes('data-edit=') && src.includes('Save changes'));
 
 const {ironReport}=await import("../assets/iron-comparison-v1.mjs");
+const {bagEntry,plannedHand}=await import("../assets/fit-continuity.mjs");
+const legacyBag={bag:{putters:{brand:"A",model:"Old"}}};
+const bagItems=[{type:"putter",brand:"B",model:"New"},{type:"putter",brand:"C",model:"__custom__",customModel:"Custom"}];
+assert.equal(bagEntry(legacyBag,"putter").model,"Old");
+assert.equal(bagEntry({...legacyBag,bagItems:[]},"putter"),null);
+assert.equal(bagEntry({...legacyBag,bagItems},"putter"),null);
+assert.equal(bagEntry({...legacyBag,bagItems},"putter",1).model,"Custom");
+const multiPlan={categories:["driver","irons"],savedAt:"2026-02"};
+assert.equal(plannedHand(multiPlan,{driver:{savedAt:"2026-01",playingHand:"left"}},"irons"),undefined);
+assert.equal(plannedHand(multiPlan,{driver:{savedAt:"2026-03",playingHand:"left"}},"irons"),"left");
+const trialsFor=goal=>ironReport({brandMode:"all",priorities:["distance",goal]}).testOrder;
+assert.equal(trialsFor("dispersion")[0],trialsFor("stopping")[0]);
+assert.notEqual(trialsFor("dispersion")[1],trialsFor("stopping")[1]);
 const report=ironReport({...toe,priorities:["forgiveness","distance"]});
 assert.equal(report.primary.key,"zoneCarry");
 assert.equal(report.first.value,Math.min(...report.primary.rows.map(r=>r.value)));
@@ -838,3 +851,4 @@ assert.match(wp.carryHeadline([{left:"PW",right:"GW",gap:-2}]),/reverse order/);
 assert.match(wp.carryHeadline([{left:"PW",right:"GW",gap:0}]),/same distance/);
 assert.match(wp.carryHeadline([{gap:11},{gap:11}]),/Even carry/);
 console.log("PASS range, optional midpoint, missing and reversed wedge spacing");
+

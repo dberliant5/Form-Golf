@@ -341,6 +341,9 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
       await checkWedge("SW");
       await menu.selectOption({label:"TaylorMade MG5"});
       await root.locator('[data-use-shot="sand"]').click();
+      await page.reload({waitUntil:'networkidle'});
+      await page.locator('#recentFit button').filter({hasText:'Resume'}).click();
+      assert.equal(await menu.inputValue(),"TaylorMade MG5");
       assert.equal(await root.locator('[data-shot="sand"]').count(),0);
       const stamp=root.locator('[data-sole="stamp"]');
       assert.equal(await stamp.locator("option").filter({hasText:"HB grind"}).count(),1);
@@ -459,6 +462,11 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
        assert.equal(await root.locator('[data-putt="shape"],[data-feedback="change"]').count(),0);
        assert.match(await root.innerText(),mobile?/Current shape · Blade/:/Current shape · Mid-mallet/);
        await root.locator('[data-putt="impact"][value="Too firm"]').click();
+       if(mobile){
+        await page.reload({waitUntil:'networkidle'});
+        await page.locator('#recentFit button').filter({hasText:'Resume'}).click();
+        assert.equal(await root.locator('[data-putt="impact"][value="Too firm"]').getAttribute("aria-pressed"),"true");
+       }
      }else assert.ok(await root.locator('#feedback').isHidden());
     }else if(id==='putter'&&await root.locator('[data-putt="keep"]').count()){
      const strength=root.locator('[data-putt="keep"][value="Short putts"]');

@@ -563,7 +563,10 @@ function restoreFormPage(){
  const page=location.hash.slice(1)||'home';
  // Interviews live in a temporary shadow root. On reload offer the saved
  // reports and remaining plan instead of displaying an empty host.
- if(page==='guide'||page==='irons')return showPage('resultsHub');
+ if(page==='guide'||page==='irons'){
+   try{if(sessionStorage.getItem('formInterviewV1'))return showPage('home')}catch{}
+   return showPage('resultsHub');
+ }
  _showPageBase(document.getElementById('page-'+page)?page:'home');
 }
 window.addEventListener('popstate',restoreFormPage);
