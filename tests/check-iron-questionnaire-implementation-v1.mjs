@@ -348,14 +348,9 @@ assert.equal(plan("ball",{change:"Not sure",keep:"Not sure"}),"");
 const {additions,validateReleases}=await import("../assets/release-catalog.mjs");
 validateReleases(additions);
 const invalid=structuredClone(additions);
-invalid.ball[0].rpm.push(invalid.ball[0].rpm[0]);
+invalid.driver.push(invalid.driver[0]);
 assert.throws(()=>validateReleases(invalid));
-const {spinTests,testBallNames}=await import("../assets/ball-fit.mjs");
-assert.equal(testBallNames.length,18);
-assert.equal(spinTests({greenside:"High"},["Callaway"])[0].rows[0].rpm,5992);
-assert.equal(spinTests({greenside:"I prefer release"},["Callaway"])[0].rows[0].rpm,4002);
-assert.equal(spinTests({},["Vice"]).length,0);
-assert.ok(testBallNames.every(x=>!ballNames.includes(x)));
+assert.deepEqual(additions.ball,[]);
 assert.ok(catalog({}).Titleist.includes("T250 Launch Spec"));
 for(const id of ["putter","bags","apparel","gloves","fairway"]){
  for(const [name] of additions[id])assert.ok(sample(id,{}).some(m=>m.model===name),name);
@@ -366,7 +361,7 @@ console.log("PASS release validation, cohort separation and coverage");
  const {review,sources}=await import("../tools/review-releases.mjs");
  const {ballReferences}=await import("../assets/release-catalog.mjs");
  for(const [name,link] of Object.entries(ballReferences)){
-  assert.ok(!ballNames.includes(name)&&!testBallNames.includes(name));
+  assert.ok(!ballNames.includes(name));
   const url=new URL(link);
   assert.equal(url.protocol,"https:");
   assert.equal(url.hostname,"www."+name.split(" ")[0].toLowerCase()+"golf.com");
@@ -851,4 +846,3 @@ assert.match(wp.carryHeadline([{left:"PW",right:"GW",gap:-2}]),/reverse order/);
 assert.match(wp.carryHeadline([{left:"PW",right:"GW",gap:0}]),/same distance/);
 assert.match(wp.carryHeadline([{gap:11},{gap:11}]),/Even carry/);
 console.log("PASS range, optional midpoint, missing and reversed wedge spacing");
-

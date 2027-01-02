@@ -1,5 +1,3 @@
-import {testPriority} from "./test-priority.mjs";
-import {mountField} from "./field-compare.mjs";
 import {gapRead,distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
 import {shotEvidence,syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelStep} from "./wedge-plan.mjs";
@@ -8,7 +6,7 @@ import {wedgeLayout,wedgeTable} from "./wedge-report.mjs";
 import {activeShots,shotChoices,copyWedge,uses,bindPatterns,wedgeFamily,currentWedge,isCurrentBuild,wedgeTests,soleForm,soleSummary,cleanSole} from "./wedge-sole.mjs";
 import {ballReferences} from "./release-catalog.mjs";
 import {additions} from "./release-catalog.mjs";
-import {ballNames,testBallNames,spinTests,spinPanel} from "./ball-fit.mjs";
+import {ballNames} from "./ball-fit.mjs";
 import {firstTest,isolateMiss,techniqueTrial} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {bags,shoes} from "./gear-catalog.mjs";
@@ -35,7 +33,7 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
  const root=fittingRoot(host),title=formFitCategoryMeta.find(x=>x.id===id).label;
  const list=questions(id,fitSchemas);
  const names={
-   putter:putterNames,ball:[...ballNames,...testBallNames,...Object.keys(ballReferences)],
+   putter:putterNames,ball:[...ballNames,...Object.keys(ballReferences)],
    bags:bags.map(row=>row[0]),
    gloves:[...additions.gloves.map(row=>row[0]),"FootJoy RainGrip","FootJoy StaSof","FootJoy WeatherSof","Titleist Perma-Soft"],
    apparel:[...shoes.map(row=>row[0]),"adidas TOUR360"],
@@ -195,9 +193,8 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
   const hiddenTie=id==="wedges"&&!own&&reference&&eligibleBrands(answers,pool).includes(maker)&&reference.score===lead.score;
   const signals=id==="putter"?Object.keys(lead.factors).filter(k=>lead.factors[k].weight!=null):[];
   const openFit=id==="putter"&&!signals.length;
-  const groups=id==="ball"?spinTests(answers,eligibleBrands(answers,pool)):[];
   const identitySource=id==="ball"&&Object.hasOwn(ballReferences,answers.baseline)?ballReferences[answers.baseline]:null;
-  const ballControl=id==="ball"&&lead.unscored&&reference?"Your answers leave the measured traits open. Keep your current ball as the control until another one performs better in your test.":identitySource?"We verified your model, but we don’t have comparable full-game data for this version. Use it as your control.":id==="ball"&&testBallNames.includes(answers.baseline)?"This edition is a separate pitch-test reference. Its full-game fit is unknown. Compare it on your own shots.":id==="ball"&&known&&!own?
+  const ballControl=id==="ball"&&lead.unscored&&reference?"Your answers leave the measured traits open. Keep your current ball as the control until another one performs better in your test.":identitySource?"We verified your model, but we don’t have comparable full-game data for this version. Use it as your control.":id==="ball"&&known&&!own?
     !reference?"Your current ball isn’t in the scored catalog. Use it as a control on the same shots.":
     reference.score>=lead.score?"Your current ball matches or exceeds the top modeled fit among your choices. It stays outside your filters. Keep it unless repeat tests show an advantage.":
     "Your current ball is outside your filters. Test it against the leading option before switching.":"";
@@ -285,10 +282,9 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
     <section class="reportBlock"><div data-explorer></div></section>
     <section class="reportBlock currentIron" data-decision="${nextStep}" data-basis="${basis}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<ul class="fitSteps">${[verdict,advice].filter(Boolean).map(t=>`<li>${t}</li>`).join("")}</ul>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
     </div>`};
-  return {models,reference,task,groups,lead:savedTitle,html:`<div id="ironReviewPanel">
+  return {models,reference,task,lead:savedTitle,html:`<div id="ironReviewPanel">
     <div class="ironHero"><div class="eyebrow">${title} ${id==="ball"?"· 2025 full-game test ":""}· ${warning?"Limited selection":tied.length?"Equal matches":models.length===1?"Option to test":"First to test"}</div>
     <h1 tabindex="-1">${titleLine}</h1><p>${leadText}</p><p class="fine">${models.length} ${models.length===1?"option":"options"} · ${field.length} ${field.length===1?"brand":"brands"}</p></div>
-    ${id==="ball"?spinPanel(groups,answers.baseline):""}
     ${longRead}
     <section class="reportBlock"><div class="eyebrow">Your fit story</div><h2>${warning||lead.unscored?"What to check":tied.length?"What separates the options":"Why this fits"}</h2><p>${warning?reason.slice(warning.length).trim():reason}</p><p>${extra}</p><div><b>What to do next</b><ul class="fitSteps"><li>${limit}</li><li>${caveat}</li></ul></div></section>
     <section class="reportBlock currentIron" data-decision="${nextStep}" data-basis="${basis}"><div class="eyebrow">${empty?"Your first test":"Keep or change?"}</div><h2>${heading}</h2>${feedbackLine?`<p class="fine">${feedbackLine}</p>`:""}<ul class="fitSteps">${[verdict,advice].filter(Boolean).map(t=>`<li>${t}</li>`).join("")}</ul>${identitySource?`<p class="fine"><a data-model-identity href="${identitySource}" target="_blank" rel="noopener noreferrer">View your ball on the manufacturer’s site ↗</a></p>`:""}<div data-reference></div></section>
@@ -463,18 +459,14 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
      root.querySelector(".currentIron").after(host);
      const names=output.models.map(m=>m.model);
      if(output.trialModel)names.splice(1,0,...names.splice(names.indexOf(output.trialModel),1));
-     if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):id==="wedges"?currentWedge(answers):answers.baseline;
-     const trial=id==="fairway"?testPriority(id,output.models,answers):null;
-     const matches=[names[0],reference,...names.slice(1)];
-     mountField(host,id,id==="wedges"?matches.map(wedgeFamily):matches,null,trial);
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
      const label=name=>id==="wedges"&&answers.role?answers.role+" · "+name:name;
      if(planned&&exactTests){
        const builds=wedgeTests(answers,output.models);
        const control=answers.baseline===none?builds.choices[0]:builds.reference;
        mountTest(host,id,control,builds.choices,goal,answers.skip);
-     }else mountTest(host,id,label(reference),(trial?.order||names).map(label),goal,answers.skip);
+     }else mountTest(host,id,label(reference),names.map(label),goal,answers.skip);
    }
    if(done&&output.models.length){
      const gate=isolateMiss(id,answers);
@@ -611,6 +603,3 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
  };
  render();
 }
-
-
-

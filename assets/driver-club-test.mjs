@@ -1,6 +1,4 @@
 import {offerNext} from "./fit-continuity.mjs";
-import {testPriority} from "./test-priority.mjs";
-import {mountField} from "./field-compare.mjs";
 import {reportGuide} from "./report-guide.mjs";
 import {additions} from "./release-catalog.mjs";
 import {techniqueTrial,firstTest} from "./fit-decisions.mjs";
@@ -30,9 +28,7 @@ function sync(){
  })),"driver",task);
  if(linkPair)for(const card of anchor.querySelectorAll(".report100Card"))linkPair(card,card.querySelector("h2").textContent.trim());
  anchor.before(host);
- const trial=testPriority("driver",report.formFinalists||[],{priority:report.formPriority,speed:report.formImpact?.testSpeed});
- mountTest(host,"driver",current,trial?.order||names,task[0]);
- mountField(host,"driver",[names[0],current,...names.slice(1)],report.formImpact?.testSpeed,trial);
+ mountTest(host,"driver",current,names,task[0]);
  const hub=document.createElement("button");
  hub.type="button";
  hub.className="ghostBtn";
@@ -70,4 +66,3 @@ if(report){
  new MutationObserver(sync).observe(report,{childList:true,subtree:true});
  sync();
 }
-

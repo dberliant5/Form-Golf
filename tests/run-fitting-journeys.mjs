@@ -43,26 +43,11 @@ async function checkOverview(root){
  if(await short.count())assert.equal(await short.isVisible(),await short.evaluate(el=>innerWidth<=540));
 }
 async function checkField(root,category){
- const panel=root.locator('[data-field-compare="'+category+'"]');
- await panel.locator('summary').click();
- const menus=panel.locator('select');
- await menus.first().waitFor();
- assert.equal(await menus.count(),3);
- const groups=await menus.first().locator('option').count();
- assert.equal(groups,{driver:6,irons:4,fairway:3,ball:3,putter:2,wedges:1}[category]);
- for(let index=0;index<groups;index++){
-  await menus.first().selectOption({index});
-  assert.notEqual(await menus.nth(1).inputValue(),await menus.nth(2).inputValue());
-  const count=await panel.locator('tr').count();
-  if(["wedges","putter","ball"].includes(category))assert.equal(count,{wedges:4,putter:5,ball:3}[category]);
-  else assert.ok(count>=5);
-  assert.match(await panel.locator('a').getAttribute('href'),/^https:\/\/mygolfspy.com\//);
-  assert.doesNotMatch(await panel.innerText(),/undefined|NaN/);
- }
- await menus.nth(2).selectOption(await menus.nth(1).inputValue());
- assert.ok((await panel.innerText()).includes("Choose two different "+({wedges:"wedges",putter:"putters",ball:"balls"}[category]||"clubs")));
- assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'test table overflow');
- await panel.locator('summary').click();
+ assert.equal(await root.locator('[data-field-compare],[data-spin-test],a[href*="mygolfspy" i]').count(),0);
+ assert.doesNotMatch(await root.innerText(),/mygolfspy|wet vs\. dry spin/i);
+ const test=root.locator("[data-club-test]");
+ assert.equal(await test.count(),1,category);
+ assert.ok(await test.locator("#challenger option").count()>0);
 }
 async function checkPair(root){
  const panel=root.locator('[data-pair-compare]');
@@ -639,12 +624,6 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    assert.match(await root.innerText(),/comparable full-game data/);
    assert.equal(new URL(await root.locator('[data-model-identity]').getAttribute("href")).hostname,mobile?"www.vicegolf.com":"www.taylormadegolf.com");
    assert.ok(!(await table.innerText()).includes(baseline));
-   const recent=root.locator('[data-spin-test]');
-   assert.match(await recent.innerText(),/35-yard pitch/);
-   assert.match(await recent.innerText(),/2026 test/i);
-   const options=await root.locator('[data-club-test] #reference option').allTextContents();
-   assert.ok(options.includes("TaylorMade TP5x (2026 test)"));
-   if(excluded)assert.ok(!options.some(x=>x.startsWith(excluded+" ")&&x.endsWith("(2026 test)")&&x!==baseline));
    await finder.fill('v3 kirkland');
    assert.equal(await rows.count(),1);
    assert.match(await rows.first().innerText(),/Kirkland Signature V3.0/);
@@ -682,6 +661,12 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    }
    const goalPicker=card.locator('#target');
    const initialGoal=await goalPicker.inputValue();
+   if(id==="wedges"&&await goalPicker.locator("option").filter({hasText:"damp grass"}).count()){
+    await goalPicker.selectOption("Stop inside your target circle from damp grass");
+    assert.ok(await card.locator("#conditions").isVisible());
+    assert.equal(await card.locator("#left").inputValue(),"");
+    await goalPicker.selectOption(initialGoal);
+   }
    await goalPicker.selectOption({index:initialGoal===(await goalPicker.locator('option').first().textContent())?1:0});
    assert.equal(await card.locator('#right').inputValue(),'');
    await goalPicker.selectOption(initialGoal);
@@ -1091,6 +1076,3 @@ for(const mobile of [true,false]){
 }
 await browser.close();
 assert.deepEqual(failures,[]);
-
-
-

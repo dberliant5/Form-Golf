@@ -47,13 +47,9 @@ export function saveReport(root,category,title,answers,topMatch,generated=false,
  const owned=panel.querySelector(".currentIron");
  const compare=panel.querySelector("[data-explorer]")?.closest("section");
  const test=panel.querySelector("[data-club-test]");
- const evidence=panel.querySelector("[data-spin-test]");
  reportGuide(root,panel.querySelector(".ironHero,.report100Hero"),[
   ["Compare","Compare",compare],
   ["Current","Baseline",owned],
   ["Test","Test plan",test],
-  ["Evidence","Spin data",evidence]
  ]);
 }
-
-

@@ -18,29 +18,7 @@ export const additions={
  bags:[["Titleist Players S5","Carry",5,5,10,false,"A five-way top and ten pockets give you separate storage in a carry bag.","Load the pockets before checking strap balance.","https://www.titleist.com/players-s-stand-bags"]],
  apparel:[["FootJoy Premiere Series Packard LX","Cleats","Waterproof","Full grain leather","Try the replaceable cleats on grass with your usual socks.","Check forefoot pressure after a walk in the leather upper.","https://www.footjoy.com/product/016DPS?color=54533"]],
  gloves:[["FootJoy Pure Touch Limited","Touch","Try the soft Cabretta leather with your usual grip pressure.","Check palm wear after practice before buying several.","https://www.footjoy.com/product/gloves/pure-touch-limited/026PUR.html?color=64013E"]],
- ball:[{
-  edition:"2026 test",yards:35,
-  source:"https://mygolfspy.com/news-opinion/which-golf-balls-spin-the-most-around-the-greens-2026-greenside-spin-rankings/",
-  // Only individually published 35-yard spin results with supported brands.
-  rpm:[["Bridgestone Tour B RXS",5848],
-    ["Bridgestone Tour B X",5754],
-    ["Callaway Chrome Tour X",5992],
-    ["Callaway Supersoft",4002],
-    ["Kirkland Performance+ White",4324],
-    ["Maxfli Tour X",5850],
-    ["PXG Xtreme Tour",4329],
-    ["Srixon Q-Star Tour",5702],
-    ["Srixon Q-Star Ultispeed",4009],
-    ["Srixon Z-Star",5871],
-    ["Srixon Z-Star Diamond",5953],
-    ["TaylorMade SpeedSoft",4074],
-    ["TaylorMade TP5x",5852],
-    ["Titleist AVX",5773],
-    ["Titleist Pro V1x",5967],
-    ["Titleist Tour Soft",4231],
-    ["Titleist TruFeel",4283],
-    ["Titleist Velocity",3085]]
- }]
+ ball:[]
 };
 export function validateReleases(data){
  for(const [id,width] of Object.entries({driver:4,irons:3,fairway:7,wedges:6,putter:8,bags:9,apparel:7,gloves:5})){

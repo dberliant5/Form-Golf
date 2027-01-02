@@ -4,7 +4,7 @@ const goals={
  ball:["Finish inside a fairway-width target","Finish on the green with the same approach club","Finish a chip inside a chosen circle","Carry past a chosen landmark and stay in play"],
  driver:["Finish inside a fairway-width target","Carry past a chosen landmark and stay in play"],
  irons:["Land inside a target window with a 7-iron","Finish on the green after rollout"],
- wedges:["Finish inside a chosen circle from grass","Escape the bunker onto the green","Carry into a chosen landing zone","Land on target and finish in the rollout window"],
+ wedges:["Finish inside a chosen circle from grass","Escape the bunker onto the green","Carry into a chosen landing zone","Land on target and finish in the rollout window","Stop inside your target circle from dry grass","Stop inside your target circle from damp grass"],
  putter:["Start through a gate from six feet","Finish within three feet from 25 feet","Hole a straight six-footer"]
 };
 const keyFor=(category,a,b,goal)=>JSON.stringify([category,a,b,goal]);
@@ -76,6 +76,7 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
  <label>Reference<select id="reference"></select></label>
  <label>Challenger<select id="challenger"></select></label>
  <label>Count a success when you<select id="target"></select></label>
+ <p id="conditions" hidden>Mark a circle around the hole. Use the same ball, distance and circle size for both wedges. Count where each shot stops. Save dry and damp rounds separately to compare them in My locker.</p>
  <div id="history" hidden>
  <p id="repeat" aria-live="polite"></p>
  <label>Test round<select id="round"><option value="edit">Review or correct latest</option><option value="new">Start another round</option></select></label>
@@ -90,7 +91,7 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
  const fill=(select,values)=>select.replaceChildren(...values.map(v=>new Option(v,v)));
  fill(ref,[...new Set([current||(id==="ball"?"My current ball":"My current club"),...choices])]);
  const allowed=goals[id].filter((_,i)=>id!=="wedges"||[
-   ["full","pitch","chips","open"],["sand"],["full","pitch","chips","open"],["pitch","chips","open"]
+   ["full","pitch","chips","open"],["sand"],["full","pitch","chips","open"],["pitch","chips","open"],["pitch","chips","open"],["pitch","chips","open"]
  ][i].some(k=>!skip?.includes(k)));
  fill(goal,allowed);
  if(allowed.includes(goals[id][preferred]))goal.value=goals[id][preferred];
@@ -108,6 +109,7 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
   status.textContent="";
  }
  function selectRound(){
+  el("#conditions").hidden=id!=="wedges"||!goals.wedges.slice(4).includes(goal.value);
   const editing=saved&&round.value==="edit";
   left.value=editing?saved.a:"";
   right.value=editing?saved.b:"";
