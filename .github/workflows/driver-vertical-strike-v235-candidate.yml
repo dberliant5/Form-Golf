@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'static-test-v995.html'
       - 'assets/driver-vertical-strike-v235.js'
       - 'tests/run-driver-vertical-strike-v235.mjs'
       - '.github/workflows/driver-vertical-strike-v235-candidate.yml'
@@ -10,7 +11,7 @@ on:
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -49,8 +50,8 @@ jobs:
           from pathlib import Path
           src=Path('tests/run-driver-e2e-ui-v243.mjs').read_text()
           old='await page.locator(\'[data-group="strike"] [data-v="heel"]\').click();'
-          new='''await page.evaluate(() => document.querySelector('[data-group="strike"] [data-v="heel"]')?.click());
-          await page.waitForTimeout(100);'''
+          new='''await page.getByRole("button",{name:"Heel",exact:true}).click();
+          await page.getByRole("button",{name:"Usually the same area",exact:true}).click();'''
           if old not in src:
               raise SystemExit('Legacy strike click not found in e2e harness')
           Path('tests/.tmp-driver-e2e-vertical.mjs').write_text(src.replace(old,new))
@@ -81,3 +82,4 @@ jobs:
           rm -f tests/.tmp-driver-e2e-vertical.mjs
           rm -f tests/.tmp-v235-current-evidence.mjs tests/.tmp-v235-claim-confidence.mjs
           rm -f tests/baselines/driver-stable-v220.json tests/baselines/driver-stable-v220-summary.json
+

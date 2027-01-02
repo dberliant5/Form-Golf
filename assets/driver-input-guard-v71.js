@@ -31,7 +31,16 @@ function warn(message,anchor){
 }
 function removePreset(group){document.querySelectorAll(`[data-group="${group}"] .opt`).forEach(x=>x.classList.remove('on'));}
 function resetCriticalAnswers(){
-  state.start=null;state.curve=null;state.costly=null;state.strike=null;state.lm=null;state.style=null;state.current=null;
+  state.start=null;state.curve=null;state.costly=null;state.strike=null;window.formDriverImpact?.reset();state.lm=null;state.style=null;state.current=null;
+  // Only openFit starts a new interview. Back and Edit must retain the active answers.
+  window.FORM_DRIVER_INTERVIEW_FIXES_V136?.resetOpening?.();
+  state.transition=null;
+  document.querySelectorAll('#step7 [data-transition-v150] .opt').forEach(el=>el.classList.remove('on'));
+  state.priorityWeights={distance:50,accuracy:50,touched:false};
+  state.driverPrioritySplit={...state.priorityWeights};
+  window.FORM_DRIVER_PRIORITY_WEIGHTS_V189?.normalize();
+  state.currentClub={brand:'',model:'',loft:'',flex:'',problems:[]};
+  for(const id of [...coreMetricIds,'ballSpeed','carry'])state.metrics[id]={mode:'unknown',value:null};
   criticalGroups.forEach(removePreset);clearValidation();lastLmRoute73=null;
 }
 if(typeof openFit==='function'){
@@ -51,14 +60,14 @@ function nextMetricBox(id){
 }
 function scrollAfterMainAnswer(group){
   if(group==='lm')return;
-  if(step===4&&group==='costly')return guidedScroll(document.querySelector('[data-group="strike"]'));
+  if(step===4&&group==='costly')return guidedScroll(document.querySelector('#step4 .formStrikeSurface')||document.querySelector('[data-group="strike"]'));
   if(step===4&&group==='strike')return guidedScroll(continueTarget());
   if(step===8&&group==='current')return guidedScroll(document.getElementById('problems'));
   if(['start','curve','style'].includes(group))return guidedScroll(continueTarget());
 }
 document.addEventListener('click',e=>{
   const opt=e.target.closest('#driverExperience [data-group] .opt');
-  if(opt){const group=opt.closest('[data-group]')?.dataset.group;if(group==='lm'){if(opt.dataset.v!=='none')guidedScroll(document.getElementById('lmInputs'),100);else guidedScroll(continueTarget());}else scrollAfterMainAnswer(group);}
+  if(opt){clearValidation();const group=opt.closest('[data-group]')?.dataset.group;if(group!=='lm')scrollAfterMainAnswer(group);}
 });
 
 function modeButtons(id,mode,allowed=['exact','range','general','unknown']){
@@ -122,7 +131,7 @@ renderLMInputs=function(){
   if(!state.metrics)state.metrics={};
   if(state.lm==='none'||!state.lm){coreMetricIds.forEach(id=>state.metrics[id]={mode:'unknown',value:null});state.metrics.ballSpeed={mode:'unknown',value:null};state.metrics.carry={mode:'unknown',value:null};box.innerHTML=state.lm==='none'?'<div class="derived"><b>No launch-monitor data needed.</b><br>FORM will fit from ball flight, strike pattern, priorities and current equipment.</div>':'';lastLmRoute73=state.lm;return;}
   if(state.lm!==lastLmRoute73){seedLmModes(state.lm);lastLmRoute73=state.lm;}
-  box.innerHTML=`<div class="metricPrecisionHelp"><b>Use the precision you actually know.</b> Exact means a reliable launch-monitor average—not one swing. Range is the default when your numbers vary. General is useful when you know the pattern but not the number.</div>${coreMetricIds.map(coreMetric73).join('')}<div class="metric73Optional"><div class="metric73OptionalHead"><b>Optional performance outputs.</b> Ball speed can help FORM understand strike efficiency. Carry is range-only because real drives naturally vary.</div>${optionalMetric73('ballSpeed','Ball speed','mph',ballSpeedRanges,true)}${optionalMetric73('carry','Carry distance','yds',carryRanges,false)}</div>`;
+  box.innerHTML=`<div class="metricPrecisionHelp"><b>Use a typical swing.</b> Choose a range or tendency for each number you know. Skip the rest with “I don’t know.”</div>${coreMetricIds.map(coreMetric73).join('')}<div class="metric73Optional"><div class="metric73OptionalHead"><b>Optional performance outputs.</b> Ball speed can help FORM understand strike efficiency. Carry is range-only because real drives naturally vary.</div>${optionalMetric73('ballSpeed','Ball speed','mph',ballSpeedRanges,true)}${optionalMetric73('carry','Carry distance','yds',carryRanges,false)}</div>`;
   bindMetric73();
 };
 
@@ -139,6 +148,10 @@ function validateStep(){
   if(step===3&&!state.curve)return 'Choose the normal curvature of your drive.';
   if(step===4&&!state.costly)return 'Choose the miss that costs you the most.';
   if(step===4&&!state.strike)return 'Choose your typical strike location, or “I don’t know.”';
+  if(step===4&&window.formDriverImpact&&['toe','heel','center'].includes(state.strike)){
+    if(!state.strikeConsistency)return 'Tell us how repeatable your contact is, or choose Not sure.';
+    if(document.getElementById('strikeSourceV150')&&!state.strikeSource)return 'Choose how you know your strike location.';
+  }
   if(step===5&&!state.lm)return 'Tell FORM how much launch-monitor information you know.';
   if(step===5&&state.lm!=='none'){
     const missing=coreMetricIds.filter(id=>!metricAnswered(id));

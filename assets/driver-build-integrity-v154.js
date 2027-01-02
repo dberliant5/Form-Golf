@@ -47,9 +47,14 @@ function init(){
     if(setup&&!/Recommendation confidence/i.test(setup.textContent||''))console.error('FORM integrity: recommendation confidence missing.');
 
     cards.forEach(function(card){
-      const read=card.querySelector('.report100Read');if(!read||!/Pros/i.test(read.textContent||'')||!/Cons/i.test(read.textContent||''))console.error('FORM integrity: Pros/Cons narrative missing.');
+      const read=card.querySelector('.report100Read');
+      const sections=[...(read?.querySelectorAll('section')||[])].filter(section=>section.querySelector('p')?.textContent.trim());
+      const headings=sections.map(section=>section.querySelector('h4')?.textContent.trim());
+      const story=headings.includes('What makes the case')&&headings.includes('What to watch');
+      const classic=/Pros/i.test(read?.textContent||'')&&/Cons/i.test(read?.textContent||'');
+      if(!story&&!classic)console.error('FORM integrity: Pros/Cons narrative missing.');
       const labels=[...card.querySelectorAll('.report100Metric>span')].map(function(x){return (x.textContent||'').trim();});
-      if(expected.golferFacingLabels.some(function(x){return !labels.includes(x);})){console.error('FORM integrity: golfer-facing result labels incomplete.',labels);}
+      if(expected.golferFacingLabels.some(function(x){const alt={Dispersion:'Miss pattern fit',Forgiveness:'Off-center forgiveness'};return !labels.includes(x)&&!labels.includes(alt[x]);})){console.error('FORM integrity: golfer-facing result labels incomplete.',labels);}
     });
     if(!results.querySelector('.report100Aside .report100CurrentScore'))console.error('FORM integrity: current driver is not shown as a separate benchmark.');
     if(!window.FORM_DRIVER_CONFIDENCE_INPUT_QUALITY_V165)console.error('FORM integrity: strike-source quality is not connected to recommendation confidence.');

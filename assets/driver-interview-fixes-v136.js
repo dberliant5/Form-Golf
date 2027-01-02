@@ -140,10 +140,15 @@ function init(){
   },true);
 
   // Fresh driver fit starts with no committed opening-question answers.
-  state.handed=null;
-  pendingHandedness=null;
-  ensureHandedContinue();keepHandedVisible();
-  window.FORM_DRIVER_INTERVIEW_FIXES_V136={version:'10.36',scope:'driver',brandScope:'per-fit'};
+  function resetOpening(){
+    state.handed=null;
+    pendingHandedness=null;
+    brandTouched=false;
+    group.querySelectorAll('.opt').forEach(btn=>btn.classList.remove('on'));
+    ensureHandedContinue();
+  }
+  resetOpening();keepHandedVisible();
+  window.FORM_DRIVER_INTERVIEW_FIXES_V136={version:'10.36',scope:'driver',brandScope:'per-fit',resetOpening};
   return true;
 }
 let n=0,t=setInterval(()=>{n++;if(init()||n>200)clearInterval(t)},50);

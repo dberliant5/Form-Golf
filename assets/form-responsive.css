@@ -1411,3 +1411,43 @@ input:focus{
   .dataStrengthNote{display:block}
   .dataStrengthNote span{display:block;margin-top:6px}
 }
+
+/* Home and main navigation */
+#page-home .formHero{padding-block:48px 30px;gap:40px}
+#page-home .formHero h1{font-size:clamp(48px,6vw,84px);line-height:1.02;text-wrap:balance}
+#page-home .formHeroAside{min-height:0;padding:32px;background:#edf3ec}
+#page-home .formHeroAside h2{font-size:36px;line-height:1.1}
+#page-home .formHeroAside p,#page-home .homeFitBody p,#page-home .formSectionHead p,#page-home .formValueCard p{font-size:16px;line-height:1.55;color:#41554c}
+#page-home .formTrustLine{font-size:13px;text-transform:none;letter-spacing:normal;color:#41554c}
+#page-home .formSectionHead{margin-top:24px}
+#homeChoices,#page-home .homeFitHeader{scroll-margin-top:90px}
+#page-home .homeFitMeta em{font-size:14px;letter-spacing:normal;text-transform:none;color:#495d52}
+#page-home button:focus-visible,.formHeader button:focus-visible{outline:3px solid #22795f;outline-offset:3px}
+#page-home .formPrimaryBtn,#page-home .formSecondaryBtn{min-height:46px;font-size:12px}
+.formNav button,.formHeader .formTextBtn{font-size:11px;min-height:44px}
+@media(max-width:980px){
+ .formHeader{height:68px}
+ .formNav.formNavOpen{display:flex;position:absolute;inset:100% 0 auto;background:var(--form-paper);padding:8px 18px 16px;flex-direction:column;gap:0;align-items:stretch;border-bottom:1px solid var(--form-line);max-height:calc(100dvh - 68px);overflow:auto}
+ .formNav.formNavOpen button{font-size:14px;text-align:left;padding:14px 0;border-bottom:1px solid var(--form-line)}
+ .formHeader .formMenuBtn{width:44px;height:44px;font-size:20px;color:var(--form-green);cursor:pointer}
+ #page-home .formHeroAside{display:none}
+ #page-home .formHero{padding-block:28px 6px}
+ #page-home .formHeroActions{margin-top:18px}
+}
+@media(max-width:640px){
+ #page-home .formHero h1{font-size:clamp(42px,12vw,56px);margin:10px 0 14px}
+ #page-home .formHeroLead{font-size:16px;line-height:1.48}
+ #page-home .formSectionHead h2{font-size:32px;line-height:1.1}
+ #page-home .formSectionHead{margin-bottom:12px}
+ #page-home .formSectionHead p{margin-top:6px;font-size:14px}
+ #page-home .homeFitHeader{gap:5px 10px!important}
+ #page-home .homeFitName{font-size:24px}
+ #page-home .homeFitMeta{grid-column:1;grid-row:2;margin-top:0;line-height:1.2}
+ #page-home .homeFitHeader b{grid-column:2;grid-row:1 / span 2;align-self:center}
+ #page-home .homeFitBody{padding-bottom:4px}
+ #page-home .homeFitBody button{width:100%;white-space:normal}
+ .formHeader{padding-inline:12px}
+ .formHeaderActions{gap:6px}
+ .formHeader .formBrand{font-size:21px;padding:0}
+ .formHeaderActions .formPrimaryBtn{min-height:44px;padding-inline:9px;font-size:10px}
+}

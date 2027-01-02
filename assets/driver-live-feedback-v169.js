@@ -43,9 +43,10 @@ function init(){
   function refineStrikeSource(){
     const box=document.getElementById('strikeSourceV150');if(!box)return;
     const repeated=box.querySelector('[data-v="repeated"]'),guess=box.querySelector('[data-v="guess"]');
-    if(repeated)repeated.textContent='I think that’s what I’m feeling';
-    if(guess)guess.textContent='Mostly a guess';
-    const p=box.querySelector('.lead');if(p)p.textContent='FORM trusts confirmed impact evidence most. A consistent feel is useful but less certain; a mostly unsupported guess carries the least heel-vs-toe weight.';
+    const write=(node,value)=>{if(node&&node.textContent!==value)node.textContent=value};
+    write(repeated,'I think that’s what I’m feeling');
+    write(guess,'Mostly a guess');
+    write(box.querySelector('.lead'),'Spray, tape or impact data gives the clearest evidence. If you’re going by feel, choose the closest answer.');
   }
 
   function reconcile(){syncTransitionCompatibility();sanitizeExact();refineStrikeSource();}

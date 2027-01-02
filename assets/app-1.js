@@ -109,10 +109,31 @@ const fitSchemas={
 
 let activeCat=null, catStep=0, catAnswers={};
 
-function startCategoryFit(id){
- if(id==='driver'){showPage('driver');return;}
- activeCat=id; catStep=0; catAnswers={};
- showPage('categoryFit'); renderCategoryFit();
+function startCategoryFit(id,saved,context={}){
+ if(id==='irons'){
+   const host=document.getElementById('page-irons');
+   showPage('irons');
+   host.textContent='Opening iron fitting…';
+   import('./iron-questionnaire-v1.js').then(({mountIron})=>mountIron(host,saved,context))
+     .catch(()=>{host.innerHTML='<a href="iron-fitting-v1.html">Open iron fitting</a>';});
+   return;
+ }
+ if(id==='driver'){
+   const data=formLoad();
+   const items=Array.isArray(data.bagItems)?data.bagItems:[{...data.bag?.driver,type:'driver'}];
+   const drivers=(Number.isInteger(context.bagIndex)?[items[context.bagIndex]]:items).filter(x=>x?.type==='driver'&&x.model);
+   const club=drivers.length===1?drivers[0]:null;
+   const lofts=driverDB[club?.brand]?.[club?.model];
+   Object.assign(state.currentClub,{brand:'',model:'',loft:'',flex:'',problems:[]});
+   if(Array.isArray(lofts))Object.assign(state.currentClub,{brand:club.brand,model:club.model,loft:lofts.find(v=>String(v)===String(club.loft))||''});
+   showPage('driver');return;
+ }
+ if(!formFitCategoryMeta.some(x=>x.id===id))return showPage('fittings');
+ const host=document.getElementById('page-guide');
+ showPage('guide');
+ host.textContent='Opening fitting…';
+ import('./category-session.mjs').then(({mountCategory})=>mountCategory(host,id,saved,context))
+   .catch(()=>{host.innerHTML='<button class="ghostBtn" onclick="showPage(\'fittings\')">Return to fittings</button>';});
 }
 
 function renderCategoryFit(){
@@ -158,12 +179,12 @@ document.getElementById('catNext').onclick=()=>{
 };
 
 const fitCatalog=[
- ['driver','Driver','Ball flight, strike, launch data, current gamer, priorities and upgrade value.','Live prototype'],
+ ['driver','Driver','Ball flight, strike, launch data, current gamer, priorities and upgrade value.','Interactive fit'],
  ['irons','Irons','Distance gaps, launch, turf interaction, forgiveness, feel and set composition.','Interactive fit'],
  ['wedges','Wedges','Loft matrix, bounce, grind, turf and sand conditions, technique and gapping.','Interactive fit'],
  ['putter','Putter','Stroke profile, aim system, miss pattern, head shape, alignment and feel.','Interactive fit'],
  ['ball','Golf Ball','Speed, launch, spin, feel, greenside priorities and conditions.','Interactive fit'],
- ['apparel','Apparel + Shoes','Fit, climate, walking habits, style, brand personality and budget.','Interactive fit'],
+ ['apparel','Golf Shoes','Walking comfort, fit, traction and weather.','Interactive fit'],
  ['gloves','Gloves','Hand size, fit preference, weather, durability and feel.','Interactive fit'],
  ['bags','Bags','Walk vs ride, storage, weight, organization, style and course habits.','Interactive fit']
 ];
@@ -174,7 +195,7 @@ function showPage(name){
  document.querySelectorAll('[data-page-nav]').forEach(b=>b.classList.toggle('active',b.dataset.pageNav===name));
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function openFit(id){startCategoryFit(id)}
+function openFit(id,bagIndex){startCategoryFit(id,null,{bagIndex})}
 document.querySelectorAll('[data-page-nav]').forEach(b=>b.onclick=()=>showPage(b.dataset.pageNav));
 document.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>openFit(b.dataset.fit));
 const grid=document.getElementById('allFitCards');
@@ -185,7 +206,7 @@ if(grid)grid.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>openFit(b.d
 
 // Catalog declaration loaded from assets/catalog-data.js
 
-const state={handed:null,start:'straight',curve:'straight',costly:'two_way',strike:'heel',priority:'forgiveness',style:'balanced',current:'good',lm:'none',metrics:{speed:{mode:'unknown',value:null},spin:{mode:'unknown',value:null},aoa:{mode:'unknown',value:null},launch:{mode:'unknown',value:null}},currentClub:{brand:'',model:'',loft:'',flex:'',problems:[]},ranks:{accuracy:1,distance:2,flight:3,feel:4,looks:5,value:6}};
+const state={handed:null,start:'straight',curve:'straight',costly:'two_way',strike:null,priority:'forgiveness',style:'balanced',current:'good',lm:'none',metrics:{speed:{mode:'unknown',value:null},spin:{mode:'unknown',value:null},aoa:{mode:'unknown',value:null},launch:{mode:'unknown',value:null}},currentClub:{brand:'',model:'',loft:'',flex:'',problems:[]},ranks:{accuracy:1,distance:2,flight:3,feel:4,looks:5,value:6}};
 let step=1;
 
 document.querySelectorAll('[data-group]').forEach(g=>g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
@@ -231,7 +252,7 @@ function golfer(){
  const traj = trajMetric.mode==='exact' ? ((+trajMetric.value||0)<11?'low':(+trajMetric.value||0)>16?'high':'mid') :
               trajMetric.mode==='range' ? ({'under10':'low','10-12':'low','13-15':'mid','16-18':'high','19plus':'high'}[trajMetric.value]||'unknown') :
               trajMetric.mode==='general' ? ({'verylow':'low','low':'low','mid':'mid','high':'high','veryhigh':'high'}[trajMetric.value]||'unknown') : 'unknown';
- return {handed:state.handed,start:state.start,startClass:normalizedStart(state.handed,state.start),curve:state.curve,curveClass:curveClass(state.curve),costly:state.costly,strike:state.strike,priority:state.priority,style:state.style,current:state.current,
+ return {handed:state.handed,start:state.start,startClass:normalizedStart(state.handed,state.start),curve:state.curve,curveClass:curveClass(state.curve),costly:state.costly,strike:state.strike,strikeVertical:state.strikeVertical,strikeConsistency:state.strikeConsistency,strikeSource:state.strikeSource,strikePoint:state.strike?{x:state.strikeX,y:state.strikeY}:null,priority:state.priority,style:state.style,current:state.current,
  hcp:15,speed,spin,traj,lm:state.lm,metrics:state.metrics,currentClub:state.currentClub,ranks:state.ranks};
 }
 
@@ -435,7 +456,7 @@ function candidateN(){
 function renderReview(){
  const g=golfer(), clubName=[g.currentClub.brand,g.currentClub.model].filter(Boolean).join(' ')||'Unknown', row=(a,b,q='Profile')=>`<div class="reviewRow"><span>${a}</span><b>${b}<span class="quality">${q}</span></b></div>`;
  document.getElementById('reviewBall').innerHTML=row('Handedness',g.handed,'Saved')+row('Start direction',startDescription(g.handed,g.start),'Observed')+row('Curvature',g.curve,'Observed')+row('Physical finish',physicalFinish(g.handed,g.curve),'Derived');
- document.getElementById('reviewStrike').innerHTML=row('Costly miss',g.costly,'Observed')+row('Strike',g.strike,'Observed');
+ document.getElementById('reviewStrike').innerHTML=row('Costly miss',g.costly,'Observed')+row('Strike',window.formDriverImpact?.readout()||g.strike||'Not sure',({mostly:'Typical',tends:'Varies'})[g.strikeConsistency]||'Reported');
  const techRow=(label,id)=>{const m=g.metrics[id];return row(label,m.value||'Unknown',m.mode==='unknown'?'Unknown':m.mode.charAt(0).toUpperCase()+m.mode.slice(1));};
  document.getElementById('reviewTech').innerHTML=row('LM route',g.lm==='none'?'No launch-monitor data':g.lm,'Route')+techRow('Club speed','speed')+techRow('Spin','spin')+techRow('Attack angle','aoa')+techRow('Launch','launch');
  const labels=Object.fromEntries(priorityOptions.map(x=>[x[0],x[1]])); const ranked=Object.entries(g.ranks).sort((a,b)=>a[1]-b[1]).map(x=>`#${x[1]} ${labels[x[0]]||x[0]}`).join(', '); document.getElementById('reviewPrefs').innerHTML=row('Current driver',clubName,'Benchmark')+row('Current-club issues',g.currentClub.problems.join(', ')||'None specified','Context')+row('Priorities',ranked,'Ranked')+row('Style',g.style,'Preference');
@@ -538,8 +559,18 @@ showPage = function(name){
   _showPageBase(name);
   if(location.hash !== '#'+name) history.replaceState(null,'','#'+name);
 };
-window.addEventListener('popstate',()=>{const p=(location.hash||'#home').slice(1);_showPageBase(p)});
-if(location.hash && document.getElementById('page-'+location.hash.slice(1))) _showPageBase(location.hash.slice(1));
+function restoreFormPage(){
+ const page=location.hash.slice(1)||'home';
+ // Interviews live in a temporary shadow root. On reload offer the saved
+ // reports and remaining plan instead of displaying an empty host.
+ if(page==='guide'||page==='irons'){
+   try{if(sessionStorage.getItem('formInterviewV1'))return showPage('home')}catch{}
+   return showPage('resultsHub');
+ }
+ _showPageBase(document.getElementById('page-'+page)?page:'home');
+}
+window.addEventListener('popstate',restoreFormPage);
+if(location.hash)restoreFormPage();
 
 
 
@@ -549,7 +580,11 @@ function formLoad(){try{return JSON.parse(localStorage.getItem(FORM_STORAGE_KEY)
 function formSave(data){localStorage.setItem(FORM_STORAGE_KEY,JSON.stringify(data))}
 function toastSaved(){const e=document.getElementById('savedToast');if(!e)return;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1500)}
 function saveFit(category, payload){
- const d=formLoad(); d.fits=d.fits||{}; d.fits[category]={...payload,savedAt:new Date().toISOString()}; formSave(d); toastSaved();
+ const d=formLoad(); d.fits=d.fits||{}; const previous=d.fits[category];
+ if(previous)d.fitArchive=[{category,record:previous},...(d.fitArchive||[])].slice(0,12);
+ d.fits[category]={...payload,savedAt:new Date().toISOString()};
+ formSave(d);
+ toastSaved();
 }
 
 const _renderCategoryFitBase=renderCategoryFit;
@@ -655,3 +690,5 @@ function saveProfileFromUI(){
  ['name','handed','handicap','driverSpeed','style','email'].forEach(k=>{const e=document.getElementById('prof_'+k);if(e)d.profile[k]=e.value});
  formSave(d);toastSaved();renderProfilePage();
 }
+
+
