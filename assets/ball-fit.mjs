@@ -126,7 +126,7 @@ export function ballGuide(a){
   // Prefer an exact fit, then the smallest gap. Terms are already in priority order.
   const closest=gaps.slice().sort((x,y)=>x.gap-y.gap)[0];
   const biggest=gaps.slice().sort((x,y)=>y.cost-x.cost)[0];
-  const description=x=>x.low!==x.high?x.label+" ranges from "+x.value.toLowerCase()+" across test speeds":x.label+" falls in the "+x.value.toLowerCase()+" band";
+  const description=x=>x.low!==x.high?x.label+" falls between the "+band(x.label,x.low).toLowerCase()+" and "+band(x.label,x.high).toLowerCase()+" bands across test speeds":x.label+" falls in the "+x.value.toLowerCase()+" band";
   return {model,score,factors,url:ballSource,unscored:!terms.length,
    why:!closest?"Your answers leave the measured traits open. Use this ball as a reference.":
     !closest.cost?description(closest)+", matching your target.":
