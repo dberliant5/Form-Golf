@@ -47,7 +47,7 @@ export function openSavedDriver(host,record){
   const test=add(section,"div");
   test.dataset.clubTest="driver";
   const task=firstTest("driver",report);
-  mountTest(test,"driver",record.currentClub,rows.map(r=>r.model),task[0]);
+  mountTest(test,"driver",record.currentClub,rows.map(r=>r.model),task[0],[],{rows:report.finalists,priority:report.priority,impact:report.impact});
   const list=add(section,"div",null,"reportBlock");
   explorer(list,rows,"driver",task);
   const hero=root.querySelector(".openingQuestion");

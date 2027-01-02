@@ -1,5 +1,5 @@
 import {drafts,clearDraft,resumeDraft,continueFit,planProgress} from "./fit-continuity.mjs";
-import {outcome,comparison} from "./club-test.mjs";
+import {testDecision,outcome,comparison} from "./club-test.mjs";
 
 function add(parent,tag,text,cls){
  const el=document.createElement(tag);
@@ -190,7 +190,12 @@ export function mountLocker(host){
      const row=add(article,"div",null,"score");
      add(row,"b",club);add(row,"strong",score+"/10");
     }
-    add(article,"p",comparison(t)||outcome(t.a,t.b));
+    const decision=testDecision(data.clubTests,t.id,t.left,t.right,t.goal);
+    if(t.monitor?.summary)for(const line of t.monitor.summary.split("\n"))add(article,"p",line);
+    if(decision){
+     add(article,"b",decision.title);
+     add(article,"p",decision.detail);
+    }else add(article,"p",comparison(t)||outcome(t.a,t.b));
    }
    if(!tests.length)empty("Save a head-to-head test in a fitting report to compare ten shots with each club.","View my bag",()=>draw(0));
   }else{

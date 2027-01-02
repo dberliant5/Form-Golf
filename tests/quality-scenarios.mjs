@@ -241,5 +241,47 @@ scenario("Iron testing starts with the fitting shortlist",()=>{
  assert.ok(report.testOrder.length>1);
  assert.ok(report.testOrder.every(x=>report.names.includes(x)));
 });
+import {personalTrial,driverTrial,monitorRead,shotSummary} from "../assets/personal-trials.mjs";
+scenario("Driver · landmark, signed boundaries and median",()=>{
+ const ref=Array(10).fill("240, -15").join("\n");
+ const alt=[...Array(8).fill("245 0"),"299 +16","320 -16"].join(";");
+ const m=monitorRead(ref,alt,30,240);
+ assert.deepEqual(m.ref,{typical:240,left:0,right:0,inPlay:10,success:0});
+ assert.deepEqual(m.chall,{typical:245,left:1,right:1,inPlay:8,success:8});
+ assert.equal(m.tradeoff,true);
+ assert.equal(shotSummary(ref+"\n240, 0",30,0),null);
+ assert.equal(shotSummary(ref.replace("240","NaN"),30,0),null);
+ assert.equal(shotSummary(ref,0,0),null);
+});
+scenario("Personal trials · repeat sessions, reversed pair, eligibility and contrary results",()=>{
+ const now=Date.parse("2026-12-01");
+ const key=(a,b,g)=>JSON.stringify(["irons",a,b,g]);
+ const r={a:3,b:6,date:"2026-11-30"};
+ const tests={[key("A","B","carry")]:r};
+ const read=(models=["C","B"],time=now)=>personalTrial(tests,"irons","A",models,"carry",["carry","stop"],time);
+ assert.equal(read(),null);
+ const rev={a:7,b:4,date:"2026-11-30"};
+ tests[key("B","A","carry")]=rev;
+ assert.equal(read(),null);
+ rev.date="2026-11-23";
+ assert.equal(read().model,"B");
+ assert.equal(read(["C"]),null);
+ assert.equal(read(undefined,now+200*86400000),null);
+ rev.monitor={width:30,landmark:0};
+ assert.equal(read(),null);
+ delete rev.monitor;
+ tests[key("B","A","stop")]={a:5,b:7,date:"2026-11-28"};
+ assert.equal(read(),null);
+});
+scenario("Driver · close fits protect dispersion and verified contact",()=>{
+ const row=(model,score,distance,spread,retention)=>({model,score,factors:[["Distance",distance],["Dispersion",spread],["Forgiveness",86],["Launch",80],["Spin Control",84],["Ball Speed Retention",retention]]});
+ const a=row("A",90,85,90,85),b=row("B",89,91,89,83);
+ assert.equal(driverTrial([a,b],"C","distance").model,"B");
+ assert.equal(driverTrial([a,b],"C","distance",{source:"confirmed",frequency:"mostly",side:"toe"}),null);
+ assert.equal(driverTrial([a,b],"C","accuracy"),null);
+ assert.equal(driverTrial([a,{...b,score:88.75}],"C","distance"),null);
+ assert.equal(driverTrial([a,row("B",89,91,80,85)],"C","distance"),null);
+ assert.equal(driverTrial([a,{...b,factors:[]}],"C","distance"),null);
+});
 assert.deepEqual(errors,[]);
 console.log("PASS golfer quality scenarios",count);

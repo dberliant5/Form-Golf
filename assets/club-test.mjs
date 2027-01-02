@@ -1,3 +1,4 @@
+import {driverTrial,personalTrial,monitorRead,sameSetup} from "./personal-trials.mjs";
 // Observations belong to the player. Do not feed a ten-shot sample into model scores.
 const goals={
  fairway:["Carry into the gap between your neighboring clubs","Finish on the green from your usual approach lie","Keep the tee shot inside a fairway-width target"],
@@ -38,22 +39,26 @@ export function testDecision(tests,id,ref,chall,goal){
  if(!valid(r))return null;
  const label=ref+" vs "+chall;
  const verdict=(title,detail)=>({title,detail,label});
+ if(r.monitor?.tradeoff)return verdict("Check the tradeoff","The longer driver missed more fairways. Repeat with the same width and carry target.");
  const p=r.previous;
  if(!valid(p))return verdict("Repeat the test","One round is a starting point. Repeat on another day with the same target.");
+ if(!sameSetup(p,r))return verdict("Repeat the same setup","Your target or scoring method changed. Use the same setup for both rounds.");
+ if(p.monitor?.tradeoff||r.monitor?.tradeoff)return verdict("Check the tradeoff","One driver carried farther while the other hit more fairways. Repeat with the same width and carry target.");
  const a=p.b-p.a,b=r.b-r.a;
  if(a*b<=0)return verdict("Stay with the reference",a===0&&b===0?"Neither round showed a gain.":"The result didn’t repeat. Keep the same target and check again.");
  if(Math.min(Math.abs(a),Math.abs(b))===1)return verdict("Too close to call","One round came down to a single shot. Test again before making a change.");
  const winner=b>0?chall:ref;
  const risk=goals[id].find(g=>{
   if(g===goal)return false;
-  const other=get(g);
-  return [other,other?.previous].some(x=>valid(x)&&(x.b-x.a)*b<0);
+  const other=get(g),reverse=tests?.[keyFor(id,chall,ref,g)];
+  return [other,other?.previous].some(x=>valid(x)&&(x.b-x.a)*b<0)||
+    [reverse,reverse?.previous].some(x=>valid(x)&&(x.a-x.b)*b<0);
  });
  if(risk)return verdict("Check the tradeoff",winner+" led twice on the selected goal but fell behind in a saved round on another goal. Retest both before deciding. Other goal · "+risk);
  if(b<0)return verdict("Keep the reference",ref+" led both rounds. There’s no case for replacing it on this goal.");
  return verdict("Worth a closer look",chall+" led both rounds. Before switching, test a second priority and check that you keep what already works.");
 }
-export function mountTest(host,id,current,models,preferred=0,skip=[]){
+export function mountTest(host,id,current,models,preferred=0,skip=[],driver=null){
  if(!host||host.shadowRoot||!goals[id])return;
  const choices=[...new Set(models.filter(Boolean))];
  if(!choices.length)return;
@@ -71,8 +76,13 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
  [data-decision] strong{display:block;font:var(--report-toggle,normal 22px/1.2 Georgia)}
  [data-decision] p{margin:6px 0 0}
  :host([data-club-test="wedges"]) details{border-radius:10px;padding:10px 15px}
+ textarea{width:100%;font:16px/1.45 monospace;border:1px solid #879c91;padding:8px;border-radius:4px;color:inherit}
+ #monitorBox{padding:0 0 12px;border-bottom:1px solid #ccdbd0}
+ #metrics{white-space:pre-line;font-size:14px}
+ #why{border-left:3px solid #b99550;padding:10px 14px;background:#faf7ed;overflow-wrap:anywhere}
  </style><section data-decision hidden aria-live="polite"><strong></strong><small></small><p></p></section><details><summary>Test two ${id==="ball"?"balls":"clubs"} side by side</summary>
  <p>Choose one goal.  ${id==="ball"?"Alternate balls for ten shots each with the same club, lie and target.":"Alternate clubs for ten shots each using the same ball and conditions."} Count every attempt, including misses.</p>
+ <p id="why" hidden></p>
  <label>Reference<select id="reference"></select></label>
  <label>Challenger<select id="challenger"></select></label>
  <label>Count a success when you<select id="target"></select></label>
@@ -82,6 +92,15 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
  <label>Test round<select id="round"><option value="edit">Review or correct latest</option><option value="new">Start another round</option></select></label>
  <small style="margin-bottom:10px">This browser keeps the last two rounds for these clubs and goal. Use the same setup and target each time.</small>
  </div>
+ <div id="monitorBox" hidden>
+ <label>Scoring method<select id="method"><option value="counts">Enter totals</option><option value="shots">Use my launch monitor shots</option></select></label>
+ <div id="shotFields" hidden>
+ <div class="scores"><label>Target width (yd)<input type="number" min="1" max="200" id="width" inputmode="decimal" step="any" placeholder="30"></label>
+ <label id="carryGoal">Carry past (yd)<input type="number" min="1" max="499" step="any" id="landmark" inputmode="decimal" placeholder="220"></label></div>
+ <p>Use the same target line and ball. Enter 10 shots per driver, one per line, in yards. Include misses. Enter carry, then distance offline at landing. Use negative for left and positive for right.</p>
+ <div class="scores"><label>Reference<textarea rows="5" id="shotsA" placeholder="235, -12"></textarea></label><label>Challenger<textarea rows="5" id="shotsB" placeholder="241, 8"></textarea></label></div>
+ <small>Only summaries and counts are saved. To correct a saved monitor round, re-enter all 20 shots.</small>
+ </div></div><p id="metrics" hidden></p>
  <div class="scores"><label>Reference / 10<input id="left" type="number" inputmode="numeric" min="0" max="10" step="1"></label>
  <label>Challenger / 10<input id="right" type="number" inputmode="numeric" min="0" max="10" step="1"></label></div>
  <output aria-live="polite"></output><button type="button" disabled>Save this test</button><small role="status"></small>
@@ -95,6 +114,10 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
  ][i].some(k=>!skip?.includes(k)));
  fill(goal,allowed);
  if(allowed.includes(goals[id][preferred]))goal.value=goals[id][preferred];
+ const method=el("#method"),fields=el("#shotFields"),metrics=el("#metrics"),why=el("#why");
+ el("#monitorBox").hidden=id!=="driver";
+ const inputs=["#width","#landmark","#shotsA","#shotsB"].map(el);
+ let monitor=null;
  const round=el("#round"),history=el("#history"),repeat=el("#repeat");
  // Drafts live only in this open report. Include the saved revision so
  // a correction cannot silently apply to a newer round from another tab.
@@ -103,24 +126,62 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
  let saved=null;
  const key=()=>keyFor(id,ref.value,chall.value,goal.value);
  function calculate(){
+  const detailed=id==="driver"&&method.value==="shots";
+  fields.hidden=!detailed;
+  const distance=goal.value===goals.driver[1];
+  el("#carryGoal").hidden=!distance;
+  left.readOnly=right.readOnly=detailed;
+  monitor=null;
+  if(detailed){
+   const [w,d,a,b]=inputs;
+   if(w.validity.valid&&(!distance||d.validity.valid&&d.value))monitor=monitorRead(a.value,b.value,w.valueAsNumber,distance?d.valueAsNumber:0);
+   left.value=monitor?.ref.success??"";
+   right.value=monitor?.chall.success??"";
+  }
+  const old=round.value==="edit"?saved?.monitor:null;
+  metrics.hidden=!detailed&&!old;
+  metrics.textContent=detailed?monitor?.summary||"Enter the target and ten valid carry / offline pairs for each driver.":old?.summary||"";
   const line=outcome(left.valueAsNumber,right.valueAsNumber);
-  save.disabled=!line;
-  el("output").textContent=line||([left,right].some(x=>x.validity.badInput||!x.validity.valid)?"Use whole numbers from 0 to 10.":"");
+  save.disabled=!line||!!old&&!detailed;
+  if(old&&!detailed)left.readOnly=right.readOnly=true;
+  el("output").textContent=(monitor?.tradeoff||old?.tradeoff&&!detailed?"Check the carry and accuracy tradeoff before switching.":line)||([left,right].some(x=>x.validity.badInput||!x.validity.valid)?"Use whole numbers from 0 to 10.":"");
   status.textContent="";
  }
  function selectRound(){
   el("#conditions").hidden=id!=="wedges"||!goals.wedges.slice(4).includes(goal.value);
   const editing=saved&&round.value==="edit";
+  method.value="counts";
+  for(const input of inputs)input.value="";
+  if(saved?.monitor){
+   inputs[0].value=saved.monitor.width;
+   inputs[1].value=saved.monitor.landmark||"";
+  }
   left.value=editing?saved.a:"";
   right.value=editing?saved.b:"";
   save.textContent=editing?"Save correction":saved?"Save new round":"Save this test";
   calculate();
   const draft=drafts.get(draftKey());
   if(draft){
-   [left.value,right.value]=draft;
+   let draftFields;
+   [left.value,right.value,method.value,...draftFields]=draft;
+   inputs.forEach((x,i)=>x.value=draftFields[i]||"");
    calculate();
    status.textContent="Unsaved counts restored for this round.";
   }else if(editing)status.textContent="Last saved test for this pairing and goal.";
+ }
+ function suggest(tests){
+  const personal=personalTrial(tests,id,ref.value,choices,goal.value,allowed);
+  if(personal)return personal;
+  const latest=choices.filter(x=>x!==ref.value).map(model=>({model,record:tests?.[keyFor(id,ref.value,model,goal.value)]}))
+    .filter(x=>valid(x.record)&&Number.isFinite(Date.parse(x.record.date)))
+    .sort((x,y)=>Date.parse(y.record.date)-Date.parse(x.record.date))[0];
+  if(latest)return {model:latest.model,note:"Your last comparison for this goal. Review the saved counts or start another round."};
+  if(!driver?.rows)return null;
+  const modeled=driverTrial(driver.rows,ref.value,goal.value===goals.driver[1]?"distance":"accuracy",driver.impact);
+  if(!modeled||!choices.includes(modeled.model))return null;
+  // Don't promote a modeled alternative over a test the golfer already ran.
+  if(allowed.some(g=>tests?.[keyFor(id,ref.value,modeled.model,g)]||tests?.[keyFor(id,modeled.model,ref.value,g)]))return null;
+  return modeled;
  }
  function restore(){
   saved=null;
@@ -130,6 +191,9 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
    const old=tests?.[key()];
    if(valid(old))saved=old;
   }catch{}
+  const suggestion=suggest(tests);
+  why.hidden=!suggestion||suggestion.model!==chall.value;
+  why.textContent=suggestion?.note||"";
   const box=el("[data-decision]");
   const decision=testDecision(tests,id,ref.value,chall.value,goal.value);
   box.hidden=!decision;
@@ -140,7 +204,7 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
   }
   history.hidden=!saved;
   round.value="edit";
-  repeat.textContent=comparison(saved,decision?.title==="Check the tradeoff")||(saved?"Last saved round · "+saved.a+" vs "+saved.b+". Start another round to see if the result holds up.":"");
+  repeat.textContent=comparison(saved,["Check the tradeoff","Repeat the same setup"].includes(decision?.title))||(saved?"Last saved round · "+saved.a+" vs "+saved.b+". Start another round to see if the result holds up.":"");
   selectRound();
  }
  round.onchange=selectRound;
@@ -148,19 +212,29 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
   const candidates=id==="wedges"&&current?[...new Set([...choices,current])]:choices;
   fill(chall,candidates.filter(x=>x!==ref.value));
   if(!chall.length)fill(chall,[id==="ball"?"Another ball":"Another demo club"]);
+  let tests;
+  try{tests=formLoad().clubTests}catch{}
+  const best=suggest(tests);
+  if(best&&choices.includes(best.model))chall.value=best.model;
   restore();
  }
  ref.onchange=pair;chall.onchange=goal.onchange=restore;
- left.oninput=right.oninput=()=>{
+ function remember(){
+  if(method.value==="counts"&&left.readOnly){
+   left.value=saved&&round.value==="edit"?saved.a:"";
+   right.value=saved&&round.value==="edit"?saved.b:"";
+  }
   calculate();
   const edit=saved&&round.value==="edit";
-  if(edit?left.value===String(saved.a)&&right.value===String(saved.b):!left.value&&!right.value){
+  if(method.value==="counts"&&(edit?left.value===String(saved.a)&&right.value===String(saved.b):!left.value&&!right.value)){
    drafts.delete(draftKey());
   }else{
-   drafts.set(draftKey(),[left.value,right.value]);
+   drafts.set(draftKey(),[left.value,right.value,method.value,...inputs.map(x=>x.value)]);
    status.textContent="Unsaved counts stay here while this report is open.";
   }
  };
+ left.oninput=right.oninput=method.onchange=remember;
+ for(const input of inputs)input.oninput=remember;
  save.onclick=()=>{
   if(save.disabled)return;
   try{
@@ -172,7 +246,8 @@ export function mountTest(host,id,current,models,preferred=0,skip=[]){
    }
    const prior=round.value==="new"?saved:saved?.previous;
    const record={a:left.valueAsNumber,b:right.valueAsNumber,date:new Date().toISOString()};
-   if(valid(prior))record.previous={a:prior.a,b:prior.b,date:prior.date};
+   if(monitor)record.monitor=monitor;
+   if(valid(prior))record.previous={a:prior.a,b:prior.b,date:prior.date,...(prior.monitor?{monitor:prior.monitor}:{})};
    data.clubTests[key()]=record;
    formSave(data);
    drafts.delete(draftKey());

@@ -28,7 +28,7 @@ function sync(){
  })),"driver",task);
  if(linkPair)for(const card of anchor.querySelectorAll(".report100Card"))linkPair(card,card.querySelector("h2").textContent.trim());
  anchor.before(host);
- mountTest(host,"driver",current,names,task[0]);
+ mountTest(host,"driver",current,names,task[0],[],{rows:report.formFinalists,priority:report.formPriority,impact:report.formImpact});
  const hub=document.createElement("button");
  hub.type="button";
  hub.className="ghostBtn";
