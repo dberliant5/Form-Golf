@@ -42,6 +42,26 @@ async function checkOverview(root){
  const short=root.locator(".fitMini").first();
  if(await short.count())assert.equal(await short.isVisible(),await short.evaluate(el=>innerWidth<=540));
 }
+async function checkField(root,category){
+ const panel=root.locator('[data-field-compare="'+category+'"]');
+ await panel.locator('summary').click();
+ const menus=panel.locator('select');
+ await menus.first().waitFor();
+ assert.equal(await menus.count(),3);
+ const groups=await menus.first().locator('option').count();
+ assert.equal(groups,{driver:6,irons:4,fairway:3}[category]);
+ for(let index=0;index<groups;index++){
+  await menus.first().selectOption({index});
+  assert.notEqual(await menus.nth(1).inputValue(),await menus.nth(2).inputValue());
+  assert.ok(await panel.locator('tr').count()>=5);
+  assert.match(await panel.locator('a').getAttribute('href'),/^https:\/\/mygolfspy.com\//);
+  assert.doesNotMatch(await panel.innerText(),/undefined|NaN/);
+ }
+ await menus.nth(2).selectOption(await menus.nth(1).inputValue());
+ assert.match(await panel.innerText(),/Choose two different clubs/);
+ assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'test table overflow');
+ await panel.locator('summary').click();
+}
 async function checkPair(root){
  const panel=root.locator('[data-pair-compare]');
  const toggle=panel.locator('summary').first();
@@ -638,6 +658,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await finder.fill('');
   }
   const card=root.locator('[data-club-test]');
+  if(id==="irons"||id==="fairway")await checkField(root,id);
   if(await rows.count()>1)await checkPair(root);
   else assert.equal(await root.locator('[data-pair-compare]').count(),0);
   const trial=['irons','wedges','putter','ball','fairway'].includes(id);
@@ -950,6 +971,7 @@ for(const mobile of [true,false]){
     assert.equal(await root.locator('[data-club-test] #target').evaluate(el=>el.selectedIndex),Number(+allocation<50));
   };
   await driverGoal(driver);
+  await checkField(driver,"driver");
   const impact=driver.locator('[data-impact-report]');
   await pick('#results [data-impact-report] summary');
   const impactText=await impact.textContent();
@@ -992,6 +1014,7 @@ for(const mobile of [true,false]){
   assert.equal(await page.locator('#page-guide #ironRoot [data-technique] div').textContent(),tipText);
   await checkPair(page.locator('#page-guide #ironRoot'));
   await driverGoal(page.locator('#page-guide #ironRoot'));
+  await checkField(page.locator('#page-guide #ironRoot'),"driver");
   await pick('#page-guide [data-impact-report] summary');
   assert.equal(await page.locator('#page-guide [data-impact-report]').textContent(),impactText);
   await page.locator('#page-guide #ironRoot').getByRole('button',{name:'My Fits →',exact:true}).click();
@@ -1032,4 +1055,5 @@ for(const mobile of [true,false]){
 }
 await browser.close();
 assert.deepEqual(failures,[]);
+
 

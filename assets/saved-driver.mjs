@@ -1,3 +1,4 @@
+import {mountField} from "./field-compare.mjs";
 import {reportGuide} from "./report-guide.mjs";
 import {techniqueTrial,firstTest} from "./fit-decisions.mjs";
 import {impactReport} from "./driver-impact-report.mjs";
@@ -48,6 +49,7 @@ export function openSavedDriver(host,record){
   test.dataset.clubTest="driver";
   const task=firstTest("driver",report);
   mountTest(test,"driver",record.currentClub,rows.map(r=>r.model),task[0]);
+  mountField(test,"driver",[rows[0]?.model,record.currentClub,...rows.slice(1).map(r=>r.model)],report.impact?.testSpeed);
   const list=add(section,"div",null,"reportBlock");
   explorer(list,rows,"driver",task);
   const hero=root.querySelector(".openingQuestion");
@@ -64,3 +66,4 @@ export function openSavedDriver(host,record){
  showPage("guide");
  title.focus({preventScroll:true});
 }
+

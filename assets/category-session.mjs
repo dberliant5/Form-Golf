@@ -1,3 +1,4 @@
+import {mountField} from "./field-compare.mjs";
 import {gapRead,distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
 import {shotEvidence,syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
 import {slots,cleanPlan,fitting,targets,problem,brief,scopeWarning,scopeForm,planBar,modelStep} from "./wedge-plan.mjs";
@@ -463,6 +464,7 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
      if(output.trialModel)names.splice(1,0,...names.splice(names.indexOf(output.trialModel),1));
      if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):id==="wedges"?currentWedge(answers):answers.baseline;
+     if(id==="fairway")mountField(host,id,[names[0],reference,...names.slice(1)]);
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
      const label=name=>id==="wedges"&&answers.role?answers.role+" · "+name:name;
      if(planned&&exactTests){
@@ -606,5 +608,6 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
  };
  render();
 }
+
 
 

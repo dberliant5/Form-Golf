@@ -166,7 +166,7 @@ function init(){
     results.className='step formReport100';
     // Keep the original ranking and displayed evidence, never HTML or a replay of mutable interview state.
     const finalists=[];
-    const impact={side:g.strike,height:g.strikeVertical,source:g.strikeSource,frequency:g.strikeConsistency,
+    const impact={testSpeed:metricNumber("speed"),side:g.strike,height:g.strikeVertical,source:g.strikeSource,frequency:g.strikeConsistency,
       rows:rows.map(({p,s})=>{
         const ev=s.verticalStrikeEvidence;
         const model=p.brand+' '+p.model;
@@ -220,4 +220,5 @@ function init(){
 }
 let tries=0;const t=setInterval(()=>{tries++;if(init()||tries>300)clearInterval(t);},50);
 })();
+
 

@@ -222,6 +222,38 @@ scenario("Gloves · prioritize the stated concern unless wet grip is needed",()=
  assert.equal(fit("gloves",trial).models[0].profile,"Practice");
  assert.equal(fit("gloves",{...trial,weather:"Wet"}).models[0].profile,"Rain");
 });
+import {groups} from "../assets/field-data.mjs";
+import {preselect,initialGroup} from "../assets/field-compare.mjs";
+scenario("Independent test data · complete records and sane units",()=>{
+ assert.equal(groups.length,13);
+ assert.equal(new Set(groups.map(x=>x.url)).size,13);
+ const rows=groups.flatMap(x=>x.rows);
+ assert.equal(rows.length,347);
+ assert.equal(rows.reduce((n,r)=>n+r.length-1,0),1746);
+ for(const g of groups){
+  assert.equal(new Set(g.rows.map(r=>r[0])).size,g.rows.length);
+  for(const [name,carry,total,speed,spin,launch,descent] of g.rows){
+   assert.ok(name&&total>=carry&&carry>100&&total<350&&speed>80&&speed<190&&spin>1000&&spin<8500);
+   if(g.rows[0].length===7)assert.ok(launch>5&&launch<33&&descent>20&&descent<60);
+  }
+ }
+});
+scenario("Driver · speed boundaries, missing evidence and source anchors",()=>{
+ const driver=groups.filter(x=>x.category==="driver");
+ for(const [mph,key] of [[89,"slow"],[90,"mid"],[105,"drivers"],[106,"high"],[null,"drivers"]])
+   assert.equal(initialGroup(driver,["Titleist GT2"],mph).id,key);
+ assert.deepEqual(driver[0].rows.find(r=>r[0]==="Titleist GT2").slice(1),[239.25,252.42,142.29,2396]);
+ assert.deepEqual(preselect(driver[0],["Titleist GTS2","PING G440","TaylorMade Qi4D (2025)"]),[]);
+});
+scenario("Long clubs · preserve shape and test year",()=>{
+ const group=id=>groups.find(g=>g.id===id);
+ const names=["PING G440 MAX Fairway","PING G440 Hybrid"];
+ assert.equal(preselect(group("hy"),names).length,1);
+ assert.equal(preselect(group("fw25"),names).length,1);
+ assert.equal(preselect(group("woods"),names).length,0);
+ assert.deepEqual(group("hy").rows[0].slice(1),[177.27,192.39,119.05,3432,13.67,35.52]);
+});
 assert.deepEqual(errors,[]);
 console.log("PASS golfer quality scenarios",count);
+
 

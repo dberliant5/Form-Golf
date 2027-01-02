@@ -1,3 +1,4 @@
+import {mountField} from "./field-compare.mjs";
 import {techniqueTrial,firstTest,isolateMiss} from "./fit-decisions.mjs";
 import {mountTest} from "./club-test.mjs";
 import {ownership,modelFinder,feedback,bindFeedback,clean,plan,summary} from "./current-equipment.mjs";
@@ -248,6 +249,7 @@ function render(){
    root.querySelector(".ironHero").dataset.firstCheckText=isolateMiss("irons",S)?.check||task[1];
    root.querySelector(".ironHero").dataset.trial=techniqueTrial("irons",S);
    mountTest(testHost,"irons",reference,available,task[0]);
+   mountField(testHost,"irons",[first?.model,reference,...testOrder.slice(1)]);
    if(primary)explorer(root.querySelector("[data-explorer]"),primary.rows.map(row=>{
      const factors={};
      for(const m of metrics){
@@ -396,5 +398,6 @@ if(saved||draft){
 }
 render();
 }
+
 
 
