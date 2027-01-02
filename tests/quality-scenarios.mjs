@@ -253,6 +253,55 @@ scenario("Long clubs · preserve shape and test year",()=>{
  assert.equal(preselect(group("woods"),names).length,0);
  assert.deepEqual(group("hy").rows[0].slice(1),[177.27,192.39,119.05,3432,13.67,35.52]);
 });
+import {fieldRank,testPriority} from "../assets/test-priority.mjs";
+import {shortGame} from "../assets/short-game-data.mjs";
+scenario("Field index · midrank tied rounded measurements",()=>{
+ const test={rows:[["a",112],["b",112.1],["c",114],["d",117]]};
+ assert.equal(fieldRank(test,0,1),25);
+ assert.equal(fieldRank(test,1,1),25);
+ assert.equal(fieldRank(test,3,1),88);
+});
+scenario("Driver · close fit responds to swing speed, not missing data",()=>{
+ const rows=[{model:"PING G440 MAX",score:89},{model:"PING G440 K",score:89}];
+ const decide=(speed,field=rows,priority="distance")=>testPriority("driver",field,{priority,speed});
+ assert.ok(decide(98).promote);
+ assert.equal(decide(98).order[0],rows[1].model);
+ assert.equal(decide(85).promote,false);
+ assert.equal(decide(110).promote,false);
+ assert.equal(decide(105).id,"drivers");
+ assert.equal(decide(95,rows,"accuracy"),null);
+ assert.equal(decide(98,[{model:"Unknown",score:89},...rows]),null);
+ assert.equal(decide(98,[rows[0],{...rows[1],score:87}]),null);
+ assert.equal(decide(98,[rows[0],{model:"Unknown",score:89},rows[1]]).promote,false);
+ assert.equal(rows[0].score,89);
+});
+scenario("Long game · favor steeper landing only for appropriate approaches",()=>{
+ const a={...wood,role:"Hold more greens",gap:"15–25 yd",contact:"Clean contact",flight:"About right",miss:"Right"};
+ const rows=fit("fairway",a).models;
+ const read=testPriority("fairway",rows,a);
+ assert.ok(read.promote&&read.best.value>read.base.value);
+ assert.equal(testPriority("fairway",rows,{...a,gap:"Under 15 yd"}),null);
+ assert.equal(testPriority("fairway",rows,{...a,contact:"Heavy contact"}),null);
+});
+scenario("Irons · preserve clear protocol boundaries",()=>{
+ const a=ironReport({...iron,priorities:["distance","stopping"]});
+ assert.equal(a.trial.metric,"carry");
+ assert.equal(a.trial.base.model,a.first.model);
+ assert.equal(ironReport({...iron,priorities:["dispersion","distance"]}).trial,null);
+});
+scenario("Short game · test coverage and edition controls",()=>{
+ assert.deepEqual(shortGame.map(g=>g.rows.length),[15,24,29,3,3,3]);
+ for(const g of shortGame)for(const row of g.rows){
+  assert.equal(row.length,g.fields.length+1);
+  assert.ok(row.slice(1).every(Number.isFinite));
+ }
+ const [wedges,blades,mallets,balls]=shortGame;
+ assert.deepEqual(wedges.rows[0].slice(1),[6857,6860,100]);
+ assert.deepEqual(preselect(blades,["PING Scottsdale Anser 4"]),[1]);
+ assert.deepEqual(preselect(mallets,["Scotty Cameron Phantom 5.5 (2026)"]),[]);
+ assert.deepEqual(preselect(balls,["Maxfli Tour X"]),[]);
+ assert.deepEqual(preselect(balls,["Maxfli Tour X (2026 test)"]),[0]);
+});
 assert.deepEqual(errors,[]);
 console.log("PASS golfer quality scenarios",count);
 

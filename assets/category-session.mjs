@@ -1,3 +1,4 @@
+import {testPriority} from "./test-priority.mjs";
 import {mountField} from "./field-compare.mjs";
 import {gapRead,distances,distanceSummary,yardageForm,bindYards} from "./wedge-performance.mjs";
 import {shotEvidence,syncSecond,cleanPlay,playQuestions,playSummary,decision} from "./wedge-decision.mjs";
@@ -464,14 +465,16 @@ export function mountCategory(host,id,saved,{bagIndex,draft}={}){
      if(output.trialModel)names.splice(1,0,...names.splice(names.indexOf(output.trialModel),1));
      if(id==="ball")names.push(...output.groups.flatMap(g=>g.rows.map(row=>row.name)));
      const reference=answers.baseline===none?names[0]:answers.baseline===other?(id==="ball"?"My current ball":"My current club"):id==="wedges"?currentWedge(answers):answers.baseline;
-     if(id==="fairway")mountField(host,id,[names[0],reference,...names.slice(1)]);
+     const trial=id==="fairway"?testPriority(id,output.models,answers):null;
+     const matches=[names[0],reference,...names.slice(1)];
+     mountField(host,id,id==="wedges"?matches.map(wedgeFamily):matches,null,trial);
      const goal=id==="putter"?putterTask(answers).goal:firstTest(id,answers)[0];
      const label=name=>id==="wedges"&&answers.role?answers.role+" · "+name:name;
      if(planned&&exactTests){
        const builds=wedgeTests(answers,output.models);
        const control=answers.baseline===none?builds.choices[0]:builds.reference;
        mountTest(host,id,control,builds.choices,goal,answers.skip);
-     }else mountTest(host,id,label(reference),names.map(label),goal,answers.skip);
+     }else mountTest(host,id,label(reference),(trial?.order||names).map(label),goal,answers.skip);
    }
    if(done&&output.models.length){
      const gate=isolateMiss(id,answers);

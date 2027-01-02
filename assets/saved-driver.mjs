@@ -1,3 +1,4 @@
+import {testPriority} from "./test-priority.mjs";
 import {mountField} from "./field-compare.mjs";
 import {reportGuide} from "./report-guide.mjs";
 import {techniqueTrial,firstTest} from "./fit-decisions.mjs";
@@ -48,8 +49,9 @@ export function openSavedDriver(host,record){
   const test=add(section,"div");
   test.dataset.clubTest="driver";
   const task=firstTest("driver",report);
-  mountTest(test,"driver",record.currentClub,rows.map(r=>r.model),task[0]);
-  mountField(test,"driver",[rows[0]?.model,record.currentClub,...rows.slice(1).map(r=>r.model)],report.impact?.testSpeed);
+  const trial=report.impact?.fieldVersion===1?testPriority("driver",rows,{priority:report.priority,speed:report.impact.testSpeed}):null;
+  mountTest(test,"driver",record.currentClub,trial?.order||rows.map(r=>r.model),task[0]);
+  mountField(test,"driver",[rows[0]?.model,record.currentClub,...rows.slice(1).map(r=>r.model)],report.impact?.testSpeed,trial);
   const list=add(section,"div",null,"reportBlock");
   explorer(list,rows,"driver",task);
   const hero=root.querySelector(".openingQuestion");

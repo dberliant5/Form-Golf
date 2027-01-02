@@ -49,16 +49,18 @@ async function checkField(root,category){
  await menus.first().waitFor();
  assert.equal(await menus.count(),3);
  const groups=await menus.first().locator('option').count();
- assert.equal(groups,{driver:6,irons:4,fairway:3}[category]);
+ assert.equal(groups,{driver:6,irons:4,fairway:3,ball:3,putter:2,wedges:1}[category]);
  for(let index=0;index<groups;index++){
   await menus.first().selectOption({index});
   assert.notEqual(await menus.nth(1).inputValue(),await menus.nth(2).inputValue());
-  assert.ok(await panel.locator('tr').count()>=5);
+  const count=await panel.locator('tr').count();
+  if(["wedges","putter","ball"].includes(category))assert.equal(count,{wedges:4,putter:5,ball:3}[category]);
+  else assert.ok(count>=5);
   assert.match(await panel.locator('a').getAttribute('href'),/^https:\/\/mygolfspy.com\//);
   assert.doesNotMatch(await panel.innerText(),/undefined|NaN/);
  }
  await menus.nth(2).selectOption(await menus.nth(1).inputValue());
- assert.match(await panel.innerText(),/Choose two different clubs/);
+ assert.ok((await panel.innerText()).includes("Choose two different "+({wedges:"wedges",putter:"putters",ball:"balls"}[category]||"clubs")));
  assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'test table overflow');
  await panel.locator('summary').click();
 }
@@ -658,7 +660,7 @@ for(const mobile of [true,false])for(const id of ['irons','putter','wedges','bal
    await finder.fill('');
   }
   const card=root.locator('[data-club-test]');
-  if(id==="irons"||id==="fairway")await checkField(root,id);
+  if(["irons","fairway","ball","putter","wedges"].includes(id))await checkField(root,id);
   if(await rows.count()>1)await checkPair(root);
   else assert.equal(await root.locator('[data-pair-compare]').count(),0);
   const trial=['irons','wedges','putter','ball','fairway'].includes(id);

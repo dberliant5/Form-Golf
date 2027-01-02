@@ -1,3 +1,4 @@
+import {testPriority} from "./test-priority.mjs";
 import {additions} from "./release-catalog.mjs";
 import {IRON_2026_MATRIX_V1 as data} from "../tests/iron-2026-matrix-v1.mjs";
 
@@ -95,6 +96,18 @@ export function ironReport(s){
  }))}:null;
  const next=(protectedPick?.model!==first?.model&&protectedPick?.model)||partner||second?.rows.find(row=>row.value===second.rows[0].value&&row.model!==first?.model)?.model;
  const testOrder=[...new Set([first?.model,next,...shortlist.map(r=>r.model)].filter(Boolean))].slice(0,5);
+ // Do not replace the robot leader or a protected second recommendation.
+ // Reserve the next open trial for a contrasting result in the same player test.
+ const trial=primary&&testPriority("irons",primary.rows.slice(0,10),{goal:primary.goal});
+ if(trial&&trial.best.rank>trial.base.rank&&trial.best.value-trial.base.value>=2&&
+    trial.best.model!==current&&!testOrder.slice(0,2).includes(trial.best.model)){
+   const index=testOrder.indexOf(trial.best.model);
+   if(index>=0)testOrder.splice(index,1);
+   testOrder.splice(2,0,trial.best.model);
+   testOrder.splice(5);
+   trial.note="Also test "+trial.best.model+" to check whether the player results hold for you. "+trial.note;
+   trial.extra=true;
+ }
  const comparisons=first?[primary,...metrics.filter(m=>m!==primary)].slice(0,2).flatMap(metric=>{
    const club=metric.benchmark;
    const candidate=metric.rows.find(row=>row.model===first.model);
@@ -102,7 +115,7 @@ export function ironReport(s){
    const advantage=Math.sign((candidate.value-club.value)*metric.order);
    return [{metric,club,candidate,advantage}];
  }):[];
- return {metrics,primary,names,current,shortlist,first,alternative,comparisons,testOrder,pair,protectedTrial};
+ return {metrics,primary,names,current,shortlist,first,alternative,comparisons,testOrder,pair,protectedTrial,trial};
 }
 
 // A second lens on the first two priorities. Compare only heads with both

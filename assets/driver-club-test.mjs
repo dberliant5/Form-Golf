@@ -1,3 +1,4 @@
+import {testPriority} from "./test-priority.mjs";
 import {mountField} from "./field-compare.mjs";
 import {reportGuide} from "./report-guide.mjs";
 import {additions} from "./release-catalog.mjs";
@@ -28,8 +29,9 @@ function sync(){
  })),"driver",task);
  if(linkPair)for(const card of anchor.querySelectorAll(".report100Card"))linkPair(card,card.querySelector("h2").textContent.trim());
  anchor.before(host);
- mountTest(host,"driver",current,names,task[0]);
- mountField(host,"driver",[names[0],current,...names.slice(1)],report.formImpact?.testSpeed);
+ const trial=testPriority("driver",report.formFinalists||[],{priority:report.formPriority,speed:report.formImpact?.testSpeed});
+ mountTest(host,"driver",current,trial?.order||names,task[0]);
+ mountField(host,"driver",[names[0],current,...names.slice(1)],report.formImpact?.testSpeed,trial);
  const hub=document.createElement("button");
  hub.type="button";
  hub.className="ghostBtn";
