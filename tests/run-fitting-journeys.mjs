@@ -1069,6 +1069,19 @@ for(const mobile of [true,false]){
   assert.equal(await driver.locator('#currentBrand').inputValue(),'','stale current brand');
   assert.equal(await model.inputValue(),'','stale current model');
   assert.equal(await driver.locator('#problems .on').count(),0,'stale equipment feedback');
+  const previous=await page.evaluate(()=>formLoad().fits.driver);
+  await answer('current','good');
+  await forward(9);
+  await pick('#step9 .readyBox button');
+  await driver.locator('#results .report100Card h2').first().waitFor();
+  await pick('#results [data-driver-fits]');
+  await pick('#locker nav button:last-child');
+  assert.equal(await page.locator('#locker article').count(),2);
+  assert.deepEqual(await page.evaluate(()=>formLoad().fitArchive[0].record),previous);
+  assert.equal(await page.locator('#locker .drafts').count(),0,'completed driver still has draft');
+  await pick('#locker article:last-child button');
+  await page.locator('#page-guide #ironRoot [data-first-check]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>formLoad().fitArchive[0].record),previous);
   assert.deepEqual(errors,[]);
   console.log('PASS journey',mobile?'mobile':'desktop','driver',names.length,names[0]);
  }catch(e){

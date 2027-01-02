@@ -71,6 +71,9 @@ export function resumeDraft(draft){
        const value=state[group.dataset.group];
        if(typeof value==="string")for(const el of group.querySelectorAll("[data-v]"))el.classList.toggle("on",el.dataset.v===value);
      }
+     for(const el of root.querySelectorAll("[data-transition-v150] [data-v]")){
+       el.classList.toggle("on",el.dataset.v===state.transition);
+     }
      updateDerived();
      goTo(draft.step);
      window.formDriverImpact?.refresh();

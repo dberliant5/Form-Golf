@@ -10,7 +10,7 @@ function add(parent,tag,text,cls){
 }
 function current(id,r){
  const a=r?.answers||{};
- if(id==="driver")return r?.currentClub;
+ if(id==="driver")return r?.currentClub==="Current driver"?"":r?.currentClub;
  if(id==="irons")return [a.currentBrand,a.currentIrons].filter(Boolean).join(" ");
  if(id==="wedges")return ["PW","GW","SW","LW"].filter(k=>a[k]?.baseline).map(k=>k+" · "+a[k].baseline).join(" / ");
  return a.baseline;
@@ -112,20 +112,20 @@ export function mountLocker(host){
   add(row,"b",name);
   if(/tied options|review loft/i.test(name))return;
   const match=x=>x.id===id&&x.name===name;
-  const active=pins.some(match);
-  const pin=button(row,active?"Remove from shortlist":"+ Shortlist",()=>{
+  let active=pins.some(match);
+  const title=()=>active?"Remove from shortlist":"+ Shortlist";
+  const pin=button(row,title(),()=>{
    const fresh=formLoad(),list=fresh.lockerPins||[];
    fresh.lockerPins=active?list.filter(x=>!match(x)):list.some(match)?list:[{id,name},...list];
    formSave(fresh);pins=fresh.lockerPins;
    if(tab===1)draw(1);
    else{
-    row.replaceChildren();
-    choice(row,id,name);
-    row.replaceWith(row.firstChild);
+    active=!active;
+    pin.textContent=title();
+    pin.setAttribute("aria-pressed",active);
     nav.children[1].textContent=shortTitle();
-    parent.querySelectorAll("button.pin").forEach(b=>{if(b.parentElement.firstChild.textContent===name)b.focus({preventScroll:true})});
    }
-   status.textContent=active?"Removed from shortlist":"Added to shortlist";
+   status.textContent=pins.some(match)?"Added to shortlist":"Removed from shortlist";
   },"pin");
   pin.setAttribute("aria-pressed",active);
  }
